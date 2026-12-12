@@ -323,7 +323,7 @@ internal sealed class Overlay : Form
                     break;
                 case "setSettings": ChangeSettings(args[0].Deserialize<SettingsPatch>(Store.Json) ?? new()); break;
                 case "updateStatus": updates.Replay(); break;
-                case "checkForUpdates": _ = updates.CheckAsync(); break;
+                case "checkForUpdates": _ = updates.CheckAsync(force: true); break;
                 case "setAutoUpdate": updates.SetAuto(args[0].GetBoolean()); break;
                 case "applyUpdate": _ = updates.InstallAsync(() => Dispatch(Close)); break;
 
