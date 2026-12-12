@@ -33,6 +33,14 @@
   }
 
   .bar .title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;flex:1;line-height:18px;padding:5px 0}
+  .brand{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #release{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap}
+  #demo{font-size:10px;line-height:16px;letter-spacing:.06em;color:#ffca80;background:#45331e;border:1px solid #ac7737;border-radius:4px;padding:0 4px}
+  #language{display:flex;width:auto;gap:5px;font:600 12px "Segoe UI",sans-serif;padding:0 7px}
+  #language .selected{color:var(--accent)}
+  #language i{width:1px;height:12px;background:#596272}
+  .bar button{flex:none}
+  @media(max-width:385px){.bar{padding-left:8px}.title img{display:none}.brand{gap:4px}}
   #build{display:block;color:var(--muted);font-size:12px;font-weight:400}
   .btn svg{width:19px;height:19px;stroke-linecap:round;stroke-linejoin:round}
   #close:hover{background:#622f29}
@@ -53,7 +61,8 @@
   .act{margin:0;line-height:44px;color:var(--dim)}
   .act:before{border-radius:1px;transform:rotate(45deg)}
   .act.live{color:var(--accent)}
-  .station{padding:9px 0;line-height:20px}
+  .station{padding:11px 0;line-height:20px}
+  @media(max-height:500px){.station{padding:9px 0}}
   .station p{margin:0;color:var(--dim)}
   .station.past{color:var(--dim)}
   .past:before{background:#798699}
@@ -64,6 +73,7 @@
   .current h1{font-size:23px;line-height:1.25;margin:3px 0;letter-spacing:-.02em}
   .meta{font-size:12px;color:#b8bfca}
   .tips{margin:11px 0 0;padding-left:11px;border-left:2px solid var(--accent)}
+  .fallback{color:var(--accent);font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 3px}
   .tips p{margin:3px 0}
   .current .item{border-top:1px solid #544739;margin-top:10px;padding:0;color:var(--accent);font-weight:600}
   .current .item input:checked + span{color:#92d8ac;text-decoration:none}
@@ -155,7 +165,6 @@
   .updates{border-bottom:1px solid var(--line);padding-bottom:4px}
   .updates button{margin:0;flex:none}
   #updateMessage{flex:1;min-width:0}
-  #updateStatus{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   #updateStatus.available{color:var(--accent);font-weight:600;font-size:14px}
   #updateStatus.error{color:var(--danger)}
   #applyUpdate{background:var(--accent);color:var(--bg);font-weight:600;padding-inline:16px}
@@ -174,36 +183,37 @@
 </head>
 <body>
   <div class="bar">
-    <span class="title"><img alt="" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e0a45e' stroke-width='1.5'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/g%3E%3Cpath fill='%2398a1ae' d='M6 18l3-9 6 6z'/%3E%3Cpath fill='%23e0a45e' d='M18 6l-3 9-6-6z'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2312141a'/%3E%3C/svg%3E"><span>Waystone<span id="build">Minion Army Infernalist</span></span></span>
-    <button class="btn" id="pin" title="Поверх всех окон (Ctrl+Alt+P)" aria-label="Поверх всех окон" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path transform="rotate(40 12 12)" d="M6 3h12M8 3v7l-4 4v1h16v-1l-4-4V3M12 15v7"/></svg></button>
-    <button class="btn" id="min" aria-label="Скрыть" title="Скрыть (Ctrl+Alt+O)"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 14h14"/></svg></button>
-    <button class="btn" id="close" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <span class="title"><img alt="" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e0a45e' stroke-width='1.5'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/g%3E%3Cpath fill='%2398a1ae' d='M6 18l3-9 6 6z'/%3E%3Cpath fill='%23e0a45e' d='M18 6l-3 9-6-6z'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2312141a'/%3E%3C/svg%3E"><span><span class="brand">Waystone<span id="release" title="Waystone —">v—</span><span id="demo" hidden>DEMO</span></span><span id="build">Minion Army Infernalist</span></span></span>
+    <button class="btn" id="language"><span lang="ru">RU</span><i aria-hidden="true"></i><span lang="en">EN</span></button>
+    <button class="btn" id="pin" data-label="pin" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path transform="rotate(40 12 12)" d="M6 3h12M8 3v7l-4 4v1h16v-1l-4-4V3M12 15v7"/></svg></button>
+    <button class="btn" id="min" data-label="min"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 14h14"/></svg></button>
+    <button class="btn" id="close" data-label="close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
 
   <div class="tabs">
-    <button class="tab on" data-tab="plan" aria-pressed="true">Маршрут</button>
-    <button class="tab" data-tab="price" aria-pressed="false">Цена</button>
-    <button class="tab" data-tab="info" aria-pressed="false">Инфо</button>
+    <button class="tab on" data-tab="plan" aria-pressed="true" data-text="plan"></button>
+    <button class="tab" data-tab="price" aria-pressed="false" data-text="price"></button>
+    <button class="tab" data-tab="info" aria-pressed="false" data-text="info"></button>
   </div>
 
   <main id="tab-plan">
     <button class="prog" id="switchView" aria-controls="sections" aria-expanded="false">
-      Кампания
+      <span data-text="campaign"></span>
       <span class="track"><i id="barfill"></i></span>
       <span><b id="done">0</b> / <span id="total">0</span></span>
-      <span id="switchLabel">Чек-лист →</span>
+      <span id="switchLabel"></span>
     </button>
-    <div id="routeScroll" tabindex="0" role="region" aria-label="Маршрут кампании"><div id="route">Жду зону из лога</div></div>
-    <div id="sections" hidden>Загружаю план…</div>
+    <div id="routeScroll" tabindex="0" role="region" data-label="routeScroll"><div id="route"></div></div>
+    <div id="sections" hidden></div>
   </main>
 
   <main id="tab-price" class="hidden">
-    Наведи курсор на предмет в игре и нажми Ctrl+C.
-    <button class="action" id="priceCheck">Проверить цену</button>
+    <span data-text="hint"></span>
+    <button class="action" id="priceCheck" data-text="priceCheck"></button>
     <h2 id="itemName"></h2>
     <div role="status" id="priceStatus"></div>
-    <table id="offers" aria-label="Предложения продавцов" hidden>
-      <thead><tr><th>Цена</th><th>Продавец</th><th>Сообщение</th></tr></thead>
+    <table id="offers" data-label="offers" hidden>
+      <thead><tr><th data-text="price"></th><th data-text="seller"></th><th data-text="whisper"></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <div role="status" id="copyStatus"></div>
@@ -211,41 +221,330 @@
 
   <main id="tab-info" class="hidden">
     <div class="info">
+      <p id="mode" data-text="mode" hidden></p>
       <section class="updates" aria-labelledby="updateHeading">
         <div class="update-row">
-          <h3 id="updateHeading">Обновления</h3>
-          <span>Версия: <span id="version">—</span></span>
+          <h3 id="updateHeading" data-text="updates"></h3>
+          <span><span data-text="version"></span> <span id="version">—</span></span>
         </div>
         <div class="update-row" id="updateRow" hidden>
           <div id="updateMessage">
             <span id="updateStatus" role="status"></span>
-            <progress id="updateProgress" aria-label="Скачивание обновления" max="100" hidden></progress>
+            <progress id="updateProgress" data-label="updateProgress" max="100" hidden></progress>
           </div>
-          <button id="checkUpdates" hidden>Проверить обновления</button>
-          <button id="applyUpdate" hidden>Обновить</button>
+          <button id="checkUpdates" hidden data-text="checkUpdates"></button>
+          <button id="applyUpdate" hidden data-text="applyUpdate"></button>
         </div>
-        <label class="update-row" hidden>Проверять при запуске<input id="autoUpdate" type="checkbox" role="switch"></label>
+        <label class="update-row" hidden><span data-text="auto"></span><input id="autoUpdate" type="checkbox" role="switch"></label>
       </section>
-      <h3>Горячие клавиши</h3>
-      <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>O</kbd> — показать/скрыть панель<br>
-         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> — закрепить поверх всех окон<br>
-         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> — проверить цену</p>
+      <h3 data-text="keys"></h3>
+      <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>O</kbd> — <span data-text="toggle"></span><br>
+         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> — <span data-text="top"></span><br>
+         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> — <span data-text="lookup"></span></p>
 
-      <h3>Откуда данные</h3>
-      <p>Панель дочитывает <code>logs/Client.txt</code>, который клиент игры пишет сам, и вытаскивает из него текущую зону. Память игры не читается, в процесс ничего не внедряется, за тебя ничего не нажимается — это тот же класс инструментов, что Exilence или Awakened PoE Trade.</p>
-      <p>Лог: <code id="logpath">—</code></p>
-      <button id="openlog">Открыть папку с логом</button>
+      <h3 data-text="source"></h3>
+      <p data-html="how"></p>
+      <p><span data-text="log"></span> <code id="logpath">—</code></p>
+      <button id="openlog" data-text="openlog"></button>
 
-      <h3>Если панель не видит игру</h3>
-      <p>Зайди в игру и смени зону (например, выйди в таун) — панель подхватит только новые строки лога. Если путь другой, создай <code>config.json</code> рядом с приложением: <code>{"logPath":"D:/.../logs/Client.txt"}</code>.</p>
+      <h3 data-text="trouble"></h3>
+      <p data-html="config"></p>
 
-      <h3>Чек-лист</h3>
-      <p>Галочки сохраняются между запусками. Раздел с текущим актом подсвечивается рамкой.</p>
-      <button id="reset">Сбросить все галочки</button>
+      <h3 data-text="list"></h3>
+      <p data-text="saved"></p>
+      <button id="reset" data-text="reset"></button>
     </div>
   </main>
 
 <script>
+// [Russian, English]. Bridge content is matched exactly to preserve custom plans.
+const strings = {
+  pin: ["Поверх всех окон", "Always on top"],
+  min: ["Скрыть", "Hide"],
+  close: ["Закрыть", "Close"],
+  routeScroll: ["Маршрут кампании", "Campaign route"],
+  offers: ["Предложения продавцов", "Seller listings"],
+  updateProgress: ["Скачивание обновления", "Downloading update"],
+  campaign: ["Кампания", "Campaign"],
+  plan: ["Маршрут", "Route"],
+  price: ["Цена", "Price"],
+  info: ["Инфо", "Info"],
+  seller: ["Продавец", "Seller"],
+  whisper: ["Сообщение", "Whisper"],
+  priceCheck: ["Проверить цену", "Check price"],
+  updates: ["Обновления", "Updates"],
+  checkUpdates: ["Проверить обновления", "Check for updates"],
+  applyUpdate: ["Обновить", "Update"],
+  keys: ["Горячие клавиши", "Keyboard shortcuts"],
+  source: ["Откуда данные", "Data source"],
+  openlog: ["Открыть папку с логом", "Open log folder"],
+  trouble: ["Если панель не видит игру", "If the panel can’t detect the game"],
+  list: ["Чек-лист", "Checklist"],
+  saved: ["Галочки сохраняются между запусками. Раздел с текущим актом подсвечивается рамкой.", "Your checks are saved between sessions. A border highlights the current act."],
+  reset: ["Сбросить все галочки", "Clear all checks"],
+  hint: ["Наведи курсор на предмет в игре и нажми Ctrl+C.", "Hover over an item in the game and press Ctrl+C."],
+  version: ["Версия:", "Version:"],
+  auto: ["Проверять при запуске", "Check on startup"],
+  toggle: ["показать/скрыть панель", "show or hide panel"],
+  top: ["закрепить поверх всех окон", "toggle always on top"],
+  lookup: ["проверить цену", "check price"],
+  log: ["Лог:", "Log:"],
+  how: ["Панель дочитывает <code>logs/Client.txt</code>, который клиент игры пишет сам, и вытаскивает из него текущую зону. Память игры не читается, в процесс ничего не внедряется, за тебя ничего не нажимается — это тот же класс инструментов, что Exilence или Awakened PoE Trade.", "Waystone reads new lines in <code>logs/Client.txt</code> to identify your area. It never reads game memory, injects code or sends input on your behalf."],
+  config: ["Зайди в игру и смени зону (например, выйди в таун) — панель подхватит только новые строки лога. Если путь другой, создай <code>config.json</code> рядом с приложением: <code>{\"logPath\":\"D:/.../logs/Client.txt\"}</code>.", "Change areas in the game to generate new log entries. If your log is elsewhere, create <code>config.json</code> next to the app: <code>{\"logPath\":\"D:/.../logs/Client.txt\"}</code>."],
+  language: ["Русский. Переключить на английский", "English. Switch to Russian"],
+  demo: ["Зоны подставляются искусственно, игра не читается", "Areas are simulated. The game log is not being read."],
+  mode: ["Режим: демо", "Mode: demo"],
+  loadingPlan: ["Загружаю план…", "Loading plan…"],
+  missing: ["План кампании недоступен.", "Campaign plan unavailable."],
+  failed: ["Не удалось загрузить план. Перезапусти панель.", "Could not load the plan. Restart the panel."],
+  act: ["Акт", "Act"],
+  level: ["Ур.", "Lv."],
+  estimate: [" по уровню", " (estimated from level)"],
+  claimed: ["Получено", "Claimed"],
+  earned: [" · получено", " · claimed"],
+  waiting: ["Ожидание", "Waiting"],
+  unknown: ["Зона неизвестна", "Unknown area"],
+  town: ["Ты здесь · Таун", "You are here · Town"],
+  here: ["Ты здесь", "You are here"],
+  wait: ["Жду зону из лога", "Waiting for an area in the log"],
+  move: ["Смени зону в игре или проверь путь в «Инфо».", "Change areas in the game or check the log path under Info."],
+  quest: ["Следуй за текущим заданием.", "Follow your current quest."],
+  back: ["← К зоне", "← Back to area"],
+  forward: ["Чек-лист →", "Checklist →"],
+  past: ["Ранее по маршруту", "Earlier on the route"],
+  next: ["Далее по маршруту", "Next on the route"],
+  anon: ["Без имени", "Unnamed"],
+  copy: ["Копировать", "Copy"],
+  copyFor: ["Копировать сообщение для", "Copy whisper for"],
+  noMessage: ["Сообщение недоступно", "Whisper unavailable"],
+  copied: ["Скопировано. Вставь сообщение в чат игры.", "Copied. Paste the message into game chat."],
+  copyFailed: ["Не удалось скопировать сообщение.", "Could not copy the message."],
+  search: ["Ищу предложения…", "Searching for listings…"],
+  priceError: ["Не удалось получить цены.", "Could not fetch prices."],
+  whisperHelp: ["Скопируй сообщение и вставь его в чат игры.", "Copy a whisper and paste it into game chat."],
+  empty: ["Предложений нет. Попробуй другой предмет.", "No listings. Try another item."],
+  unavailable: ["Проверка цены пока недоступна.", "Price checks are unavailable."],
+  startFailed: ["Не удалось запустить проверку.", "Could not start the price check."],
+  idle: ["Обновлений нет", "Up to date"],
+  checking: ["Проверяю…", "Checking…"],
+  available: ["Доступна", "Available:"],
+  newVersion: ["Доступно обновление", "Update available"],
+  downloading: ["Скачиваю", "Downloading"],
+  ready: ["Готово, перезапускаюсь…", "Done. Restarting…"],
+  updateError: ["Не удалось обновить приложение.", "Could not update Waystone."],
+  retry: ["повтори через", "retry in"],
+  seconds: ["с.", "s."],
+  offline: ["Нет предложений онлайн:", "No online listings for"],
+  http: ["GitHub ответил HTTP", "GitHub returned HTTP"],
+  later: ["Попробуй позже.", "Try again later."],
+  act1: [["Акт 1: Skeletal Sniper + Volcano. Multishot I в стрелка.", "Не пропусти Freythorn: King in the Mists → +30 Spirit."], ["Act 1: Skeletal Sniper + Volcano. Socket Multishot I in Sniper.", "Don’t miss Freythorn: King in the Mists → +30 Spirit."]],
+  act2: [["На боссах: Frost Bomb + Elemental Weakness.", "Traitor's Passage → Trial of the Sekhemas: первая асценденсия (Loyal Hellhound)."], ["Bosses: Frost Bomb + Elemental Weakness.", "Traitor’s Passage → Trial of the Sekhemas: first Ascendancy (Loyal Hellhound)."]],
+  act3: [["Акт 3: Venom Vial → Servi, выбор навсегда. Ignagduk → +30 Spirit.", "Второй триал — Temple of Chaos (ур. 38)."], ["Act 3: Venom Vial → Servi. Your choice is permanent. Ignagduk → +30 Spirit.", "Second trial: Temple of Chaos (level 38)."]],
+  act4: [["Акт 4: острова в любом порядке. Dark Mists → +2 пассивки.", "Резисты пора догонять к 75%."], ["Act 4: visit islands in any order. Dark Mists → +2 passive points.", "Aim for 75% resistances."]],
+  act5: [["Акт 5: Ориат. Blighted Crypt → Uncut Skill Gem 14.", "Держи фляги и чармы свежими."], ["Act 5: Oriath. Blighted Crypt → Uncut Skill Gem 14.", "Keep flasks and charms up to date."]],
+  act6: [["Акт 6: четыре сна, потом The Beast."], ["Act 6: four dreams, then The Beast."]],
+  stop1: ["Beira → +10% cold res", "Beira → +10% cold res"],
+  stop2: ["The Devourer · не стой в кислоте", "The Devourer · avoid the acid"],
+  stop3: ["Crowbell → +2 пассивки", "Crowbell → +2 passive points"],
+  stop4: ["King in the Mists → +30 Spirit", "King in the Mists → +30 Spirit"],
+  stop5: ["Una's Lute → +2 пассивки", "Una's Lute → +2 passive points"],
+  stop6: ["Count Geonor · Candlemass → +20 жизни", "Count Geonor · Candlemass → +20 life"],
+  stop7: ["Дальше Mawdun Quarry", "Next: Mawdun Quarry"],
+  stop8: ["Balbala → Trial of the Sekhemas", "Balbala → Trial of the Sekhemas"],
+  stop9: ["Kabala → +2 пассивки", "Kabala → +2 passive points"],
+  stop10: ["Golden Tomb → Spirit Gem", "Golden Tomb → Spirit Gem"],
+  stop11: ["Алтарь → +10% lightning res", "Altar → +10% lightning res"],
+  stop12: ["Final Letter → +2 пассивки", "Final Letter → +2 passive points"],
+  stop13: ["Sisters of Garukhan → +10% lightning res", "Sisters of Garukhan → +10% lightning res"],
+  stop14: ["Jamanra, the Abomination", "Jamanra, the Abomination"],
+  stop15: ["Orok Campfire → Lesser Jeweller's Orb", "Orok Campfire → Lesser Jeweller's Orb"],
+  stop16: ["Mighty Silverfist → +2 пассивки", "Mighty Silverfist → +2 passive points"],
+  stop17: ["Venom Vial → Servi", "Venom Vial → Servi"],
+  stop18: ["Blackjaw → +10% fire res", "Blackjaw → +10% fire res"],
+  stop19: ["Ignagduk → +30 Spirit", "Ignagduk → +30 Spirit"],
+  stop20: ["Mektul → Reforging Bench", "Mektul → Reforging Bench"],
+  stop21: ["Sacrificial Heart → +2 пассивки", "Sacrificial Heart → +2 passive points"],
+  stop22: ["Doryani", "Doryani"],
+  stop23: ["Dark Mists → +2 пассивки", "Dark Mists → +2 passive points"],
+  stop24: ["Silent Hall → +5% max mana", "Silent Hall → +5% max mana"],
+  stop25: ["Yama the White → +2 пассивки", "Yama the White → +2 passive points"],
+  stop26: ["Tavakai, the Chieftain", "Tavakai, the Chieftain"],
+  stop27: ["Odyg, the Watch Sergeant", "Odyg, the Watch Sergeant"],
+  stop28: ["The Blighted → Uncut Skill Gem 14", "The Blighted → Uncut Skill Gem 14"],
+  stop29: ["Lumerius, the Saviour", "Lumerius, the Saviour"],
+  stop30: ["Пройди четыре сна", "Complete all four dreams"],
+  stop31: ["Дальше Nexus of Nightmare", "Next: Nexus of Nightmare"],
+  stop32: ["The Beast", "The Beast"],
+  data117: ["Акт 1 · гемы", "Act 1 · Gems"],
+  data124: ["Акт 2 · гемы и триал", "Act 2 · Gems and trial"],
+  data129: ["Акт 3–4 · гемы", "Acts 3–4 · Gems"],
+  data133: ["Дерево и атрибуты", "Passive tree and attributes"],
+  data137: ["Асценденси", "Ascendancy"],
+  data140: ["Шмот", "Gear"],
+  data148: ["Защита", "Defence"],
+  data153: ["Постоянные бонусы", "Permanent bonuses"],
+  Overlay0: ["Скопируй предмет в игре (Ctrl+C по предмету) и нажми снова", "Copy an item in the game with Ctrl+C and try again."],
+  TradeClient0: ["Нужны Rarity: и название предмета.", "The item must include Rarity: and a name."],
+  TradeClient1: ["В ответе нет массива result.", "Missing result array in the response."],
+  TradeClient2: ["Нет доступной softcore-лиги PoE2.", "No PoE2 softcore league available."],
+  TradeClient3: ["Некорректный ответ поиска.", "Invalid search response."],
+  TradeClient4: ["Нет актуальных предложений с ценой.", "No current priced listings."],
+  Updater0: ["Нет доступа на запись. Распакуй Waystone в свою папку.", "Write access denied. Extract Waystone to your own folder."],
+  Updater1: ["Релиз или файл обновления пока недоступен на GitHub.", "Release or update file not yet available on GitHub."],
+  Updater2: ["Нет ответа GitHub. Проверь интернет и повтори позже.", "GitHub did not respond. Check your connection and try again later."],
+  Updater3: ["Не удалось записать файлы. Проверь место на диске и закрой другие копии Waystone.", "Could not write files. Check disk space and close other copies of Waystone."],
+  Updater4: ["GitHub вернул некорректные данные релиза.", "Invalid release data from GitHub."],
+  Updater5: ["Не удалось обновить Waystone. Проверь папку установки и журнал обновления.", "Update failed. Check the installation folder and update log."],
+  Updater6: ["Загрузка отменена: неверный адрес GitHub.", "Download cancelled: invalid GitHub address."],
+  Updater7: ["Слишком много перенаправлений GitHub.", "Too many GitHub redirects."],
+  Updater8: ["Некорректная версия релиза.", "Invalid release version."],
+  Updater9: ["Проверка обновлений была прервана.", "Update check interrupted."],
+  Updater10: ["В релизе нет ZIP или контрольной суммы SHA-256.", "Release is missing the ZIP or SHA-256 checksum."],
+  Updater11: ["SHA-256 не совпадает. Установка отменена.", "SHA-256 mismatch. Installation cancelled."],
+  Updater12: ["Архив повреждён. Установка отменена.", "Damaged archive. Installation cancelled."],
+  UpdateInstaller0: ["Архив неполный или версия Waystone не совпадает с релизом.", "Incomplete archive or version mismatch."],
+  UpdateInstaller1: ["Не удалось запустить установщик. Waystone останется открыт.", "Could not start the installer. Waystone will stay open."],
+  UpdateInstaller2: ["Неверная папка обновления.", "Invalid update folder."],
+  UpdateInstaller3: ["Не найден запущенный Waystone.", "Could not find the running Waystone instance."],
+  UpdateInstaller4: ["Waystone не закрылся за 30 секунд. Установка отменена.", "Waystone did not close within 30 seconds. Installation cancelled."],
+  UpdateInstaller5: ["Открыта другая копия Waystone. Установка отменена.", "Another copy of Waystone is open. Installation cancelled."]
+};
+let lang = 'ru';
+try { if (localStorage.getItem('waystone.lang') === 'en') lang = 'en'; } catch { /* Storage unavailable. */ }
+const t = key => strings[key]?.[lang === 'en' ? 1 : 0];
+const english = new Map(Object.values(strings));
+const translate = text => lang === 'en' ? english.get(text) ?? text : text;
+// Store.Payload sends only tips. For this file:// WebView, match the shipped
+// originals exactly until the native bridge forwards tipsEn from zones.json.
+const nativeTips = new Map([
+  ["Старт. Держи Skeletal Sniper + Volcano с первых гемов.", "Start with Skeletal Sniper and Volcano as your first two gems."],
+  ["Beira of the Rotten Pack → +10% cold resistance.", "Beira of the Rotten Pack → +10% cold resistance."],
+  ["Renly в лагере: скипетр/шлем с +minion skills, если повезёт.", "Check Renly in camp for a sceptre or helmet with +levels to Minion Skills."],
+  ["Таун: продай рарки (Identify → продажа), чекай вендоров.", "Identify and sell rares in town. Check the vendors."],
+  ["Не копи орбы: +minion шлем/скипетр важнее.", "Spend your orbs on a +Minion Skills helmet or sceptre rather than saving them."],
+  ["The Devourer. Кислота на входе видна — не стой в ней.", "The Devourer. Stay out of the acid near the entrance."],
+  ["The Brambleghast. Много шипов — двигайся, не танкуй.", "The Brambleghast. Keep moving to dodge the spikes."],
+  ["The Rust King.", "The Rust King."],
+  ["The Rotten Druid.", "The Rotten Druid."],
+  ["Lachlann of Endless Lament. Холод — держи cold res положительным.", "Lachlann of Endless Lament. Keep cold resistance above 0%."],
+  ["Draven. Физурон — не стой вплотную.", "Draven deals physical damage. Keep your distance."],
+  ["Asinia.", "Asinia."],
+  ["Crowbell → +2 пассивки. Не пропусти.", "Don’t miss Crowbell → +2 passive points."],
+  ["The King in the Mists → +30 Spirit и гарантированный Spirit Gem. Самая частая потеря.", "The King in the Mists → +30 Spirit and a guaranteed Spirit Gem. Easy to miss."],
+  ["Una's Lute → +2 пассивки.", "Una's Lute → +2 passive points."],
+  ["Тут же вход в Фрейторн, если ещё не был.", "The entrance to Freythorn is here if you missed it."],
+  ["Smithing Tools → Renly, откроет Salvaging Bench.", "Take the Smithing Tools to Renly to unlock the Salvaging Bench."],
+  ["Candlemass в маноре: кликни Psalm of Madness → +20 жизни.", "Candlemass in the manor: click the Psalm of Madness → +20 maximum life."],
+  ["Count Geonor. Фаза с туманом — ролл, не бег.", "Count Geonor. Dodge roll through the mist phase instead of running."],
+  ["Candlemass: кликни Psalm of Madness → +20 max life.", "Candlemass: click the Psalm of Madness → +20 maximum life."],
+  ["Таун на колёсах. Чек вендоров каждые 2–3 уровня.", "Mobile town. Check vendors every 2–3 levels."],
+  ["Пора взять Frost Bomb + Elemental Weakness в ротацию.", "Start using Frost Bomb and Elemental Weakness."],
+  ["Дальше Mawdun Quarry → Traitor's Passage: там первый триал.", "Next: Mawdun Quarry → Traitor's Passage for your first trial."],
+  ["Mawdun Mine рядом.", "Mawdun Mine is nearby."],
+  ["Выход в Traitor's Passage.", "Take the exit to Traitor's Passage."],
+  ["Balbala открывает Trial of the Sekhemas — первая асценденсия.", "Defeat Balbala to unlock the Trial of the Sekhemas for your first Ascendancy."],
+  ["Асценденси: Loyal Hellhound + саппорт Loyalty на пса.", "Take Loyal Hellhound and support it with Loyalty."],
+  ["Первая асценденсия: Wild Protector не нужен, берём Loyal Hellhound.", "First Ascendancy: take Loyal Hellhound, not Wild Protector."],
+  ["Не гонись за реликвиями — цель только пройти.", "Focus on finishing the trial, not collecting relics."],
+  ["Jamanra, the Risen King.", "Jamanra, the Risen King."],
+  ["Kabala, Constrictor Queen → +2 пассивки.", "Kabala, Constrictor Queen → +2 passive points."],
+  ["Golden Tomb: Spirit Gem выше уровнем → апни Raging Spirits.", "Golden Tomb: use the higher-level Spirit Gem to upgrade Raging Spirits."],
+  ["Azarian, the Forsaken Son.", "Azarian, the Forsaken Son."],
+  ["Веди в The Bone Pits: там Sun Clan Relic.", "Head to The Bone Pits for the Sun Clan Relic."],
+  ["Ekbab, Ancient Steed. Sun Clan Relic для алтаря.", "Ekbab, Ancient Steed. Get the Sun Clan Relic for the altar."],
+  ["Алтарь: отдай реликвии Kabala + Sun Clan → +10% lightning res и бонус. Бери 30% charm effect duration.", "Place the Kabala and Sun Clan relics on the altar → +10% lightning resistance. Choose 30% increased charm effect duration."],
+  ["Zalmarath, the Colossus. Босс очень больно бьёт вблизи.", "Zalmarath, the Colossus hits hard up close. Keep your distance."],
+  ["Final Letter → Shambrin → +2 пассивки.", "Final Letter → Shambrin → +2 passive points."],
+  ["Sisters of Garukhan shrine → +10% lightning resistance.", "Sisters of Garukhan shrine → +10% lightning resistance."],
+  ["Tor Gul, the Defiler.", "Tor Gul, the Defiler."],
+  ["Jamanra, the Abomination. Перед боссом: фляги и резисты в порядок.", "Jamanra, the Abomination. Check flasks and resistances before the fight."],
+  ["Venom Vial отдаёшь Servi здесь — выбор НАВСЕГДА.", "Give the Venom Vial to Servi here. Your choice is permanent."],
+  ["Второй триал — Temple of Chaos (ур. 38).", "Second trial: Temple of Chaos (level 38)."],
+  ["Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb.", "Orok Campfire: open the Basket for a guaranteed Lesser Jeweller's Orb."],
+  ["Mighty Silverfist → +2 пассивки.", "Mighty Silverfist → +2 passive points."],
+  ["Venom Vial → Servi: бери 30% Elemental Ailment Threshold (или mana regen, если душит мана). Отменить нельзя.", "Venom Vial → Servi: take 30% increased Elemental Ailment Threshold, or mana regeneration if you run low. This choice is permanent."],
+  ["Держи Skeletal Clerics, если уже можешь.", "Use Skeletal Clerics if available."],
+  ["Xyclucian, the Chimera.", "Xyclucian, the Chimera."],
+  ["Blackjaw, the Remnant → +10% fire res. Small Soul Core в алтарь, чтобы открыть вход.", "Blackjaw, the Remnant → +10% fire resistance. Place a Small Soul Core in the altar to open the entrance."],
+  ["Zicoatl, Warden of the Core.", "Zicoatl, Warden of the Core."],
+  ["Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem.", "Ignagduk, the Bog Witch → +30 Spirit and a Spirit Gem."],
+  ["По воде — к Drowned City.", "Follow the water to The Drowned City."],
+  ["Дальше Molten Vault.", "Next: The Molten Vault."],
+  ["Mektul, the Forgemaster → Oswald, откроет Reforging Bench.", "Defeat Mektul, the Forgemaster, then talk to Oswald to unlock the Reforging Bench."],
+  ["The Queen of Filth. Очень много яда — chaos res и ролл.", "The Queen of Filth. Expect heavy poison damage. Stack chaos resistance and dodge roll."],
+  ["Ketzuli, High Priest of the Sun.", "Ketzuli, High Priest of the Sun."],
+  ["Можно свапнуть Sniper на Bind Spectre → Vaal Guard (Bombers), если тянет FPS.", "If your FPS holds up, swap Sniper for Vaal Guard (Bombers) using Bind Spectre."],
+  ["Sacrificial Heart → алтарь → +2 пассивки (падает и в Utzaal).", "Sacrificial Heart → altar → +2 passive points. The heart also drops in Utzaal."],
+  ["Doryani. Перед ним закончи обвязку: фляги, чармы, резисты.", "Doryani. Check flasks, charms and resistances before the fight."],
+  ["Вторая асценденсия: Altered Flesh. Не забудь Dousing Charm.", "Second Ascendancy: Altered Flesh. Bring a Dousing Charm."],
+  ["Таун-порт: острова можно проходить в любом порядке.", "Port town. Visit the islands in any order."],
+  ["The Blind Beast.", "The Blind Beast."],
+  ["Krutog, Lord of Kin.", "Krutog, Lord of Kin."],
+  ["Веди в Journey's End: там Dark Mists → +2 пассивки.", "Head to Journey's End for Dark Mists → +2 passive points."],
+  ["Dark Mists → +2 пассивки.", "Dark Mists → +2 passive points."],
+  ["Great White One → принеси Shark Fin Kaimana → 30% armour/evasion/ES.", "Great White One → take the Shark Fin to Kaimana → 30% increased armour, evasion or energy shield."],
+  ["Diamora, the Song of Death.", "Diamora, the Song of Death."],
+  ["Silent Hall → +5% max mana.", "Silent Hall → +5% max mana."],
+  ["3 триала → 3 татуировки, выбор навсегда. Резисты, если атрибутов хватает.", "3 trials → 3 permanent tattoos. Choose resistances if you have enough attributes."],
+  ["Yama the White → Hinekora → +2 пассивки.", "Yama the White → Hinekora → +2 passive points."],
+  ["Goddess of Justice → 30% life recovery from flasks.", "Goddess of Justice → 30% life recovery from flasks."],
+  ["The Prisoner.", "The Prisoner."],
+  ["Scourge of the Skies.", "Scourge of the Skies."],
+  ["Torvian, Hand of the Saviour.", "Torvian, Hand of the Saviour."],
+  ["Benedictus, First Herald of Utopia.", "Benedictus, First Herald of Utopia."],
+  ["Дорога к Heart of the Tribe.", "Head to Heart of the Tribe."],
+  ["Tavakai, the Chieftain — последний босс акта.", "Tavakai, the Chieftain is the final boss of this act."],
+  ["Таун Ориата. Резисты к этому моменту — цель 75%.", "Oriath town. Aim for 75% resistances by now."],
+  ["Odyg, the Watch Sergeant.", "Odyg, the Watch Sergeant."],
+  ["Ursea, Matron of the Slumborn.", "Ursea, Matron of the Slumborn."],
+  ["The Vermin Lord.", "The Vermin Lord."],
+  ["The Profane Colossus.", "The Profane Colossus."],
+  ["Thrax, Cyclops of Trarthus.", "Thrax, Cyclops of Trarthus."],
+  ["Phanos, Last Disciple of Auria — огонь по всему полу.", "Phanos, Last Disciple of Auria. Watch for fire covering the floor."],
+  ["Caelus, Blighted Knight.", "Caelus, Blighted Knight."],
+  ["Anatolia, the Dawn Artist (рар).", "Anatolia, the Dawn Artist (rare)."],
+  ["The Gemling Commander (рар).", "The Gemling Commander (rare)."],
+  ["Опциональный квест The Blighted → Uncut Skill Gem 14 и Gemcrust Skull.", "Optional quest: The Blighted → level 14 Uncut Skill Gem and Gemcrust Skull."],
+  ["Siro, the Tortured Beast.", "Siro, the Tortured Beast."],
+  ["Black Strider.", "Black Strider."],
+  ["Опционально: Armando, the Showman.", "Optional: Armando, the Showman."],
+  ["Paulius, Protector of the Nine.", "Paulius, Protector of the Nine."],
+  ["Nero, Pontifex of Utopia.", "Nero, Pontifex of Utopia."],
+  ["Magnus, Gavel of the Saviour.", "Magnus, Gavel of the Saviour."],
+  ["Lumerius, the Saviour. Перед боем: фляги, чармы, резисты — не героствуй.", "Lumerius, the Saviour. Play it safe: check flasks, charms and resistances first."],
+  ["Последний таун. Дальше четыре сна и The Beast.", "Last town. Four dreams and The Beast await."],
+  ["Отсюда входы в четыре сна.", "Enter all four dreams from here."],
+  ["Asala, the Divine Sekhema.", "Asala, the Divine Sekhema."],
+  ["Doryani, the Prodigium.", "Doryani, the Prodigium."],
+  ["Tavakai, the Ngakuramakoi.", "Tavakai, the Ngakuramakoi."],
+  ["Oriana, the Fractured.", "Oriana, the Fractured."],
+  ["Последний рывок — Nexus of Nightmare.", "Final stretch: Nexus of Nightmare."],
+  ["The Beast. Кампания кончается здесь.", "The Beast. The campaign ends here."],
+]);
+function guideLine(target, original, translation) {
+  const en = lang === 'en';
+  const translated = en && typeof translation === 'string' && translation.trim();
+  target.textContent = translated || original;
+  target.lang = translated ? 'en' : 'ru';
+  if (en && !translated) {
+    const badge = node('small', 'RU');
+    badge.className = 'fallback';
+    target.prepend(badge, ' ');
+  }
+}
+function checklistLine(target, item) {
+  guideLine(target, item.t, item.tEn);
+}
+function localizedError(message, fallback) {
+  if (!message) return t(fallback);
+  if (lang === 'ru') return message;
+  if (english.has(message)) return english.get(message);
+  if (message.startsWith(strings.offline[0])) return t('offline') + message.slice(strings.offline[0].length);
+  const delay = message.match(/^HTTP 429: .*?([0-9]+) с\.$/);
+  if (delay) return `HTTP 429: ${t('retry')} ${delay[1]}${t('seconds')}`;
+  if (message.startsWith(strings.http[0])) return message.replace(strings.http[0], t('http')).replace(strings.later[0], t('later'));
+  return /[а-яё]/i.test(message) ? t(fallback) : message;
+}
 const el = (id) => document.getElementById(id);
 const has = (key) => typeof window.sidekick?.[key] === 'function';
 function call(key, ...args) {
@@ -271,7 +570,8 @@ function renderPlan() {
     det.dataset.sec = sec.id;
     det.dataset.active = sec.id === activeSec ? '1' : '';
     const c = sec.items.filter((i) => checked[i.id]).length;
-    det.innerHTML = `<summary><span class="chev"></span>${sec.title}<span class="cnt">${c}/${sec.items.length}</span></summary>`;
+    det.innerHTML = `<summary><span class="chev"></span><span class="sectionName"></span><span class="cnt">${c}/${sec.items.length}</span></summary>`;
+    det.querySelector('.sectionName').textContent = translate(sec.title);
     const box = document.createElement('div');
     box.className = 'items';
     for (const item of sec.items) {
@@ -289,7 +589,7 @@ function renderPlan() {
         refreshCounts();
       });
       const sp = document.createElement('span');
-      sp.textContent = item.t;
+      checklistLine(sp, item);
       lab.append(cb, sp);
       box.appendChild(lab);
     }
@@ -316,65 +616,52 @@ function refreshCounts() {
   for (const station of document.querySelectorAll('[data-reward]')) {
     const earned = !!checked[station.dataset.reward];
     station.classList.toggle('earned', earned);
-    station.querySelector('small').textContent = earned ? ' · получено' : '';
+    station.querySelector('small').textContent = earned ? t('earned') : '';
   }
 }
 
-const ACT_GENERIC = {
-  1: ['Акт 1: Skeletal Sniper + Volcano. Multishot I в стрелка.',
-      'Не пропусти Freythorn: King in the Mists → +30 Spirit.'],
-  2: ['На боссах: Frost Bomb + Elemental Weakness.',
-      'Traitor\'s Passage → Trial of the Sekhemas: первая асценденсия (Loyal Hellhound).'],
-  3: ['Акт 3: Venom Vial → Servi, выбор навсегда. Ignagduk → +30 Spirit.',
-      'Второй триал — Temple of Chaos (ур. 38).'],
-  4: ['Акт 4: острова в любом порядке. Dark Mists → +2 пассивки.',
-      'Резисты пора догонять к 75%.'],
-  5: ['Акт 5: Ориат. Blighted Crypt → Uncut Skill Gem 14.',
-      'Держи фляги и чармы свежими.'],
-  6: ['Акт 6: четыре сна, потом The Beast.']
-};
 const ACT_SEC = { 1: 'a1', 2: 'a2', 3: 'a34', 4: 'a34' };
 
 // Boot only supplies the checklist. Keep compact waypoints here; live tips come from Zone.
 const acts = [
   [
-    ['Clearfell','Beira → +10% cold res','beira'],
-    ['Mud Burrow','The Devourer · не стой в кислоте'],
-    ['Hunting Grounds','Crowbell → +2 пассивки','crowbell'],
-    ['Freythorn','King in the Mists → +30 Spirit','king'],
-    ['Ogham Farmlands',"Una's Lute → +2 пассивки",'una'],
-    ['Ogham Manor','Count Geonor · Candlemass → +20 жизни','candlemass']
+    ["Clearfell", "stop1", "beira"],
+    ["Mud Burrow", "stop2"],
+    ["Hunting Grounds", "stop3", "crowbell"],
+    ["Freythorn", "stop4", "king"],
+    ["Ogham Farmlands", "stop5", "una"],
+    ["Ogham Manor", "stop6", "candlemass"]
   ], [
-    ['Vastiri Outskirts','Дальше Mawdun Quarry'],
-    ["Traitor's Passage",'Balbala → Trial of the Sekhemas'],
-    ['Keth','Kabala → +2 пассивки'],
-    ['The Lost City','Golden Tomb → Spirit Gem'],
-    ['Valley of the Titans','Алтарь → +10% lightning res','altar'],
-    ['Deshar','Final Letter → +2 пассивки','deshar'],
-    ['The Spires of Deshar','Sisters of Garukhan → +10% lightning res','garukhan'],
-    ['The Dreadnought','Jamanra, the Abomination']
+    ["Vastiri Outskirts", "stop7"],
+    ["Traitor's Passage", "stop8"],
+    ["Keth", "stop9"],
+    ["The Lost City", "stop10"],
+    ["Valley of the Titans", "stop11", "altar"],
+    ["Deshar", "stop12", "deshar"],
+    ["The Spires of Deshar", "stop13", "garukhan"],
+    ["The Dreadnought", "stop14"]
   ], [
-    ['Sandswept Marsh',"Orok Campfire → Lesser Jeweller's Orb"],
-    ['Jungle Ruins','Mighty Silverfist → +2 пассивки','silverfist'],
-    ['The Venom Crypts','Venom Vial → Servi'],
-    ["Jiquani's Machinarium",'Blackjaw → +10% fire res','blackjaw'],
-    ['The Azak Bog','Ignagduk → +30 Spirit','ignagduk'],
-    ['The Molten Vault','Mektul → Reforging Bench'],
-    ['Aggorat','Sacrificial Heart → +2 пассивки','heart'],
-    ['The Black Chambers','Doryani']
+    ["Sandswept Marsh", "stop15"],
+    ["Jungle Ruins", "stop16", "silverfist"],
+    ["The Venom Crypts", "stop17"],
+    ["Jiquani's Machinarium", "stop18", "blackjaw"],
+    ["The Azak Bog", "stop19", "ignagduk"],
+    ["The Molten Vault", "stop20"],
+    ["Aggorat", "stop21", "heart"],
+    ["The Black Chambers", "stop22"]
   ], [
-    ["Journey's End",'Dark Mists → +2 пассивки'],
-    ['Eye of Hinekora','Silent Hall → +5% max mana'],
-    ['Trial of the Ancestors','Yama the White → +2 пассивки'],
-    ['Heart of the Tribe','Tavakai, the Chieftain']
+    ["Journey's End", "stop23"],
+    ["Eye of Hinekora", "stop24"],
+    ["Trial of the Ancestors", "stop25"],
+    ["Heart of the Tribe", "stop26"]
   ], [
-    ['Oriath Harbour','Odyg, the Watch Sergeant'],
-    ['Blighted Crypt','The Blighted → Uncut Skill Gem 14'],
-    ['Square of the Saviour','Lumerius, the Saviour']
+    ["Oriath Harbour", "stop27"],
+    ["Blighted Crypt", "stop28"],
+    ["Square of the Saviour", "stop29"]
   ], [
-    ['The Corrupted Expanse','Пройди четыре сна'],
-    ['Domain of the Beast','Дальше Nexus of Nightmare'],
-    ['Nexus of Nightmare','The Beast']
+    ["The Corrupted Expanse", "stop30"],
+    ["Domain of the Beast", "stop31"],
+    ["Nexus of Nightmare", "stop32"]
   ]
 ];
 
@@ -403,21 +690,30 @@ function currentCard(z, stop) {
   const card = node('section','');
   card.className = 'current';
   card.setAttribute('aria-current','step');
-  const tag = node('div', !z?.zone ? 'Ожидание' : !z.known ? 'Зона неизвестна' : z.town ? 'Ты здесь · Таун' : 'Ты здесь');
+  const tag = node('div', !z?.zone ? t('waiting') : !z.known ? t('unknown') : z.town ? t('town') : t('here'));
   tag.className = 'tag';
-  const title = node('h1',z?.zone || 'Жду зону из лога');
+  const title = node('h1',z?.zone || t('wait'));
   title.id = 'zonename';
   card.append(tag,title);
   if (z?.zone) {
-    const meta = node('div',[z.act && `Акт ${z.act}${z.known ? '' : ' по уровню'}`, z.level && `Ур. ${z.level}`,z.code].filter(Boolean).join('   ·   '));
+    const meta = node('div',[z.act && `${t('act')} ${z.act}${z.known ? '' : t('estimate')}`, z.level && `${t('level')} ${z.level}`,z.code].filter(Boolean).join('   ·   '));
     meta.className = 'meta';
     card.append(meta);
   }
   const tips = node('div','');
   tips.className = 'tips';
-  const lines = !z?.zone ? ['Смени зону в игре или проверь путь в «Инфо».'] : z.tips?.length ? z.tips :
-    (!z.known && ACT_GENERIC[z.act]) || [stop?.[1] || 'Следуй за текущим заданием.'];
-  tips.append(...lines.map(text => node('p',text)));
+  if (z?.zone && z.tips?.length) {
+    const native = window.chrome?.webview && !('tipsEn' in z);
+    z.tips.forEach((text, i) => {
+      const line = node('p', '');
+      guideLine(line, text, native ? nativeTips.get(text) : z.tipsEn?.[i]);
+      tips.append(line);
+    });
+  } else {
+    const lines = !z?.zone ? [t('move')] :
+      (!z.known && t('act' + z.act)) || [stop ? t(stop[1]) : t('quest')];
+    tips.append(...lines.map(text => node('p',text)));
+  }
   card.append(tips);
   if (stop?.[2]) {
     const source = el('sections').querySelector(`input[value="rw.${stop[2]}"]`);
@@ -426,7 +722,8 @@ function currentCard(z, stop) {
       const input = label.querySelector('input');
       input.checked = source.checked;
       input.onchange = () => source.click();
-      label.querySelector('span').textContent = `Получено ${stop[1].split('→ ').pop()}`;
+      label.querySelector('span').removeAttribute('lang');
+      label.querySelector('span').textContent = `${t('claimed')} ${t(stop[1]).split('→ ').pop()}`;
       card.append(label);
     }
   }
@@ -446,7 +743,7 @@ el('switchView').onclick = () => {
   el('sections').hidden = !list;
   el('routeScroll').hidden = list;
   el('switchView').setAttribute('aria-expanded',list);
-  el('switchLabel').textContent = list ? '← К зоне' : 'Чек-лист →';
+  el('switchLabel').textContent = list ? t('back') : t('forward');
   if (!list) locate();
 };
 
@@ -463,7 +760,7 @@ function applyZone(z) {
   if (!acts[act-1]) route.append(currentCard(z));
   acts.forEach((stops,index) => {
     const live = index+1 === Number(act);
-    const heading = node('h2',`Акт ${index+1}`);
+    const heading = node('h2',`${t('act')} ${index+1}`);
     heading.className = live ? 'act live' : 'act';
     route.append(heading);
     const pos = live && z.known ? stops.findIndex(([name]) => name === z.zone || nextStops.get(name)?.includes(z.zone)) : -1;
@@ -477,8 +774,8 @@ function applyZone(z) {
       const station = node('div',name);
       const past = index+1 < act || i < pos;
       station.className = past ? 'station past' : 'station';
-      station.title = past ? 'Ранее по маршруту' : 'Далее по маршруту';
-      const detail = node('p',caption);
+      station.title = past ? t('past') : t('next');
+      const detail = node('p',t(caption));
       if (reward) {
         station.dataset.reward = 'rw.' + reward;
         detail.append(node('small',''));
@@ -522,12 +819,13 @@ document.querySelectorAll('.tab').forEach(t => {
   t.onclick = () => selectTab(t.dataset.tab);
 });
 
+let lastPrice, lastUpdate, copyKey, planStatus = 'loadingPlan';
 function offerRow(offer) {
   const row = node('tr', '');
-  const seller = offer.seller || 'Без имени';
+  const seller = offer.seller || t('anon');
   const action = node('td', '');
-  const copy = node('button', 'Копировать');
-  copy.title = offer.whisper ? `Копировать сообщение для ${seller}` : 'Сообщение недоступно';
+  const copy = node('button', t('copy'));
+  copy.title = offer.whisper ? `${t('copyFor')} ${seller}` : t('noMessage');
   copy.setAttribute('aria-label', copy.title);
   copy.className = 'action';
   const method = 'copyText';
@@ -536,10 +834,10 @@ function offerRow(offer) {
     try {
       await call(method, offer.whisper);
       el('copyStatus').classList.remove('error');
-      el('copyStatus').textContent = 'Скопировано. Вставь сообщение в чат игры.';
+      el('copyStatus').textContent = t(copyKey = 'copied');
     } catch {
       el('copyStatus').classList.add('error');
-      el('copyStatus').textContent = 'Не удалось скопировать сообщение.';
+      el('copyStatus').textContent = t(copyKey = 'copyFailed');
     }
     el('copyStatus').scrollIntoView({ block: 'nearest' });
   };
@@ -548,44 +846,49 @@ function offerRow(offer) {
   return row;
 }
 
-function renderPrice({ status, item, listings = [], error }) {
-  selectTab('price');
-  el('tab-price').scrollTop = 0;
+function renderPrice(payload, redraw = false) {
+  lastPrice = payload;
+  const { status, item, listings = [], error, errorKey } = payload;
+  if (!redraw) {
+    selectTab('price');
+    el('tab-price').scrollTop = 0;
+    copyKey = null;
+  }
   el('priceCheck').disabled = status === 'loading';
   el('itemName').textContent = [item?.name, item?.type].filter(Boolean).join(' · ');
-  el('copyStatus').textContent = '';
+  el('copyStatus').textContent = copyKey ? t(copyKey) : '';
   el('rows').replaceChildren();
   el('offers').hidden = true;
   el('offers').classList.toggle('loading', status === 'loading');
   const message = el('priceStatus');
   message.className = '';
   if (status === 'loading') {
-    message.textContent = 'Ищу предложения…';
+    message.textContent = t('search');
     el('offers').hidden = false;
     el('rows').innerHTML = '<tr aria-hidden="true"><td></td><td></td><td></td></tr>'.repeat(3);
   } else if (status === 'error') {
     message.className = 'error';
-    message.textContent = String(error?.message || error || 'Не удалось получить цены.').split(/[\r\n]/)[0];
+    message.textContent = errorKey ? t(errorKey) : localizedError(String(error?.message || error || '').split(/[\r\n]/)[0], 'priceError');
   } else if (status === 'ok' && listings?.length) {
-    message.textContent = 'Скопируй сообщение и вставь его в чат игры.';
+    message.textContent = t('whisperHelp');
     el('offers').hidden = false;
     el('rows').append(...listings.slice(0, 3).map(offerRow));
   } else {
     message.className = 'empty';
-    message.textContent = 'Предложений нет. Попробуй другой предмет.';
+    message.textContent = t('empty');
   }
 }
 
 el('priceCheck').onclick = async () => {
   if (!has('priceCheck') || !has('onPrice')) {
-    renderPrice({ status: 'error', error: 'Проверка цены пока недоступна.' });
+    renderPrice({ status: 'error', errorKey: 'unavailable' });
     return;
   }
   renderPrice({ status: 'loading' });
   try {
     await call('priceCheck');
   } catch {
-    renderPrice({ status: 'error', error: 'Не удалось запустить проверку.' });
+    renderPrice({ status: 'error', errorKey: 'startFailed' });
   }
 };
 
@@ -597,14 +900,16 @@ call('onZone', applyZone);
 call('onPrice', renderPrice);
 call('onPinned', pinned);
 
-function renderUpdate({state, version, progress, error}) {
+function renderUpdate(payload) {
+  lastUpdate = payload;
+  const {state, version, progress, error} = payload;
   const percent = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
   const message = String(error || '').split(/\r?\n\s*(?:at |в |---|--->)/)[0].trim();
   const text = {
-    idle: 'Обновлений нет', checking: 'Проверяю…',
-    available: version ? `Доступна v${String(version).replace(/^v/i, '')}` : 'Доступно обновление',
-    downloading: `Скачиваю ${percent}%`, ready: 'Готово, перезапускаюсь…',
-    error: message || 'Не удалось обновить приложение.'
+    idle: t('idle'), checking: t('checking'),
+    available: version ? `${t('available')} v${String(version).replace(/^v/i, '')}` : t('newVersion'),
+    downloading: `${t('downloading')} ${percent}%`, ready: t('ready'),
+    error: localizedError(message, 'updateError')
   }[state];
   if (!text) return;
   const status = el('updateStatus');
@@ -629,22 +934,56 @@ el('autoUpdate').onchange = e => window.sidekick?.setAutoUpdate?.(e.target.check
 async function init() {
   const boot = await call('boot');
   el('version').textContent = boot?.version || '—';
+  el('release').textContent = 'v' + el('version').textContent;
+  el('release').title = 'Waystone ' + el('version').textContent;
+  const demo = boot?.demo === true;
+  el('mode').hidden = el('demo').hidden = !demo;
+  el('logpath').parentElement.hidden = el('openlog').hidden = demo;
+  el('logpath').textContent = boot?.logPath || '—';
   el('autoUpdate').checked = !!boot?.autoUpdate;
   el('autoUpdate').parentElement.hidden = !has('setAutoUpdate');
   if (!boot?.plan?.sections?.length) {
-    el('sections').textContent = 'План кампании недоступен.';
+    el('sections').textContent = t(planStatus = 'missing');
     return;
   }
   plan = boot.plan;
   if (plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
   checked = { ...boot.state?.checked };
-  el('logpath').textContent = boot.logPath;
-  if (boot.demo) el('logpath').textContent = 'DEMO MODE (синтетические зоны)';
   pinned(boot.pinned);
   renderPlan();
   applyZone(lastZone);
 }
-init().catch(() => { el('sections').textContent = 'Не удалось загрузить план. Перезапусти панель.'; });
+function localize() {
+  document.documentElement.lang = lang;
+  for (const n of document.querySelectorAll('[data-text]')) n.textContent = t(n.dataset.text);
+  // Only static help copy from the dictionary contains markup.
+  for (const n of document.querySelectorAll('[data-html]')) n.innerHTML = t(n.dataset.html);
+  for (const n of document.querySelectorAll('[data-label]')) n.setAttribute('aria-label', t(n.dataset.label));
+  for (const n of el('language').querySelectorAll('span')) n.classList.toggle('selected', n.lang === lang);
+  el('language').title = t('language');
+  el('language').setAttribute('aria-label', t('language'));
+  el('pin').title = t('pin') + ' (Ctrl+Alt+P)';
+  el('min').title = t('min') + ' (Ctrl+Alt+O)';
+  el('close').title = t('close');
+  el('demo').title = t('demo');
+  el('switchLabel').textContent = t(el('sections').hidden ? 'forward' : 'back');
+  if (!plan) el('sections').textContent = t(planStatus);
+  else plan.sections.forEach((section, i) => {
+    const detail = el('sections').children[i];
+    detail.querySelector('.sectionName').textContent = translate(section.title);
+    detail.querySelectorAll('.item span').forEach((span, j) => checklistLine(span, section.items[j]));
+  });
+  applyZone(lastZone);
+  if (lastPrice) renderPrice(lastPrice, true);
+  if (lastUpdate) renderUpdate(lastUpdate);
+}
+el('language').onclick = () => {
+  lang = lang === 'ru' ? 'en' : 'ru';
+  try { localStorage.setItem('waystone.lang', lang); } catch { /* Session only. */ }
+  localize();
+};
+localize();
+init().catch(() => { el('sections').textContent = t(planStatus = 'failed'); });
 </script>
 </body>
 </html>
