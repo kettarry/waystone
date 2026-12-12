@@ -205,6 +205,11 @@ internal sealed class Overlay : Form
                 }
             }
             var tracker = new ZoneTracker(Store.Log, value => Dispatch(() => Zone(value)));
+            tracker.Whispers += (messages, replay) => Dispatch(() =>
+            {
+                try { campaign.ApplyWhispers(messages, replay); SendWhispers(); }
+                catch (Exception ex) { Warn(ex.Message); }
+            });
             tracker.Players += batch => Dispatch(() =>
             {
                 try { campaign.ApplyPlayers(batch); }
@@ -260,6 +265,7 @@ internal sealed class Overlay : Form
         Send("zone", campaign.Payload(value));
         Send("missedRewards", campaign.MissedRewards);
     }
+    private void SendWhispers() => Send("whispers", new { campaign.Whispers, campaign.WhisperUnread });
     private void Send(string name, object payload)
     {
         if (ready && !lifetime.IsCancellationRequested)
@@ -333,6 +339,7 @@ internal sealed class Overlay : Form
                     Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
                         campaign.Level, campaign.LastFieldZone, nowSteps = campaign.NowSteps(area),
                         campaign.Character, campaign.LevelManual, deaths = campaign.DeathsFor(area),
+                        campaign.Whispers, campaign.WhisperUnread,
                         state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
                         version = Updater.VersionText, autoUpdate = updates.Auto, campaign.MissedRewards, settings });
                     Zone(area);
@@ -344,6 +351,8 @@ internal sealed class Overlay : Form
                 case "setAutoUpdate": updates.SetAuto(args[0].GetBoolean()); break;
                 case "applyUpdate": _ = updates.InstallAsync(() => Dispatch(Close)); break;
 
+                case "markWhisperRead": campaign.MarkWhisperRead(args[0].GetInt32()); SendWhispers(); break;
+                case "clearWhispers": campaign.ClearWhispers(); SendWhispers(); break;
                 case "copyText": Clipboard.SetText(args[0].GetString()!); break;
                 case "priceCheck": Price(); break;
                 case "openLogFolder": Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(Store.Log)}\"")?.Dispose(); break;

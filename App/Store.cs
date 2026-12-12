@@ -181,6 +181,9 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
     public Character? Character { get; init; }
     public DeathCounts Deaths { get; init; } = new(0, [], []);
     public string? LastDeathKey { get; init; }
+    // Missing in older saves; an explicit empty array means the inbox was cleared.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Whisper[]? Whispers { get; init; }
     // Frozen membership from 0.2.0, independent of updates and missing profiles.
     private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
         "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
@@ -245,8 +248,12 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
             if (renameTo != null) File.Move(path, renameTo);
             if (!initial)
             {
-                if (Parse(File.ReadAllText(path)).Revision != (historyOnly ? Revision : Revision - 1)) throw new IOException("Прогресс изменён другим процессом");
-                File.Copy(path, path + ".bak", true);
+                var previous = Parse(File.ReadAllText(path));
+                if (previous.Revision != (historyOnly ? Revision : Revision - 1)) throw new IOException("Прогресс изменён другим процессом");
+                // Never retain evicted or cleared chat in the checklist backup.
+                if (previous.Whispers is { Length: > 0 })
+                    File.WriteAllText(path + ".bak", JsonSerializer.Serialize(previous with { Whispers = [] }, Store.Strict));
+                else File.Copy(path, path + ".bak", true);
             }
             File.Move(temp, path, overwrite: !initial);
             Verify(path);
