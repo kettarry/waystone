@@ -61,7 +61,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
         catch (Exception e) { Report("error", error: Log(e)); }
     }
 
-    private static async Task<HttpResponseMessage> GetAsync(string url, CancellationToken token)
+    private static async Task<HttpResponseMessage> GetAsync(string url, CancellationToken token, bool revalidate = false)
     {
         var uri = new Uri(url);
         for (int i = 0; i < 5; i++)
@@ -71,6 +71,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
                 throw new InvalidDataException("Загрузка отменена: неверный адрес GitHub.");
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.UserAgent.ParseAdd($"Waystone/{VersionText}");
+            if (revalidate) request.Headers.CacheControl = new() { NoCache = true };
             var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if (response.IsSuccessStatusCode) return response;
             using (response)
@@ -105,7 +106,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
                 {
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
                     timeout.CancelAfter(TimeSpan.FromSeconds(20));
-                    using var response = await GetAsync($"https://api.github.com/repos/{Repo}/releases/latest", timeout.Token);
+                    using var response = await GetAsync($"https://api.github.com/repos/{Repo}/releases/latest", timeout.Token, force);
                     using var data = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(timeout.Token));
                     var root = data.RootElement;
                     string tag = root.GetProperty("tag_name").GetString() ?? "";
@@ -128,6 +129,16 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
         finally { busy = false; }
     }
 
+    internal static string ParseChecksum(string text)
+    {
+        // GNU sha256sum: digest, space, text/binary marker, exact asset name.
+        string line = text.EndsWith("\r\n", StringComparison.Ordinal) ? text[..^2] : text.EndsWith('\n') ? text[..^1] : text;
+        if (line.Length != 66 + Zip.Length || line[64] != ' ' || line[65] is not (' ' or '*') ||
+            line[66..] != Zip || !line[..64].All(Uri.IsHexDigit))
+            throw new InvalidDataException("Некорректная контрольная сумма SHA-256.");
+        return line[..64];
+    }
+
     public async Task InstallAsync(Action close)
     {
         if (busy || settings.Latest is not string version) return;
@@ -135,6 +146,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
         try
         {
             if (Parse(version) <= Parse(VersionText)) return;
+            UpdateInstaller.ValidateTarget(Store.Root, Work);
             Report("downloading");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             timeout.CancelAfter(TimeSpan.FromMinutes(10));
@@ -144,7 +156,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
             string url = $"https://github.com/{Repo}/releases/download/v{version}/{Zip}";
             string file = Path.Combine(Work, Zip);
             using var checksum = await GetAsync(url + ".sha256", token);
-            string expected = (await checksum.Content.ReadAsStringAsync(token)).Trim().Split(' ', '\t')[0];
+            string expected = ParseChecksum(await checksum.Content.ReadAsStringAsync(token));
             await File.WriteAllTextAsync(file + ".sha256", expected, token);
             using var response = await GetAsync(url, token);
             long length = response.Content.Headers.ContentLength ?? 0;

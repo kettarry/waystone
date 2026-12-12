@@ -43,6 +43,8 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
     public event Action<string[]>? Visited;
     internal event Action<PlayerBatch>? Players;
     internal event Action<Whisper[], bool>? Whispers;
+    // Session only; 100 means 100+. Never persist rejected chat or pass it to logging.
+    internal int UnparsedWhispers { get; private set; }
     private readonly Queue<Whisper> inbox = new();
     private int deathIndex;
 
@@ -127,17 +129,13 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
             var line = lines[i];
             if (line.Contains("] @", StringComparison.Ordinal))
             {
-                if (Whispers != null && Whisper.Parse(line) is { } message)
+                if (Whispers == null) continue;
+                if (Whisper.Parse(line) is { } message)
                 {
                     if (inbox.Count == Whisper.Limit) inbox.Dequeue();
                     inbox.Enqueue(message);
                 }
-                else
-                {
-                    // The whisper format is only documented, not verified against this client:
-                    // keep an unmatched sample so a wrong regex is diagnosable, not silent.
-                    Whisper.NoteUnparsed(line);
-                }
+                else if (UnparsedWhispers < 100) UnparsedWhispers++;
                 continue; // Chat text must not trigger player or zone events.
             }
             if (Players != null && batch.Parse(line, Current, ref deathIndex)) continue;

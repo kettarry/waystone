@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -23,23 +22,6 @@ internal sealed partial record Whisper(string Name, string Text, string Directio
             "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out at)) return null;
         bool outgoing = match.Groups["dir"].Value == "To";
         return new(name, text, outgoing ? "out" : "in", at, outgoing);
-    }
-
-    // Whisper lines from this client are not yet confirmed in the wild: if the format
-    // differs, keep one sample per session so the regex can be fixed from evidence.
-    private static int noted;
-    internal static void NoteUnparsed(string line)
-    {
-        if (Interlocked.Increment(ref noted) > 5) return;
-        try
-        {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Waystone", "whisper-debug.log");
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllText(path, $"{DateTimeOffset.Now:O} UNPARSED {line}{Environment.NewLine}");
-        }
-        catch (IOException) { /* diagnostics must never break tracking */ }
-        catch (UnauthorizedAccessException) { }
     }
 }
 
