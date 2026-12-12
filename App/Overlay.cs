@@ -164,7 +164,7 @@ internal sealed partial class Overlay : Form
             core.Settings.IsZoomControlEnabled = false;
             ApplySettings(settings);
             core.NewWindowRequested += (_, args) => args.Handled = true;
-            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) { ready = false; documentId++; } };
+            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) { ready = false; documentId++; ResetPassives(); } };
             core.WebMessageReceived += Receive;
             var bridge = File.ReadAllText(Path.Combine(Store.Root, "Bridge.js")).Replace("__WAYSTONE_CLICK_KEY__", tools.ClickKey);
             // Extend the existing closure before its API is frozen, without changing Bridge.js.
@@ -281,6 +281,11 @@ internal sealed partial class Overlay : Form
             using var doc = JsonDocument.Parse(raw, new() { AllowDuplicateProperties = false });
             var args = doc.RootElement.GetProperty("args");
             var method = doc.RootElement.GetProperty("method").GetString();
+            if (method == "passives")
+            {
+                if (ready) ReceivePassives(doc.RootElement, raw.Length);
+                return;
+            }
             if (method == "tools")
             {
                 if (ready) ReceiveTools(doc.RootElement, raw.Length);
@@ -293,7 +298,7 @@ internal sealed partial class Overlay : Form
                     int index = method switch { "check" => 2, "setBuild" => 1, _ => 0 };
                     if (args[index].GetInt64() != campaign.Revision || args[index + 1].GetString() != campaign.ActiveBuild)
                         throw new InvalidOperationException("План изменился. Обновляю данные.");
-                    if (method == "setBuild") campaign.SetBuild(args[0].GetString());
+                    if (method == "setBuild") { campaign.SetBuild(args[0].GetString()); ResetPassives(); }
                     else if (method == "check") campaign.Check(args[0].GetString()!, args[1].GetBoolean());
                     else campaign.Reset();
                     Zone(area);
@@ -323,11 +328,13 @@ internal sealed partial class Overlay : Form
                         if (method == "importBuild")
                         {
                             var info = campaign.ImportBuild(value);
+                            ResetPassives();
                             Send(reply, new { ok = true, info.Id, name = info.Name.Ru });
                         }
                         else
                         {
                             campaign.DeleteBuild(value);
+                            ResetPassives();
                             Send(reply, new { ok = true });
                             Zone(area);
                         }

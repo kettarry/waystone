@@ -48,3 +48,17 @@ test('external actions require a live trusted click, one per click', async () =>
   const stale = {isTrusted:true,eventPhase:1}; events.click(stale); stale.eventPhase=0;
   assert.equal((await api.lootExport({id:'ns2-semi'})).error,'clickRequired');
 });
+test('passives share the click budget, snapshot is read only', async () => {
+  const {api,sent,events,reply} = setup();
+  for (const key of ['passiveDownload','passiveSelectSlot','passiveSetTaken'])
+    assert.equal((await api[key]()).error,'clickRequired');
+  assert.equal(sent.length,0);
+  const read = api.passiveSnapshot({offset:5});
+  assert.equal(sent[0].method,'passives');
+  assert.deepEqual(sent[0].args.slice(1),['passiveSnapshot',{offset:5},'']);
+  reply(0,{ok:true}); await read;
+  events.click({isTrusted:true,eventPhase:2});
+  const download = api.passiveDownload();
+  assert.equal((await api.lootExport()).error,'clickRequired');
+  assert.ok(sent[1].args[3]); reply(1,{ok:true}); await download;
+});

@@ -21,8 +21,9 @@
   }
   let click;
   addEventListener('click', e => { click = e.isTrusted ? e : null; }, true);
-  const external = ['watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease'];
-  for (const command of [...external,'watchList','watchBackup','watchAdd','watchBind','watchUnbind',
+  const external = ['watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease',
+    'passiveSelectSlot','passiveDownload','passiveSetTaken'];
+  for (const command of [...external,'passiveSnapshot','watchList','watchBackup','watchAdd','watchBind','watchUnbind',
       'watchRemove','watchMark','watchSummary','watchPause','watchTarget','watchAck','watchRearm','lootInfo']) {
     const needsClick = external.includes(command);
     api[command] = (input = {}) => new Promise(resolve => {
@@ -30,14 +31,15 @@
         if (!click?.eventPhase) return resolve({ok:false,error:'clickRequired'});
         click = null;
       }
-      const event = 'tools:' + ++requestId;
+      const method = command.startsWith('passive') ? 'passives' : 'tools';
+      const event = method + ':' + ++requestId;
       listeners.set(event, result => { listeners.delete(event); resolve(result); });
       try {
         const json = JSON.stringify(input);
         if (json.length > 32768) throw new RangeError();
         const value = JSON.parse(json);
         if (!validToolInput(value)) throw new TypeError();
-        postTool({method:'tools',args:[event,command,value,needsClick ? clickKey : '']});
+        postTool({method,args:[event,command,value,needsClick ? clickKey : '']});
       } catch {
         listeners.delete(event);
         resolve({ok:false,error:'invalidRequest'});

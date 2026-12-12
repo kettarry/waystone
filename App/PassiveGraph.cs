@@ -20,13 +20,13 @@ internal sealed record PassiveClass(string Name, (string Id, string? Name)[] Asc
 
 internal sealed class PassiveGraph
 {
-    // External data © Grinding Gear Games. Only an explicitly selected local file is read.
+    // External data © Grinding Gear Games. Same pin for download and every offline open.
     internal const string Tag = "1.0.0";
     internal const string Commit = "73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18";
     internal const string Source = "https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/" + Commit + "/data.json";
     internal const string Digest = "765bcfa6f95d7361d8f0dbd820a38b32fe0a02ecf616bfbac75eba4b8e0f5966";
     internal const int AdapterRevision = 1;
-    private const int Size = 5_332_408;
+    internal const int Size = 5_332_408;
     internal string Sha { get; }
     internal Dictionary<int, PassiveNode> Nodes { get; } = [];
     internal Dictionary<int, PassiveLabel> Overrides { get; } = [];
@@ -38,9 +38,15 @@ internal sealed class PassiveGraph
         if (stream.Length != Size) throw new InvalidDataException();
         byte[] bytes = new byte[Size];
         stream.ReadExactly(bytes);
-        string sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        if (sha != Digest || stream.ReadByte() != -1) throw new InvalidDataException();
-        return new(bytes, sha);
+        if (stream.ReadByte() != -1) throw new InvalidDataException();
+        Verify(bytes);
+        return new(bytes, Digest);
+    }
+
+    internal static void Verify(byte[] bytes)
+    {
+        if (bytes.Length != Size || Convert.ToHexStringLower(SHA256.HashData(bytes)) != Digest)
+            throw new InvalidDataException();
     }
 
     // In-memory adapter seam for synthetic tests. Never used by the file loader.
