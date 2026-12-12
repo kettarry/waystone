@@ -21,7 +21,7 @@
   }
   let click;
   addEventListener('click', e => { click = e.isTrusted ? e : null; }, true);
-  const external = ['watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease',
+  const external = ['tradeOpen','watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease',
     'passiveSelectSlot','passiveDownload','passiveSetTaken'];
   for (const command of [...external,'passiveSnapshot','watchList','watchBackup','watchAdd','watchBind','watchUnbind',
       'watchRemove','watchMark','watchSummary','watchPause','watchTarget','watchAck','watchRearm','lootInfo']) {
@@ -55,7 +55,7 @@
   api.clearWhispers = () => send('clearWhispers');
   api.importBuild = code => profileRequest('importBuild', code);
   api.deleteBuild = id => profileRequest('deleteBuild', id);
-  for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','priceCheck','copyText'])
+  for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','copyText'])
     api[method] = (...args) => send(method, ...args);
   for (const event of ['Zone','Price','Pinned','Settings'])
     api['on' + event] = callback => listeners.set(event.toLowerCase(), callback);

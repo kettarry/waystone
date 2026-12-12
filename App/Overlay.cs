@@ -21,12 +21,12 @@ internal sealed partial class Overlay : Form
     private readonly ContextMenuStrip menu = new();
     private readonly ToolStripMenuItem pin = new("Закрепить") { Checked = true };
     private readonly CancellationTokenSource lifetime = new();
-    private readonly TradeClient trade = new();
+
     private readonly Updater updates;
     private readonly List<Keys> registered = [];
     private readonly string page = new Uri(Path.Combine(Store.Root, "renderer", "index.html")).AbsoluteUri;
     private Area area = new();
-    private bool ready, busy;
+    private bool ready;
     protected override bool ShowWithoutActivation => true;
 
     public Overlay(Campaign campaign)
@@ -367,7 +367,7 @@ internal sealed partial class Overlay : Form
                 case "markWhisperRead": campaign.MarkWhisperRead(args[0].GetInt32()); SendWhispers(); break;
                 case "clearWhispers": campaign.ClearWhispers(); SendWhispers(); break;
                 case "copyText": Clipboard.SetText(args[0].GetString()!); break;
-                case "priceCheck": Price(); break;
+
                 case "openLogFolder" when Store.Demo: Warn("В демо нет игрового лога. / No game log in demo."); break;
                 case "openLogFolder": Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(Store.Log)}\"")?.Dispose(); break;
                 case "drag": Drag(args[0].GetInt32()); break;
@@ -380,21 +380,19 @@ internal sealed partial class Overlay : Form
         catch (Exception ex) { Warn(ex.Message); }
     }
 
-    private async void Price()
+    private void Price()
     {
-        if (busy || !ready) return;
-        busy = true;
-        var token = lifetime.Token;
+        if (!ready || Store.Demo || !registered.Contains(Keys.D)) return;
+        if (!Visible) Reveal();
         try
         {
-            if (Store.Demo) throw new InvalidOperationException("Проверка цен отключена в демо. / Price check disabled in demo.");
-            Send("price", new { status = "loading", item = (object?)null, listings = Array.Empty<object>(), error = (string?)null });
-            var text = Clipboard.GetText();
-            if (text.Length < 10) throw new FormatException("Скопируй предмет в игре (Ctrl+C по предмету) и нажми снова");
-            Send("price", await trade.CheckAsync(text, token));
+            var header = ItemHeader.Parse(Clipboard.GetText());
+            Send("price", new { status = "ok", item = new { header.Name, type = header.TypeLine, header.Rarity } });
         }
-        catch (Exception ex) { Send("price", new { status = "error", item = (object?)null, listings = Array.Empty<object>(), error = ex.Message }); }
-        finally { busy = false; }
+        catch (Exception ex) when (ex is FormatException or ExternalException or ThreadStateException)
+        {
+            Send("price", new { status = "error" });
+        }
     }
 
     protected override void WndProc(ref Message m)
@@ -438,7 +436,7 @@ internal sealed partial class Overlay : Form
             if (Native.UnregisterHotKey(Handle, (int)key) == 0) Trace.TraceError(new Win32Exception(Marshal.GetLastWin32Error()).Message);
         tray.Dispose();
         menu.Dispose();
-        trade.Dispose();
+
         lifetime.Dispose();
         Icon?.Dispose();
         base.OnFormClosed(e);

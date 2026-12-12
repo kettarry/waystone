@@ -48,9 +48,7 @@ Unknown nodes, conflicting class data, unsupported mechanics or disconnected pat
 
 Click **Enter prices** and save one lowest asking price per seller in the same currency, separated by spaces. Three to five prices give a median. One or two prices or **No listings** record a check without adding a price. A new median within a minute replaces the last point. **History & target** shows up to 96 points. Target badges depend on your entries, not background checks or desktop notifications.
 
-**Price** is a separate network request. Copy English item text in game with `Ctrl+C`, then click **Check price**. Waystone reads the clipboard once and requests leagues, a search by item type (plus name for uniques) and listing details from `www.pathofexile.com/api/trade2/`. It uses the first matching softcore league, which may not be yours. Expect at most five online asking prices, not a valuation of your modifiers. Results do not populate Watchlist.
-
-**API limitation:** these website endpoints aren’t in [GGG’s public API reference](https://www.pathofexile.com/developer/docs/reference). The client doesn’t use OAuth. GGG [limits support to documented resources](https://www.pathofexile.com/developer/docs). Do not assume approval or continued access. Requests can fail or be rate-limited.
+**Price** shows the item, not listings. Hover over an item in the English client, press `Ctrl+C`, then `Ctrl+Alt+D`. Waystone reads the clipboard once and shows the name, base and rarity locally. Copy the name or base with a separate click. **Open PoE 2 Trade** opens `https://www.pathofexile.com/trade2` in your browser without sending clipboard contents or a query. Paste the text, choose your league and compare listings there. Nothing is added to Watchlist automatically.
 
 ### Loot filters
 
@@ -69,10 +67,10 @@ In **More → Loot filters**, choose NeverSink’s Regular or Semi-Strict filter
 | --- | --- |
 | Ctrl+Alt+O | Show or hide Waystone |
 | Ctrl+Alt+P | Toggle always on top |
-| Ctrl+Alt+D | Check the price of an item you copied with Ctrl+C |
+| Ctrl+Alt+D | Parse a copied English item locally and show Trade → Price |
 | Ctrl+Alt+T | Pass clicks through to the game or make the panel interactive again |
 
-If Windows can’t register a shortcut, Waystone lists it in a tray warning. Right-click the tray icon to show or pin the panel, turn off **Пропускать клики** (click-through) or quit. Use **Trade → Price** if the price shortcut is unavailable.
+If Windows can’t register a shortcut, Waystone lists it in a tray warning. Right-click the tray icon to show or pin the panel, turn off **Пропускать клики** (click-through) or quit. Without the shortcut, use **Trade → Price → Open PoE 2 Trade** and enter the item manually in the browser.
 
 ## Game log and local files
 
@@ -82,7 +80,7 @@ Waystone checks `POE2_LOG` first, then `config.json` next to `Waystone.exe`, the
 {"logPath":"D:\\Games\\Path of Exile 2\\logs\\Client.txt"}
 ```
 
-Waystone reads `logs\Client.txt` without changing it. Zone coverage depends on the bundled route. Character level and death counts depend on log entries. Waystone doesn’t read game memory, inject code or simulate input. The log, whispers, build codes and progress aren’t uploaded. Clipboard reads are user-triggered (paste a build or check a price). Browser links, update checks, price requests and tree or filter downloads need a connection. The campaign route works offline.
+Waystone reads `logs\Client.txt` without changing it. Zone coverage depends on the bundled route. Character level and death counts depend on log entries. Waystone doesn’t read game memory, inject code or simulate input. The log, whispers, build codes, copied items and progress aren’t uploaded. Clipboard reads are user-triggered (paste a build or press `Ctrl+Alt+D` for an item). Browser links, update checks and tree or filter downloads need a connection. The campaign route and item parsing work offline.
 
 | Location | Contents |
 | --- | --- |
@@ -92,7 +90,7 @@ Waystone reads `logs\Client.txt` without changing it. Zone coverage depends on t
 | `%LOCALAPPDATA%\Waystone` | `WebView2` browser data including language preference, `update` staging folder and `update.log` for errors |
 | `%LOCALAPPDATA%\Waystone\Exports\<id>\478915313` | Filter bundle for `ns2-regular` or `ns2-semi` |
 
-For a preview, set `POE2_SIDEKICK_DEMO=1` before launching. The **DEMO** instance cycles through simulated zones and uses `%APPDATA%\Waystone-Demo` and `%LOCALAPPDATA%\Waystone-Demo`. It doesn’t access your normal progress or game log, register global shortcuts, check prices or updates, open saved searches or launch filter actions. Demo changes stay separate. Unset the variable to launch normally.
+For a preview, set `POE2_SIDEKICK_DEMO=1` before launching. The **DEMO** instance cycles through simulated zones and uses `%APPDATA%\Waystone-Demo` and `%LOCALAPPDATA%\Waystone-Demo`. It doesn’t access your normal progress or game log, register global shortcuts, check for updates, open Trade or saved searches, or launch filter actions. Demo changes stay separate. Unset the variable to launch normally.
 
 ## Development
 

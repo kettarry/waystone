@@ -36,7 +36,7 @@ public sealed class DemoIsolationTests
         Assert.All(events, e => Assert.Equal("error", JsonSerializer.SerializeToElement(e).GetProperty("state").GetString()));
 
         var tools = new ToolsBridge(new Watchlist(), Updater.Local, _ => Assert.Fail(), _ => Assert.Fail(), (_, _) => throw new Exception());
-        foreach (var command in new[] { "watchOpen", "lootFollow", "lootExport", "lootOpenFolder", "lootProfile", "lootRelease" })
+        foreach (var command in new[] { "tradeOpen", "watchOpen", "lootFollow", "lootExport", "lootOpenFolder", "lootProfile", "lootRelease" })
         {
             var result = await tools.RunAsync(command, JsonSerializer.SerializeToElement(new { }), default);
             Assert.False(result.GetProperty("ok").GetBoolean());

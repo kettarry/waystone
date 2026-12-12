@@ -63,7 +63,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
             args[1].ValueKind != JsonValueKind.String || args[3].ValueKind != JsonValueKind.String)
             return Task.FromResult(Error("invalidRequest"));
         string command = args[1].GetString()!;
-        if (command is "watchOpen" or "lootFollow" or "lootExport" or "lootOpenFolder" or "lootProfile" or "lootRelease"
+        if (command is "tradeOpen" or "watchOpen" or "lootFollow" or "lootExport" or "lootOpenFolder" or "lootProfile" or "lootRelease"
             && args[3].GetString() != ClickKey) return Task.FromResult(Error("clickRequired"));
         return RunAsync(command, args[2].Clone(), token);
     }
@@ -117,6 +117,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
         JsonElement Open(Uri uri) { token.ThrowIfCancellationRequested(); browse(uri); return Done(); }
         switch (command)
         {
+            case "tradeOpen": Read<Empty>(); return Open(new Uri("https://www.pathofexile.com/trade2"));
             case "watchList": Read<Empty>(); return Value(watch.Read());
             case "watchBackup": Read<Empty>(); return Value(watch.ReadBackup());
             case "watchAdd":

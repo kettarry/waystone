@@ -23,7 +23,8 @@ function fixture(lang) {
   api.setBuild = id => ({...boot, activeBuild:id});
   api.importBuild = () => ({ok:false,error:'invalid'});
   for (const key of ['Zone','Price','Update','Whispers','Settings','Pinned','MissedRewards']) api['on'+key] = fn => events[key] = fn;
-  for (const key of ['check','checkForUpdates','applyUpdate','setAutoUpdate','setLevel','pin','hide','quit','priceCheck','markWhisperRead','copyText','setSettings','clearWhispers'])
+  api.tradeOpen = (...args) => { calls.push(['tradeOpen',...args]); return {ok:true}; };
+  for (const key of ['check','checkForUpdates','applyUpdate','setAutoUpdate','setLevel','pin','hide','quit','markWhisperRead','copyText','setSettings','clearWhispers'])
     api[key] = (...args) => { calls.push([key,...args]); };
 }
 for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en']) {
@@ -90,12 +91,22 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     await page.click('[data-page=trade]');
     await page.click('.whisperActions button:first-child');
     await page.click('[data-page=price]');
-    await page.click('#priceCheck');
-    await emit('Price',{status:'ok', listings:[{seller:'Bob',price:1,currency:'ex',whisper:'Hi Bob'}]});
-    await page.click('#rows button');
+    await emit('Price',{status:'ok',item:{name:'<b>Storm</b>',type:'Gold Ring',rarity:'Rare'}});
+    await check('price');
+    assert.equal(await page.locator('#itemName b').count(),0);
+    assert.match(await page.textContent('#itemName'), /<b>Storm<\/b>/);
+    await page.click('#copyName');
+    await page.click('#copyBase');
+    assert.deepEqual(await page.evaluate(() => calls.slice(-2)),[['copyText','<b>Storm</b>'],['copyText','Gold Ring']]);
+    assert.equal(await page.evaluate(() => calls.some(c=>c[0]==='tradeOpen')),false);
+    await page.click('#tradeOpen');
+    assert.deepEqual(await page.evaluate(() => calls.at(-1)),['tradeOpen']);
     await nav.first().press('Enter');
     await check('plan');
-    await emit('Price',{status:'loading'});
+    await emit('Price',{status:'error'});
+    assert.equal(await page.isVisible('#copyName'),false);
+    assert.equal(await page.textContent('#itemName'),'');
+    assert.match(await page.textContent('#priceStatus'), /Ctrl\+C/);
     await check('price');
     await nav.last().press('Enter');
     await check('more');
@@ -126,7 +137,7 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     await page.click('#min');
     await page.click('#close');
     const actions = await page.evaluate(() => calls.map(c => c[0]));
-    for (const key of ['setLevel','copyText','priceCheck','checkForUpdates','applyUpdate','pin','hide','quit']) assert.ok(actions.includes(key),key);
+    for (const key of ['setLevel','copyText','tradeOpen','checkForUpdates','applyUpdate','pin','hide','quit']) assert.ok(actions.includes(key),key);
     await check('info');
   });
 }

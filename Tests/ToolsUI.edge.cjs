@@ -171,4 +171,10 @@ test('real Bridge.js in Edge: pending boot, synthetic click rejected, trusted ke
   const follow=p.locator('[data-tool=follow]'); await follow.evaluate(b=>b.click());
   assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo']);
   await follow.press('Space'); assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow']);
+  await p.click('[data-tab=trade]'); await p.click('[data-page=price]');
+  const trade=p.locator('#tradeOpen');
+  await trade.evaluate(b=>b.click());
+  assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow']);
+  await trade.press('Enter');
+  assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow','tradeOpen']);
 });

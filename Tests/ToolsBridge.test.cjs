@@ -17,6 +17,7 @@ test('named requests resolve independently, no generic launch or path API', asyn
   const {api, sent, reply} = setup();
   assert.equal(setup(true).api, undefined);
   assert.equal(api.tools, undefined);
+  assert.equal(api.priceCheck, undefined);
   const a = api.watchList(), b = api.watchAdd({query:{name:'Ring'}, searchUrl:'bad'});
   assert.deepEqual(sent.map(x => [x.method,...x.args.slice(1,3)]), [
     ['tools','watchList',{}], ['tools','watchAdd',{query:{name:'Ring'},searchUrl:'bad'}]]);
@@ -36,7 +37,7 @@ test('oversized and excessively nested requests fail locally without a pending r
 
 test('external actions require a live trusted click, one per click', async () => {
   const {api,sent,events,reply} = setup();
-  for (const key of ['watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease']) {
+  for (const key of ['tradeOpen','watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease']) {
     events.click({isTrusted:false,eventPhase:2});
     assert.equal((await api[key]({})).error,'clickRequired');
   }

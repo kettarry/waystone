@@ -61,18 +61,20 @@ public sealed class ToolsBridgeTests : IDisposable
         Assert.Equal(0, (await Ok("watchList", new { })).GetArrayLength());
         await Error("watchSummary", new { id }, "notFound");
     }
-    [Fact]
-    public async Task EnvelopeLimitsAndClickProof()
+    [Theory]
+    [InlineData("lootProfile")]
+    [InlineData("tradeOpen")]
+    public async Task EnvelopeLimitsAndClickProof(string command)
     {
         Task<JsonElement> Request(string key, int length) => bridge.RequestAsync(JsonSerializer.SerializeToElement(new
         {
-            method = "tools", args = new object[] { "tools:1", "lootProfile", new { }, key }
+            method = "tools", args = new object[] { "tools:1", command, new { }, key }
         }), length, default);
         Assert.Equal("clickRequired", (await Request("", 80)).GetProperty("error").GetString());
         Assert.Equal("invalidRequest", (await Request(bridge.ClickKey, 32769)).GetProperty("error").GetString());
         Assert.Empty(urls);
         Assert.True((await Request(bridge.ClickKey, 120)).GetProperty("ok").GetBoolean());
-        Assert.Equal(LootCatalog.Profile, Assert.Single(urls));
+        Assert.Equal(command == "tradeOpen" ? "https://www.pathofexile.com/trade2" : LootCatalog.Profile.AbsoluteUri, Assert.Single(urls).AbsoluteUri);
     }
 
     [Fact]
@@ -98,6 +100,8 @@ public sealed class ToolsBridgeTests : IDisposable
     {
         var id = "ns2-regular";
         await Error("open", new { id }, "unknownCommand");
+        await Error("tradeOpen", new { url = "https://example.org/" }, "invalidRequest");
+        await Error("tradeOpen", new { query }, "invalidRequest");
         await Error("lootFollow", new { id, url = Url }, "invalidRequest");
         await Error("lootExport", new { id = "../" }, "unknownFilter");
         await Error("lootOpenFolder", new { id, path = root }, "invalidRequest");

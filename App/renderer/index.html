@@ -164,21 +164,13 @@
   #logpath{user-select:text}
   @media(max-height:500px){.current{padding:9px}.current h1{font-size:20px}.tips{margin-top:7px}}
   #tab-price{padding:12px 14px;color:var(--muted);font-size:13px}
-  #priceCheck{width:100%;background:var(--accent);color:var(--bg);font-weight:650}
+  #tradeOpen{width:100%;background:var(--accent);color:var(--bg);font-weight:650}
+  #tab-price button{min-height:44px}
+  #tab-price{overflow-wrap:anywhere}
   button:disabled{opacity:.7;cursor:default}
   #itemName{font-size:16px;margin:12px 0 0;color:var(--text)}
   #priceStatus{margin:6px 0}
-  #priceStatus.error,#priceStatus.empty{padding:12px;border-left:3px solid var(--muted);background:var(--panel);color:var(--text)}
-  #priceStatus.error{color:#ff998b;border-color:var(--danger)}
-  #offers{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
-  #offers th{font-weight:500;padding:6px 0}
-  #offers td{border-top:1px solid var(--line);color:var(--text);padding:4px 0}
-  #offers :is(td,th):last-child{width:99px;text-align:right}
-  #offers td:first-child{color:var(--accent);font-weight:600;font-size:15px}
-  #offers .action{margin:0;padding:4px 8px}
-  #offers.loading td{height:52px;background:linear-gradient(var(--line),var(--line)) left center/78% 12px no-repeat}
-  #copyStatus{color:var(--ok);margin-top:8px}
-  #copyStatus.error{color:#ff998b}
+  #priceStatus.error,#tradeStatus{color:#ff998b}
 
   /* tabs */
   .tabs,#tradeNav{flex:none;display:flex;background:var(--panel)}
@@ -402,14 +394,13 @@
 
   <main id="tab-price" class="hidden" tabindex="-1" data-label="price">
     <span data-text="hint"></span>
-    <button class="action" id="priceCheck" data-text="priceCheck"></button>
-    <h2 id="itemName"></h2>
+    <h2 id="itemName" hidden></h2>
+    <button class="action" id="copyName" data-text="copyName" hidden></button>
+    <button class="action" id="copyBase" data-text="copyBase" hidden></button>
     <div role="status" id="priceStatus"></div>
-    <table id="offers" data-label="offers" hidden>
-      <thead><tr><th data-text="price"></th><th data-text="seller"></th><th data-text="whisper"></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <div role="status" id="copyStatus"></div>
+    <p data-text="tradeSteps"></p>
+    <button class="action" id="tradeOpen" data-text="tradeOpen"></button>
+    <div role="status" id="tradeStatus"></div>
   </main>
 
   <main id="tab-trade" class="hidden" tabindex="-1" data-label="whispers">
@@ -541,7 +532,7 @@ const strings = {
   min: ["Скрыть", "Hide"],
   close: ["Закрыть", "Close"],
   routeScroll: ["Маршрут кампании", "Campaign route"],
-  offers: ["Предложения продавцов", "Seller listings"],
+  tradeSteps: ["Предложения смотри в браузере, не в Waystone. Вставь название или базу и выбери лигу сам.", "Listings are in your browser, not in Waystone. Paste the name or base and select your league yourself."],
   updateProgress: ["Скачивание обновления", "Downloading update"],
   campaign: ["Кампания", "Campaign"],
   plan: ["Маршрут", "Route"],
@@ -558,9 +549,9 @@ const strings = {
   clearQuestion: ["Удалить все сообщения по трейду?", "Delete all trade whispers?"],
   clearFailed: ["Не удалось очистить список", "Could not clear whispers"],
   info: ["Инфо", "Info"],
-  seller: ["Продавец", "Seller"],
-  whisper: ["Сообщение", "Whisper"],
-  priceCheck: ["Проверить цену", "Check price"],
+  copyName: ["Копировать название", "Copy name"],
+  copyBase: ["Копировать базу", "Copy base"],
+  tradeOpen: ["Открыть трейд PoE 2 ↗", "Open PoE 2 Trade ↗"],
   updates: ["Обновления", "Updates"],
   checkUpdates: ["Проверить обновления", "Check for updates"],
   applyUpdate: ["Обновить", "Update"],
@@ -571,12 +562,12 @@ const strings = {
   list: ["Чек-лист", "Checklist"],
   saved: ["Галочки сохраняются между запусками. Раздел с текущим актом подсвечивается рамкой.", "Your checks are saved between sessions. A border highlights the current act."],
   reset: ["Сбросить все галочки", "Clear all checks"],
-  hint: ["Наведи курсор на предмет в игре и нажми Ctrl+C.", "Hover over an item in the game and press Ctrl+C."],
+  hint: ["Наведи курсор на предмет в английском клиенте и нажми Ctrl+C, затем Ctrl+Alt+D. Waystone один раз прочитает буфер и разберёт предмет локально.", "Hover over an item in the English client and press Ctrl+C, then Ctrl+Alt+D. Waystone reads the clipboard once and parses the item locally."],
   version: ["Версия:", "Version:"],
   auto: ["Проверять при запуске", "Check on startup"],
   toggle: ["показать/скрыть панель", "show or hide panel"],
   top: ["закрепить поверх всех окон", "toggle always on top"],
-  lookup: ["проверить цену", "check price"],
+  lookup: ["разобрать скопированный предмет локально", "parse a copied item locally"],
   log: ["Лог:", "Log:"],
   how: ["Панель дочитывает <code>logs/Client.txt</code>, который клиент игры пишет сам, и вытаскивает из него текущую зону. Память игры не читается, в процесс ничего не внедряется, за тебя ничего не нажимается — это тот же класс инструментов, что Exilence или Awakened PoE Trade.", "Waystone reads new lines in <code>logs/Client.txt</code> to identify your area. It never reads game memory, injects code or sends input on your behalf."],
   config: ["Зайди в игру и смени зону (например, выйди в таун) — панель подхватит только новые строки лога. Если путь другой, создай <code>config.json</code> рядом с приложением: <code>{\"logPath\":\"D:/.../logs/Client.txt\"}</code>.", "Change areas in the game to generate new log entries. If your log is elsewhere, create <code>config.json</code> next to the app: <code>{\"logPath\":\"D:/.../logs/Client.txt\"}</code>."],
@@ -622,18 +613,11 @@ const strings = {
   forward: ["Чек-лист →", "Checklist →"],
   past: ["Ранее по маршруту", "Earlier on the route"],
   next: ["Далее по маршруту", "Next on the route"],
-  anon: ["Без имени", "Unnamed"],
   copy: ["Копировать", "Copy"],
-  copyFor: ["Копировать сообщение для", "Copy whisper for"],
-  noMessage: ["Сообщение недоступно", "Whisper unavailable"],
-  copied: ["Скопировано. Вставь сообщение в чат игры.", "Copied. Paste the message into game chat."],
   copyFailed: ["Не удалось скопировать сообщение.", "Could not copy the message."],
-  search: ["Ищу предложения…", "Searching for listings…"],
-  priceError: ["Не удалось получить цены.", "Could not fetch prices."],
-  whisperHelp: ["Скопируй сообщение и вставь его в чат игры.", "Copy a whisper and paste it into game chat."],
-  empty: ["Предложений нет. Попробуй другой предмет.", "No listings. Try another item."],
-  unavailable: ["Проверка цены пока недоступна.", "Price checks are unavailable."],
-  startFailed: ["Не удалось запустить проверку.", "Could not start the price check."],
+  priceError: ["Предмет не распознан. Повтори Ctrl+C и Ctrl+Alt+D.", "Item not recognized. Retry Ctrl+C and Ctrl+Alt+D."],
+  tradeFailed: ["Не удалось открыть трейд.", "Could not open Trade."],
+  tradeDemo: ["В демо трейд не открывается.", "Trade cannot be opened in demo mode."],
   unchecked: ["Не проверено", "Not checked"],
   idle: ["Обновлений нет", "Up to date"],
   checking: ["Проверяю…", "Checking…"],
@@ -642,9 +626,6 @@ const strings = {
   downloading: ["Скачиваю", "Downloading"],
   ready: ["Готово, перезапускаюсь…", "Done. Restarting…"],
   updateError: ["Не удалось обновить приложение.", "Could not update Waystone."],
-  retry: ["повтори через", "retry in"],
-  seconds: ["с.", "s."],
-  offline: ["Нет предложений онлайн:", "No online listings for"],
   http: ["GitHub ответил HTTP", "GitHub returned HTTP"],
   later: ["Попробуй позже.", "Try again later."],
   act1: [["Акт 1: Skeletal Sniper + Volcano. Multishot I в стрелка.", "Не пропусти Freythorn: King in the Mists → +30 Spirit."], ["Act 1: Skeletal Sniper + Volcano. Socket Multishot I in Sniper.", "Don’t miss Freythorn: King in the Mists → +30 Spirit."]],
@@ -693,12 +674,7 @@ const strings = {
   data140: ["Шмот", "Gear"],
   data148: ["Защита", "Defence"],
   data153: ["Постоянные бонусы", "Permanent bonuses"],
-  Overlay0: ["Скопируй предмет в игре (Ctrl+C по предмету) и нажми снова", "Copy an item in the game with Ctrl+C and try again."],
-  TradeClient0: ["Нужны Rarity: и название предмета.", "The item must include Rarity: and a name."],
-  TradeClient1: ["В ответе нет массива result.", "Missing result array in the response."],
-  TradeClient2: ["Нет доступной softcore-лиги PoE2.", "No PoE2 softcore league available."],
-  TradeClient3: ["Некорректный ответ поиска.", "Invalid search response."],
-  TradeClient4: ["Нет актуальных предложений с ценой.", "No current priced listings."],
+
   Updater0: ["Нет доступа на запись. Распакуй Waystone в свою папку.", "Write access denied. Extract Waystone to your own folder."],
   Updater1: ["Релиз или файл обновления пока недоступен на GitHub.", "Release or update file not yet available on GitHub."],
   Updater2: ["Нет ответа GitHub. Проверь интернет и повтори позже.", "GitHub did not respond. Check your connection and try again later."],
@@ -851,9 +827,6 @@ function localizedError(message, fallback) {
   if (!message) return t(fallback);
   if (lang === 'ru') return message;
   if (english.has(message)) return english.get(message);
-  if (message.startsWith(strings.offline[0])) return t('offline') + message.slice(strings.offline[0].length);
-  const delay = message.match(/^HTTP 429: .*?([0-9]+) с\.$/);
-  if (delay) return `HTTP 429: ${t('retry')} ${delay[1]}${t('seconds')}`;
   if (message.startsWith(strings.http[0])) return message.replace(strings.http[0], t('http')).replace(strings.later[0], t('later'));
   return /[а-яё]/i.test(message) ? t(fallback) : message;
 }
@@ -1969,76 +1942,34 @@ document.querySelectorAll('[data-tab],[data-page]').forEach(button => {
   button.onclick = () => selectTab(button.dataset.tab || button.dataset.page, button.dataset.jump);
 });
 
-let lastPrice, lastUpdate, copyKey, planStatus = 'loadingPlan';
-function offerRow(offer) {
-  const row = node('tr', '');
-  const seller = offer.seller || t('anon');
-  const action = node('td', '');
-  const copy = node('button', t('copy'));
-  copy.title = offer.whisper ? `${t('copyFor')} ${seller}` : t('noMessage');
-  copy.setAttribute('aria-label', copy.title);
-  copy.className = 'action';
-  const method = 'copyText';
-  copy.disabled = !offer.whisper || !has(method);
-  copy.onclick = async () => {
-    try {
-      await call(method, offer.whisper);
-      el('copyStatus').classList.remove('error');
-      el('copyStatus').textContent = t(copyKey = 'copied');
-    } catch {
-      el('copyStatus').classList.add('error');
-      el('copyStatus').textContent = t(copyKey = 'copyFailed');
-    }
-    el('copyStatus').scrollIntoView({ block: 'nearest' });
-  };
-  action.append(copy);
-  row.append(node('td', `${offer.price} ${offer.currency}`), node('td', seller), action);
-  return row;
-}
-
+let lastPrice, lastUpdate, planStatus = 'loadingPlan';
 function renderPrice(payload, redraw = false) {
   lastPrice = payload;
-  const { status, item, listings = [], error, errorKey } = payload;
+  const item = payload.status === 'ok' ? payload.item : null;
   if (!redraw) {
     selectTab('price');
     el('tab-price').scrollTop = 0;
-    copyKey = null;
   }
-  el('priceCheck').disabled = status === 'loading';
-  el('itemName').textContent = [item?.name, item?.type].filter(Boolean).join(' · ');
-  el('copyStatus').textContent = copyKey ? t(copyKey) : '';
-  el('rows').replaceChildren();
-  el('offers').hidden = true;
-  el('offers').classList.toggle('loading', status === 'loading');
-  const message = el('priceStatus');
-  message.className = '';
-  if (status === 'loading') {
-    message.textContent = t('search');
-    el('offers').hidden = false;
-    el('rows').innerHTML = '<tr aria-hidden="true"><td></td><td></td><td></td></tr>'.repeat(3);
-  } else if (status === 'error') {
-    message.className = 'error';
-    message.textContent = errorKey ? t(errorKey) : localizedError(String(error?.message || error || '').split(/[\r\n]/)[0], 'priceError');
-  } else if (status === 'ok' && listings?.length) {
-    message.textContent = t('whisperHelp');
-    el('offers').hidden = false;
-    el('rows').append(...listings.slice(0, 3).map(offerRow));
-  } else {
-    message.className = 'empty';
-    message.textContent = t('empty');
+  el('tradeStatus').textContent = '';
+  el('itemName').hidden = !item;
+  el('itemName').textContent = item ? [...new Set([item.name,item.type,item.rarity])].join(' · ') : '';
+  el('priceStatus').classList.toggle('error', !item);
+  el('priceStatus').textContent = item ? '' : t('priceError');
+  for (const [id,value] of [['copyName',item?.name],['copyBase',item?.type]]) {
+    const button = el(id);
+    button.hidden = !value || (id === 'copyBase' && value === item.name);
+    button.disabled = !has('copyText');
+    button.onclick = button.hidden ? null : () => call('copyText',value);
   }
 }
 
-el('priceCheck').onclick = async () => {
-  if (!has('priceCheck') || !has('onPrice')) {
-    renderPrice({ status: 'error', errorKey: 'unavailable' });
-    return;
-  }
-  renderPrice({ status: 'loading' });
+el('tradeOpen').onclick = async () => {
+  const status = el('tradeStatus');
   try {
-    await call('priceCheck');
+    const result = await call('tradeOpen');
+    status.textContent = result?.ok ? '' : t(result?.error === 'demoDisabled' ? 'tradeDemo' : 'tradeFailed');
   } catch {
-    renderPrice({ status: 'error', errorKey: 'startFailed' });
+    status.textContent = t('tradeFailed');
   }
 };
 
