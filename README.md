@@ -1,8 +1,17 @@
 # Waystone
 
-Waystone is a small Windows overlay for the Path of Exile 2 campaign. Follow the Minion Army Infernalist route, tick off objectives and look up an item without leaving the game. The interface and guide are in Russian.
+[![Release](https://img.shields.io/github/v/release/kettarry/waystone?label=release)](https://github.com/kettarry/waystone/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)]()
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 
-![Waystone showing the campaign route in demo mode](docs/screenshot.png)
+Waystone is a small Windows overlay for the Path of Exile 2 campaign. It follows your chosen leveling build through the acts, ticks off objectives and looks up an item without leaving the game. The interface and the bundled guide notes ship in **English and Russian** — switch with `RU | EN` in the header.
+
+> **Status:** the bundled plan currently covers one build (Minion Army Infernalist). Build selection — several bundled profiles plus Path of Building import — is the next feature; the campaign route itself is already build-agnostic.
+
+![Waystone showing the campaign route](docs/screenshot-en.png)
+
+<sub>English UI. The route, tips and checklist are local data, not scraped from guide sites. <a href="docs/screenshot.png">Russian UI screenshot</a>.</sub>
 
 ## Features
 
@@ -29,7 +38,7 @@ A .NET 10 WinForms host displays bundled HTML in WebView2. Waystone opens `logs/
 
 The executable is **not code-signed**. Windows SmartScreen may warn on first launch. Only use releases from this repository.
 
-In **Инфо**, disable startup checks or check manually. Checks share a six-hour cache, including errors. Choose **Обновить** to download, verify and restart. The updater downloads only over HTTPS from github.com and its GitHub asset hosts and verifies SHA-256 before extraction. A checksum detects corruption, not a compromised publisher. See `%LOCALAPPDATA%\Waystone\update.log` for errors.
+In the Info tab you can see the installed version and run update checks manually. Checks are enabled at startup by default and share a six-hour cache, including errors. The update button downloads, verifies and restarts. The updater downloads only over HTTPS from github.com and its GitHub asset hosts and verifies SHA-256 before extraction. A checksum detects corruption, not a compromised publisher. See `%LOCALAPPDATA%\Waystone\update.log` for errors.
 
 ## Hotkeys
 
@@ -47,11 +56,11 @@ Waystone checks `POE2_LOG` first, then `config.json` next to `Waystone.exe`, the
 {"logPath":"D:\\Games\\Path of Exile 2\\logs\\Client.txt"}
 ```
 
-Window position, checklist and update preferences live in `%APPDATA%\Waystone`. For a preview without the game, set `POE2_SIDEKICK_DEMO=1` before launch.
+Window position, checklist, UI language and update preferences live in `%APPDATA%\Waystone`. For a preview without the game, set `POE2_SIDEKICK_DEMO=1` before launch — the panel marks itself `DEMO`, so simulated zones are never mistaken for the game.
 
 ## Limitations
 
-Use windowed or borderless mode; exclusive fullscreen can hide the overlay. Zone coverage depends on the bundled route and log format. Price checks expect English item text and use the first matching softcore league. They do not value individual modifiers. Trade availability and rate limits apply.
+Use windowed or borderless mode; exclusive fullscreen can hide the overlay. Zone coverage depends on the bundled route and log format. Price checks expect English item text and use the first matching softcore league. They do not value individual modifiers. Trade availability and rate limits apply. Path of Building share codes can already be decoded in the code base, but the passive-tree walkthrough has no interface yet.
 
 ## Development
 
