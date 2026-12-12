@@ -1,0 +1,1613 @@
+{
+  "schemaVersion": 1,
+  "league": "Conquerors of Wraeclast · 1.0",
+  "stations": [
+    {
+      "zone": "Clearfell",
+      "act": 1,
+      "nextFrom": [],
+      "rewardIds": [
+        "rw.beira"
+      ]
+    },
+    {
+      "zone": "Mud Burrow",
+      "act": 1,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Hunting Grounds",
+      "act": 1,
+      "nextFrom": [
+        "The Grelwood",
+        "The Red Vale",
+        "The Grim Tangle",
+        "Cemetery of the Eternals",
+        "Mausoleum of the Praetor",
+        "Tomb of the Consort"
+      ],
+      "rewardIds": [
+        "rw.crowbell"
+      ]
+    },
+    {
+      "zone": "Freythorn",
+      "act": 1,
+      "nextFrom": [],
+      "rewardIds": [
+        "rw.king"
+      ]
+    },
+    {
+      "zone": "Ogham Farmlands",
+      "act": 1,
+      "nextFrom": [],
+      "rewardIds": [
+        "rw.una"
+      ]
+    },
+    {
+      "zone": "Ogham Manor",
+      "act": 1,
+      "nextFrom": [
+        "Ogham Village",
+        "The Manor Ramparts"
+      ],
+      "rewardIds": [
+        "rw.candlemass"
+      ]
+    },
+    {
+      "zone": "Vastiri Outskirts",
+      "act": 2,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Traitor's Passage",
+      "act": 2,
+      "nextFrom": [
+        "Mawdun Quarry",
+        "Mawdun Mine"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Keth",
+      "act": 2,
+      "nextFrom": [
+        "Trial of the Sekhemas",
+        "The Halani Gates"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "The Lost City",
+      "act": 2,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Valley of the Titans",
+      "act": 2,
+      "nextFrom": [
+        "Buried Shrines",
+        "Mastodon Badlands",
+        "The Bone Pits"
+      ],
+      "rewardIds": [
+        "rw.altar"
+      ]
+    },
+    {
+      "zone": "Deshar",
+      "act": 2,
+      "nextFrom": [
+        "The Titan Grotto"
+      ],
+      "rewardIds": [
+        "rw.deshar"
+      ]
+    },
+    {
+      "zone": "The Spires of Deshar",
+      "act": 2,
+      "nextFrom": [],
+      "rewardIds": [
+        "rw.garukhan"
+      ]
+    },
+    {
+      "zone": "The Dreadnought",
+      "act": 2,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Sandswept Marsh",
+      "act": 3,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Jungle Ruins",
+      "act": 3,
+      "nextFrom": [],
+      "rewardIds": [
+        "rw.silverfist"
+      ]
+    },
+    {
+      "zone": "The Venom Crypts",
+      "act": 3,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Jiquani's Machinarium",
+      "act": 3,
+      "nextFrom": [
+        "Infested Barrens",
+        "Chimeral Wetlands"
+      ],
+      "rewardIds": [
+        "rw.blackjaw"
+      ]
+    },
+    {
+      "zone": "The Azak Bog",
+      "act": 3,
+      "nextFrom": [
+        "Jiquani's Sanctum"
+      ],
+      "rewardIds": [
+        "rw.ignagduk"
+      ]
+    },
+    {
+      "zone": "The Molten Vault",
+      "act": 3,
+      "nextFrom": [
+        "The Matlan Waterways",
+        "The Drowned City"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Aggorat",
+      "act": 3,
+      "nextFrom": [
+        "Apex of Filth",
+        "Temple of Kopec",
+        "Utzaal",
+        "Temple of Chaos"
+      ],
+      "rewardIds": [
+        "rw.heart"
+      ]
+    },
+    {
+      "zone": "The Black Chambers",
+      "act": 3,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Journey's End",
+      "act": 4,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Eye of Hinekora",
+      "act": 4,
+      "nextFrom": [
+        "Whakapanu Island",
+        "The Singing Caverns"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Trial of the Ancestors",
+      "act": 4,
+      "nextFrom": [
+        "Halls of the Dead"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Heart of the Tribe",
+      "act": 4,
+      "nextFrom": [
+        "Abandoned Prison",
+        "Solitary Confinement",
+        "Shrike Island",
+        "Arastas",
+        "The Excavation",
+        "Ngakanu"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Oriath Harbour",
+      "act": 5,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Blighted Crypt",
+      "act": 5,
+      "nextFrom": [
+        "Slums of Theopolis",
+        "The Cisterns",
+        "Plaza of Patrons",
+        "The Grand Arena",
+        "Eternal Pantheon",
+        "The Hallowed Tombs",
+        "Gardens of Cecilia",
+        "Fallen Estates"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Square of the Saviour",
+      "act": 5,
+      "nextFrom": [
+        "Estate of the High Templar",
+        "The Undercroft",
+        "Den of Pleasure",
+        "Cradle of the Nine",
+        "The Procession Hall",
+        "Noble Terraces"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "The Corrupted Expanse",
+      "act": 6,
+      "nextFrom": [],
+      "rewardIds": []
+    },
+    {
+      "zone": "Domain of the Beast",
+      "act": 6,
+      "nextFrom": [
+        "Asala's Dream",
+        "Doryani's Dream",
+        "Tavakai's Dream",
+        "Oriana's Dream"
+      ],
+      "rewardIds": []
+    },
+    {
+      "zone": "Nexus of Nightmare",
+      "act": 6,
+      "nextFrom": [],
+      "rewardIds": []
+    }
+  ],
+  "zones": {
+    "The Riverbank": {
+      "town": false,
+      "tips": [],
+      "tipsEn": [],
+      "act": 1,
+      "rewardIds": [],
+      "level": 1,
+      "boss": null
+    },
+    "Clearfell": {
+      "tips": [
+        "Beira of the Rotten Pack → +10% cold resistance."
+      ],
+      "tipsEn": [
+        "Beira of the Rotten Pack → +10% cold resistance."
+      ],
+      "rewardIds": [
+        "rw.beira"
+      ],
+      "act": 1,
+      "town": false,
+      "level": 2,
+      "boss": "Beira of the Rotten Pack"
+    },
+    "Clearfell Encampment": {
+      "town": true,
+      "tips": [
+        "Таун: продай рарки (Identify → продажа), чекай вендоров."
+      ],
+      "tipsEn": [
+        "Identify and sell rares in town. Check the vendors."
+      ],
+      "act": 1,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Mud Burrow": {
+      "tips": [
+        "The Devourer. Кислота на входе видна — не стой в ней."
+      ],
+      "tipsEn": [
+        "The Devourer. Stay out of the acid near the entrance."
+      ],
+      "rewardIds": [],
+      "act": 1,
+      "town": false,
+      "level": null,
+      "boss": "The Devourer"
+    },
+    "The Grelwood": {
+      "tips": [
+        "The Brambleghast. Много шипов — двигайся, не танкуй."
+      ],
+      "tipsEn": [
+        "The Brambleghast. Keep moving to dodge the spikes."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Brambleghast"
+    },
+    "The Red Vale": {
+      "tips": [
+        "The Rust King."
+      ],
+      "tipsEn": [
+        "The Rust King."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Rust King"
+    },
+    "The Grim Tangle": {
+      "tips": [
+        "The Rotten Druid."
+      ],
+      "tipsEn": [
+        "The Rotten Druid."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Rotten Druid"
+    },
+    "Cemetery of the Eternals": {
+      "tips": [
+        "Lachlann of Endless Lament. Холод — держи cold res положительным."
+      ],
+      "tipsEn": [
+        "Lachlann of Endless Lament. Keep cold resistance above 0%."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Lachlann of Endless Lament"
+    },
+    "Mausoleum of the Praetor": {
+      "tips": [
+        "Draven. Физурон — не стой вплотную."
+      ],
+      "tipsEn": [
+        "Draven deals physical damage. Keep your distance."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Draven"
+    },
+    "Tomb of the Consort": {
+      "tips": [
+        "Asinia."
+      ],
+      "tipsEn": [
+        "Asinia."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Asinia"
+    },
+    "Hunting Grounds": {
+      "tips": [
+        "Crowbell → +2 пассивки. Не пропусти."
+      ],
+      "tipsEn": [
+        "Don’t miss Crowbell → +2 passive points."
+      ],
+      "rewardIds": [
+        "rw.crowbell"
+      ],
+      "act": 1,
+      "town": false,
+      "level": null,
+      "boss": "Crowbell"
+    },
+    "Freythorn": {
+      "tips": [
+        "The King in the Mists → +30 Spirit и гарантированный Spirit Gem. Самая частая потеря."
+      ],
+      "tipsEn": [
+        "The King in the Mists → +30 Spirit and a guaranteed Spirit Gem. Easy to miss."
+      ],
+      "rewardIds": [
+        "rw.king"
+      ],
+      "act": 1,
+      "town": false,
+      "level": 11,
+      "boss": "The King in the Mists"
+    },
+    "Ogham Farmlands": {
+      "tips": [
+        "Una's Lute → +2 пассивки.",
+        "Тут же вход в Фрейторн, если ещё не был."
+      ],
+      "tipsEn": [
+        "Una's Lute → +2 passive points.",
+        "The entrance to Freythorn is here if you missed it."
+      ],
+      "rewardIds": [
+        "rw.una"
+      ],
+      "act": 1,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Ogham Village": {
+      "tips": [
+        "Smithing Tools → Renly, откроет Salvaging Bench."
+      ],
+      "tipsEn": [
+        "Take the Smithing Tools to Renly to unlock the Salvaging Bench."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Manor Ramparts": {
+      "tips": [
+        "Candlemass в маноре: кликни Psalm of Madness → +20 жизни."
+      ],
+      "tipsEn": [
+        "Candlemass in the manor: click the Psalm of Madness → +20 maximum life."
+      ],
+      "act": 1,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Ogham Manor": {
+      "tips": [
+        "Count Geonor. Фаза с туманом — ролл, не бег.",
+        "Candlemass: кликни Psalm of Madness → +20 max life."
+      ],
+      "tipsEn": [
+        "Count Geonor. Dodge roll through the mist phase instead of running.",
+        "Candlemass: click the Psalm of Madness → +20 maximum life."
+      ],
+      "rewardIds": [
+        "rw.candlemass"
+      ],
+      "act": 1,
+      "town": false,
+      "level": null,
+      "boss": "Count Geonor"
+    },
+    "The Ardura Caravan": {
+      "town": true,
+      "tips": [
+        "Таун на колёсах. Чек вендоров каждые 2–3 уровня."
+      ],
+      "tipsEn": [
+        "Mobile town. Check vendors every 2–3 levels."
+      ],
+      "act": 2,
+      "rewardIds": [],
+      "level": 16,
+      "boss": null
+    },
+    "Vastiri Outskirts": {
+      "tips": [
+        "Дальше Mawdun Quarry → Traitor's Passage: там первый триал."
+      ],
+      "tipsEn": [
+        "Next: Mawdun Quarry → Traitor's Passage for your first trial."
+      ],
+      "rewardIds": [],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Mawdun Quarry": {
+      "tips": [
+        "Mawdun Mine рядом."
+      ],
+      "tipsEn": [
+        "Mawdun Mine is nearby."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Mawdun Mine": {
+      "tips": [
+        "Выход в Traitor's Passage."
+      ],
+      "tipsEn": [
+        "Take the exit to Traitor's Passage."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Traitor's Passage": {
+      "tips": [
+        "Balbala открывает Trial of the Sekhemas — первая асценденсия."
+      ],
+      "tipsEn": [
+        "Defeat Balbala to unlock the Trial of the Sekhemas for your first Ascendancy."
+      ],
+      "rewardIds": [],
+      "act": 2,
+      "town": false,
+      "level": 19,
+      "boss": "Balbala"
+    },
+    "Trial of the Sekhemas": {
+      "tips": [
+        "Не гонись за реликвиями — цель только пройти."
+      ],
+      "tipsEn": [
+        "Focus on finishing the trial, not collecting relics."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Halani Gates": {
+      "tips": [
+        "Jamanra, the Risen King."
+      ],
+      "tipsEn": [
+        "Jamanra, the Risen King."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Jamanra, the Risen King"
+    },
+    "Keth": {
+      "tips": [
+        "Kabala, Constrictor Queen → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Kabala, Constrictor Queen → +2 passive points."
+      ],
+      "rewardIds": [],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": "Kabala, Constrictor Queen"
+    },
+    "The Lost City": {
+      "tips": [
+        "Golden Tomb: забери Spirit Gem."
+      ],
+      "tipsEn": [
+        "Golden Tomb: collect the Spirit Gem."
+      ],
+      "rewardIds": [],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Buried Shrines": {
+      "tips": [
+        "Azarian, the Forsaken Son."
+      ],
+      "tipsEn": [
+        "Azarian, the Forsaken Son."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Azarian, the Forsaken Son"
+    },
+    "Mastodon Badlands": {
+      "tips": [
+        "Веди в The Bone Pits: там Sun Clan Relic."
+      ],
+      "tipsEn": [
+        "Head to The Bone Pits for the Sun Clan Relic."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Bone Pits": {
+      "tips": [
+        "Ekbab, Ancient Steed. Sun Clan Relic для алтаря."
+      ],
+      "tipsEn": [
+        "Ekbab, Ancient Steed. Get the Sun Clan Relic for the altar."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Ekbab, Ancient Steed"
+    },
+    "Valley of the Titans": {
+      "tips": [
+        "Алтарь: принеси реликвии Kabala и Sun Clan."
+      ],
+      "tipsEn": [
+        "Bring the Kabala and Sun Clan relics to the altar."
+      ],
+      "rewardIds": [
+        "rw.altar"
+      ],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "The Titan Grotto": {
+      "tips": [
+        "Zalmarath, the Colossus. Босс очень больно бьёт вблизи."
+      ],
+      "tipsEn": [
+        "Zalmarath, the Colossus hits hard up close. Keep your distance."
+      ],
+      "act": 2,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Zalmarath, the Colossus"
+    },
+    "Deshar": {
+      "tips": [
+        "Final Letter → Shambrin → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Final Letter → Shambrin → +2 passive points."
+      ],
+      "rewardIds": [
+        "rw.deshar"
+      ],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "The Spires of Deshar": {
+      "tips": [
+        "Sisters of Garukhan shrine → +10% lightning resistance.",
+        "Tor Gul, the Defiler."
+      ],
+      "tipsEn": [
+        "Sisters of Garukhan shrine → +10% lightning resistance.",
+        "Tor Gul, the Defiler."
+      ],
+      "rewardIds": [
+        "rw.garukhan"
+      ],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": "Tor Gul, the Defiler"
+    },
+    "The Dreadnought": {
+      "tips": [
+        "Jamanra, the Abomination. Перед боссом: фляги и резисты в порядок."
+      ],
+      "tipsEn": [
+        "Jamanra, the Abomination. Check flasks and resistances before the fight."
+      ],
+      "rewardIds": [],
+      "act": 2,
+      "town": false,
+      "level": null,
+      "boss": "Jamanra, the Abomination"
+    },
+    "Ziggurat Encampment": {
+      "town": true,
+      "tips": [
+        "Venom Vial отдаёшь Servi здесь — выбор НАВСЕГДА.",
+        "Второй триал — Temple of Chaos (ур. 38)."
+      ],
+      "tipsEn": [
+        "Give the Venom Vial to Servi here. Your choice is permanent.",
+        "Second trial: Temple of Chaos (level 38)."
+      ],
+      "act": 3,
+      "rewardIds": [],
+      "level": null,
+      "boss": null,
+      "choice": {
+        "permanent": true,
+        "options": [
+          "Elemental Ailment Threshold",
+          "Mana Regeneration"
+        ]
+      }
+    },
+    "Sandswept Marsh": {
+      "tips": [
+        "Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb."
+      ],
+      "tipsEn": [
+        "Orok Campfire: open the Basket for a guaranteed Lesser Jeweller's Orb."
+      ],
+      "rewardIds": [],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Jungle Ruins": {
+      "tips": [
+        "Mighty Silverfist → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Mighty Silverfist → +2 passive points."
+      ],
+      "rewardIds": [
+        "rw.silverfist"
+      ],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": "Mighty Silverfist"
+    },
+    "The Venom Crypts": {
+      "tips": [
+        "Отнеси Venom Vial к Servi. Выбор навсегда."
+      ],
+      "tipsEn": [
+        "Take the Venom Vial to Servi. Your choice is permanent."
+      ],
+      "rewardIds": [],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": null,
+      "choice": {
+        "permanent": true,
+        "options": [
+          "Elemental Ailment Threshold",
+          "Mana Regeneration"
+        ]
+      }
+    },
+    "Infested Barrens": {
+      "tips": [],
+      "tipsEn": [],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Chimeral Wetlands": {
+      "tips": [
+        "Xyclucian, the Chimera."
+      ],
+      "tipsEn": [
+        "Xyclucian, the Chimera."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Xyclucian, the Chimera"
+    },
+    "Jiquani's Machinarium": {
+      "tips": [
+        "Blackjaw, the Remnant → +10% fire res. Small Soul Core в алтарь, чтобы открыть вход."
+      ],
+      "tipsEn": [
+        "Blackjaw, the Remnant → +10% fire resistance. Place a Small Soul Core in the altar to open the entrance."
+      ],
+      "rewardIds": [
+        "rw.blackjaw"
+      ],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": "Blackjaw, the Remnant"
+    },
+    "Jiquani's Sanctum": {
+      "tips": [
+        "Zicoatl, Warden of the Core."
+      ],
+      "tipsEn": [
+        "Zicoatl, Warden of the Core."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Zicoatl, Warden of the Core"
+    },
+    "The Azak Bog": {
+      "tips": [
+        "Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem."
+      ],
+      "tipsEn": [
+        "Ignagduk, the Bog Witch → +30 Spirit and a Spirit Gem."
+      ],
+      "rewardIds": [
+        "rw.ignagduk"
+      ],
+      "act": 3,
+      "town": false,
+      "level": 40,
+      "boss": "Ignagduk, the Bog Witch"
+    },
+    "The Matlan Waterways": {
+      "tips": [
+        "По воде — к Drowned City."
+      ],
+      "tipsEn": [
+        "Follow the water to The Drowned City."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Drowned City": {
+      "tips": [
+        "Дальше Molten Vault."
+      ],
+      "tipsEn": [
+        "Next: The Molten Vault."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Molten Vault": {
+      "tips": [
+        "Mektul, the Forgemaster → Oswald, откроет Reforging Bench."
+      ],
+      "tipsEn": [
+        "Defeat Mektul, the Forgemaster, then talk to Oswald to unlock the Reforging Bench."
+      ],
+      "rewardIds": [],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": "Mektul, the Forgemaster"
+    },
+    "Apex of Filth": {
+      "tips": [
+        "The Queen of Filth. Очень много яда — chaos res и ролл."
+      ],
+      "tipsEn": [
+        "The Queen of Filth. Expect heavy poison damage. Stack chaos resistance and dodge roll."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Queen of Filth"
+    },
+    "Temple of Kopec": {
+      "tips": [
+        "Ketzuli, High Priest of the Sun."
+      ],
+      "tipsEn": [
+        "Ketzuli, High Priest of the Sun."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Ketzuli, High Priest of the Sun"
+    },
+    "Utzaal": {
+      "tips": [],
+      "tipsEn": [],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Aggorat": {
+      "tips": [
+        "Sacrificial Heart → алтарь → +2 пассивки (падает и в Utzaal)."
+      ],
+      "tipsEn": [
+        "Sacrificial Heart → altar → +2 passive points. The heart also drops in Utzaal."
+      ],
+      "rewardIds": [
+        "rw.heart"
+      ],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "The Black Chambers": {
+      "tips": [
+        "Doryani. Перед ним закончи обвязку: фляги, чармы, резисты."
+      ],
+      "tipsEn": [
+        "Doryani. Check flasks, charms and resistances before the fight."
+      ],
+      "rewardIds": [],
+      "act": 3,
+      "town": false,
+      "level": null,
+      "boss": "Doryani"
+    },
+    "Temple of Chaos": {
+      "tips": [
+        "Второе испытание восхождения."
+      ],
+      "tipsEn": [
+        "Second Ascendancy trial."
+      ],
+      "act": 3,
+      "town": false,
+      "rewardIds": [],
+      "level": 38,
+      "boss": null
+    },
+    "Kingsmarch": {
+      "town": true,
+      "tips": [
+        "Таун-порт: острова можно проходить в любом порядке."
+      ],
+      "tipsEn": [
+        "Port town. Visit the islands in any order."
+      ],
+      "act": 4,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Isle of Kin": {
+      "tips": [
+        "The Blind Beast."
+      ],
+      "tipsEn": [
+        "The Blind Beast."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Blind Beast"
+    },
+    "Volcanic Warrens": {
+      "tips": [
+        "Krutog, Lord of Kin."
+      ],
+      "tipsEn": [
+        "Krutog, Lord of Kin."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Krutog, Lord of Kin"
+    },
+    "Kedge Bay": {
+      "tips": [
+        "Веди в Journey's End: там Dark Mists → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Head to Journey's End for Dark Mists → +2 passive points."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Journey's End": {
+      "tips": [
+        "Dark Mists → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Dark Mists → +2 passive points."
+      ],
+      "rewardIds": [],
+      "act": 4,
+      "town": false,
+      "level": null,
+      "boss": "Dark Mists"
+    },
+    "Whakapanu Island": {
+      "tips": [
+        "Great White One → принеси Shark Fin Kaimana → 30% armour/evasion/ES."
+      ],
+      "tipsEn": [
+        "Great White One → take the Shark Fin to Kaimana → 30% increased armour, evasion or energy shield."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Great White One",
+      "choice": {
+        "permanent": true,
+        "options": [
+          "Armour",
+          "Evasion",
+          "Energy Shield"
+        ]
+      }
+    },
+    "The Singing Caverns": {
+      "tips": [
+        "Diamora, the Song of Death."
+      ],
+      "tipsEn": [
+        "Diamora, the Song of Death."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Diamora, the Song of Death"
+    },
+    "Eye of Hinekora": {
+      "tips": [
+        "Silent Hall → +5% max mana."
+      ],
+      "tipsEn": [
+        "Silent Hall → +5% max mana."
+      ],
+      "rewardIds": [],
+      "act": 4,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Halls of the Dead": {
+      "tips": [
+        "Три испытания, три татуировки. Выбор навсегда."
+      ],
+      "tipsEn": [
+        "Three trials, three permanent tattoos."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null,
+      "choice": {
+        "permanent": true,
+        "options": [
+          "Resistances",
+          "Attributes"
+        ]
+      }
+    },
+    "Trial of the Ancestors": {
+      "tips": [
+        "Yama the White → Hinekora → +2 пассивки."
+      ],
+      "tipsEn": [
+        "Yama the White → Hinekora → +2 passive points."
+      ],
+      "rewardIds": [],
+      "act": 4,
+      "town": false,
+      "level": null,
+      "boss": "Yama the White"
+    },
+    "Abandoned Prison": {
+      "tips": [
+        "Goddess of Justice → 30% life recovery from flasks."
+      ],
+      "tipsEn": [
+        "Goddess of Justice → 30% life recovery from flasks."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Goddess of Justice"
+    },
+    "Solitary Confinement": {
+      "tips": [
+        "The Prisoner."
+      ],
+      "tipsEn": [
+        "The Prisoner."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Prisoner"
+    },
+    "Shrike Island": {
+      "tips": [
+        "Scourge of the Skies."
+      ],
+      "tipsEn": [
+        "Scourge of the Skies."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Scourge of the Skies"
+    },
+    "Arastas": {
+      "tips": [
+        "Torvian, Hand of the Saviour."
+      ],
+      "tipsEn": [
+        "Torvian, Hand of the Saviour."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Torvian, Hand of the Saviour"
+    },
+    "The Excavation": {
+      "tips": [
+        "Benedictus, First Herald of Utopia."
+      ],
+      "tipsEn": [
+        "Benedictus, First Herald of Utopia."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Benedictus, First Herald of Utopia"
+    },
+    "Ngakanu": {
+      "tips": [
+        "Дорога к Heart of the Tribe."
+      ],
+      "tipsEn": [
+        "Head to Heart of the Tribe."
+      ],
+      "act": 4,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Heart of the Tribe": {
+      "tips": [
+        "Tavakai, the Chieftain — последний босс акта."
+      ],
+      "tipsEn": [
+        "Tavakai, the Chieftain is the final boss of this act."
+      ],
+      "rewardIds": [],
+      "act": 4,
+      "town": false,
+      "level": null,
+      "boss": "Tavakai, the Chieftain"
+    },
+    "The Hideaway": {
+      "town": true,
+      "tips": [
+        "Таун Ориата. Резисты к этому моменту — цель 75%."
+      ],
+      "tipsEn": [
+        "Oriath town. Aim for 75% resistances by now."
+      ],
+      "act": 5,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "Oriath Harbour": {
+      "tips": [
+        "Odyg, the Watch Sergeant."
+      ],
+      "tipsEn": [
+        "Odyg, the Watch Sergeant."
+      ],
+      "rewardIds": [],
+      "act": 5,
+      "town": false,
+      "level": null,
+      "boss": "Odyg, the Watch Sergeant"
+    },
+    "Slums of Theopolis": {
+      "tips": [
+        "Ursea, Matron of the Slumborn."
+      ],
+      "tipsEn": [
+        "Ursea, Matron of the Slumborn."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Ursea, Matron of the Slumborn"
+    },
+    "The Cisterns": {
+      "tips": [
+        "The Vermin Lord."
+      ],
+      "tipsEn": [
+        "The Vermin Lord."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Vermin Lord"
+    },
+    "Plaza of Patrons": {
+      "tips": [
+        "The Profane Colossus."
+      ],
+      "tipsEn": [
+        "The Profane Colossus."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Profane Colossus"
+    },
+    "The Grand Arena": {
+      "tips": [
+        "Thrax, Cyclops of Trarthus."
+      ],
+      "tipsEn": [
+        "Thrax, Cyclops of Trarthus."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Thrax, Cyclops of Trarthus"
+    },
+    "Eternal Pantheon": {
+      "tips": [
+        "Phanos, Last Disciple of Auria — огонь по всему полу."
+      ],
+      "tipsEn": [
+        "Phanos, Last Disciple of Auria. Watch for fire covering the floor."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Phanos, Last Disciple of Auria"
+    },
+    "The Hallowed Tombs": {
+      "tips": [
+        "Caelus, Blighted Knight."
+      ],
+      "tipsEn": [
+        "Caelus, Blighted Knight."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Caelus, Blighted Knight"
+    },
+    "Gardens of Cecilia": {
+      "tips": [
+        "Anatolia, the Dawn Artist (рар)."
+      ],
+      "tipsEn": [
+        "Anatolia, the Dawn Artist (rare)."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Anatolia, the Dawn Artist"
+    },
+    "Fallen Estates": {
+      "tips": [
+        "The Gemling Commander (рар)."
+      ],
+      "tipsEn": [
+        "The Gemling Commander (rare)."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "The Gemling Commander"
+    },
+    "Blighted Crypt": {
+      "tips": [
+        "Опциональный квест The Blighted → Uncut Skill Gem 14 и Gemcrust Skull."
+      ],
+      "tipsEn": [
+        "Optional quest: The Blighted → level 14 Uncut Skill Gem and Gemcrust Skull."
+      ],
+      "rewardIds": [],
+      "act": 5,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Estate of the High Templar": {
+      "tips": [
+        "Siro, the Tortured Beast."
+      ],
+      "tipsEn": [
+        "Siro, the Tortured Beast."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Siro, the Tortured Beast"
+    },
+    "The Undercroft": {
+      "tips": [
+        "Black Strider."
+      ],
+      "tipsEn": [
+        "Black Strider."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Black Strider"
+    },
+    "Den of Pleasure": {
+      "tips": [
+        "Опционально: Armando, the Showman."
+      ],
+      "tipsEn": [
+        "Optional: Armando, the Showman."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Armando, the Showman"
+    },
+    "Cradle of the Nine": {
+      "tips": [
+        "Paulius, Protector of the Nine."
+      ],
+      "tipsEn": [
+        "Paulius, Protector of the Nine."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Paulius, Protector of the Nine"
+    },
+    "The Procession Hall": {
+      "tips": [
+        "Nero, Pontifex of Utopia."
+      ],
+      "tipsEn": [
+        "Nero, Pontifex of Utopia."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Nero, Pontifex of Utopia"
+    },
+    "Noble Terraces": {
+      "tips": [
+        "Magnus, Gavel of the Saviour."
+      ],
+      "tipsEn": [
+        "Magnus, Gavel of the Saviour."
+      ],
+      "act": 5,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Magnus, Gavel of the Saviour"
+    },
+    "Square of the Saviour": {
+      "tips": [
+        "Lumerius, the Saviour. Перед боем: фляги, чармы, резисты — не героствуй."
+      ],
+      "tipsEn": [
+        "Lumerius, the Saviour. Play it safe: check flasks, charms and resistances first."
+      ],
+      "rewardIds": [],
+      "act": 5,
+      "town": false,
+      "level": 60,
+      "boss": "Lumerius, the Saviour"
+    },
+    "All That Remains": {
+      "town": true,
+      "tips": [
+        "Последний таун. Дальше четыре сна и The Beast."
+      ],
+      "tipsEn": [
+        "Last town. Four dreams and The Beast await."
+      ],
+      "act": 6,
+      "rewardIds": [],
+      "level": null,
+      "boss": null
+    },
+    "The Corrupted Expanse": {
+      "tips": [
+        "Отсюда входы в четыре сна."
+      ],
+      "tipsEn": [
+        "Enter all four dreams from here."
+      ],
+      "rewardIds": [],
+      "act": 6,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Asala's Dream": {
+      "tips": [
+        "Asala, the Divine Sekhema."
+      ],
+      "tipsEn": [
+        "Asala, the Divine Sekhema."
+      ],
+      "act": 6,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Asala, the Divine Sekhema"
+    },
+    "Doryani's Dream": {
+      "tips": [
+        "Doryani, the Prodigium."
+      ],
+      "tipsEn": [
+        "Doryani, the Prodigium."
+      ],
+      "act": 6,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Doryani, the Prodigium"
+    },
+    "Tavakai's Dream": {
+      "tips": [
+        "Tavakai, the Ngakuramakoi."
+      ],
+      "tipsEn": [
+        "Tavakai, the Ngakuramakoi."
+      ],
+      "act": 6,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Tavakai, the Ngakuramakoi"
+    },
+    "Oriana's Dream": {
+      "tips": [
+        "Oriana, the Fractured."
+      ],
+      "tipsEn": [
+        "Oriana, the Fractured."
+      ],
+      "act": 6,
+      "town": false,
+      "rewardIds": [],
+      "level": null,
+      "boss": "Oriana, the Fractured"
+    },
+    "Domain of the Beast": {
+      "tips": [
+        "Последний рывок — Nexus of Nightmare."
+      ],
+      "tipsEn": [
+        "Final stretch: Nexus of Nightmare."
+      ],
+      "rewardIds": [],
+      "act": 6,
+      "town": false,
+      "level": null,
+      "boss": null
+    },
+    "Nexus of Nightmare": {
+      "tips": [
+        "The Beast. Кампания кончается здесь."
+      ],
+      "tipsEn": [
+        "The Beast. The campaign ends here."
+      ],
+      "rewardIds": [],
+      "act": 6,
+      "town": false,
+      "level": null,
+      "boss": "The Beast"
+    }
+  },
+  "rewards": {
+    "rw.king": {
+      "ru": "King in the Mists (Freythorn) → +30 Spirit",
+      "en": "King in the Mists (Freythorn) → +30 Spirit"
+    },
+    "rw.ignagduk": {
+      "ru": "Ignagduk (Azak Bog) → +30 Spirit",
+      "en": "Ignagduk (Azak Bog) → +30 Spirit"
+    },
+    "rw.crowbell": {
+      "ru": "Crowbell → +2 пассивки",
+      "en": "Crowbell → +2 passive points"
+    },
+    "rw.silverfist": {
+      "ru": "Silverfist (Jungle Ruins) → +2 пассивки",
+      "en": "Silverfist (Jungle Ruins) → +2 passive points"
+    },
+    "rw.una": {
+      "ru": "Una's Lute → +2 пассивки",
+      "en": "Una's Lute → +2 passive points"
+    },
+    "rw.candlemass": {
+      "ru": "Candlemass → +20 жизни",
+      "en": "Candlemass → +20 life"
+    },
+    "rw.altar": {
+      "ru": "Алтарь Valley of the Titans → +10% lightning res",
+      "en": "Valley of the Titans altar → +10% lightning resistance"
+    },
+    "rw.garukhan": {
+      "ru": "Sisters of Garukhan → +10% lightning res",
+      "en": "Sisters of Garukhan → +10% lightning resistance"
+    },
+    "rw.blackjaw": {
+      "ru": "Blackjaw → +10% fire res",
+      "en": "Blackjaw → +10% fire resistance"
+    },
+    "rw.beira": {
+      "ru": "Beira → +10% cold res",
+      "en": "Beira → +10% cold resistance"
+    },
+    "rw.deshar": {
+      "ru": "Final Letter (Deshar) → +2 пассивки",
+      "en": "Final Letter (Deshar) → +2 passive points"
+    },
+    "rw.heart": {
+      "ru": "Sacrificial Heart → +2 пассивки",
+      "en": "Sacrificial Heart → +2 passive points"
+    }
+  }
+}

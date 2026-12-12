@@ -11,7 +11,7 @@ internal static class UpdateInstaller
     public static void Validate(string folder, string version)
     {
         string[] required = [Exe, "Waystone.dll", "Waystone.runtimeconfig.json", "coreclr.dll", "Bridge.js",
-            "renderer/index.html", "data/plan.json", "data/zones.json", "assets/icon.ico"];
+            "renderer/index.html", "data/route.json", "data/builds/builtin-infernalist.json", "data/zones.json", "assets/icon.ico"];
         if (required.Any(f => !File.Exists(Path.Combine(folder, f))) ||
             FileVersionInfo.GetVersionInfo(Path.Combine(folder, Exe)).ProductVersion != version)
             throw new InvalidDataException("Архив неполный или версия Waystone не совпадает с релизом.");

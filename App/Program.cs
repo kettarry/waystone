@@ -15,10 +15,23 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        try { Store.ImportChecklist(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Waystone"); }
+        Campaign campaign;
+        while (true)
+        {
+            try
+            {
+                Store.ImportChecklist();
+                campaign = new(Store.Folder, Path.Combine(Store.Root, "data"));
+                break;
+            }
+            catch (Exception ex)
+            {
+                if (MessageBox.Show($"Не удалось загрузить маршрут или прогресс.\n{Store.Folder}\n{ex.Message}",
+                    "Waystone", MessageBoxButtons.RetryCancel, MessageBoxIcon.Error) != DialogResult.Retry) return;
+            }
+        }
         UpdateInstaller.Cleanup(args);
-        using var window = new Overlay();
+        using var window = new Overlay(campaign);
         _ = window.Handle;
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => window.Dispatch(window.Reveal), null, -1, false);
         try { Application.Run(window); }

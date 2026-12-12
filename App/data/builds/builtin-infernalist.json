@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "id": "builtin-infernalist",
+  "origin": "manual",
+  "name": {
+    "ru": "Армия миньонов · Инферналист",
+    "en": "Minion Army Infernalist"
+  },
+  "class": "Witch",
+  "ascendancy": "Infernalist",
+  "sourceUrl": "https://maxroll.gg/poe2/build-guides/minion-army-infernalist-build-guide",
+  "steps": [
+    {
+      "id": "a1.sniper",
+      "acts": [
+        1
+      ],
+      "zones": [
+        "The Riverbank"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Первые гемы: Skeletal Sniper и Volcano",
+        "en": "Start with Skeletal Sniper and Volcano"
+      }
+    },
+    {
+      "id": "a1.multishot",
+      "acts": [
+        1
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Multishot I в Skeletal Sniper",
+        "en": "Socket Multishot I in Skeletal Sniper"
+      }
+    },
+    {
+      "id": "a1.frostbomb",
+      "acts": [
+        1
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Frost Bomb для Exposure на редких врагах и боссах",
+        "en": "Use Frost Bomb for Exposure on rares and bosses"
+      }
+    },
+    {
+      "id": "a1.contagion",
+      "acts": [
+        1
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Contagion для урона по площади на старте",
+        "en": "Use Contagion for early area damage"
+      }
+    },
+    {
+      "id": "a1.spirits",
+      "acts": [
+        1
+      ],
+      "zones": [
+        "Freythorn"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Из Spirit Gem ур. 4 возьми Raging Spirits и включи ПКМ в Skills",
+        "en": "Get Raging Spirits from a level 4 Spirit Gem and right-click to enable it in Skills"
+      }
+    },
+    {
+      "id": "a1.lastgasp",
+      "acts": [
+        1
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Перенеси Last Gasp и Fire Attunement на Raging Spirits",
+        "en": "Move Last Gasp and Fire Attunement to Raging Spirits"
+      }
+    },
+    {
+      "id": "a2.supports",
+      "acts": [
+        2
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Minion Splash I и Infernal Legion I",
+        "en": "Minion Splash I and Infernal Legion I"
+      }
+    },
+    {
+      "id": "a2.ew",
+      "acts": [
+        2
+      ],
+      "zones": [
+        "The Ardura Caravan"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Elemental Weakness на редких врагах и боссах",
+        "en": "Elemental Weakness on rares and bosses"
+      }
+    },
+    {
+      "id": "a2.arsonists",
+      "acts": [
+        2
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Замени Sniper на Skeletal Arsonists только с Enfolding Dawn и 4–6 миньонами",
+        "en": "Switch Sniper to Skeletal Arsonists only with Enfolding Dawn and 4–6 minions"
+      }
+    },
+    {
+      "id": "a2.golden",
+      "acts": [
+        2
+      ],
+      "zones": [
+        "The Lost City"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Потрать Spirit Gem из Golden Tomb на Raging Spirits",
+        "en": "Use the Golden Tomb Spirit Gem to upgrade Raging Spirits"
+      }
+    },
+    {
+      "id": "a2.jeweller",
+      "acts": [
+        2
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Первый Lesser Jeweller's Orb в Sniper",
+        "en": "Use the first Lesser Jeweller's Orb on Sniper"
+      }
+    },
+    {
+      "id": "a34.jeweller2",
+      "acts": [
+        3,
+        4
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Второй Lesser Jeweller's Orb в Raging Spirits",
+        "en": "Use the second Lesser Jeweller's Orb on Raging Spirits"
+      }
+    },
+    {
+      "id": "a34.spectres",
+      "acts": [
+        3,
+        4
+      ],
+      "zones": [
+        "Utzaal"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Если позволяет FPS, возьми Vaal Guard (Bombers) через Bind Spectre",
+        "en": "Vaal Guard (Bombers) via Bind Spectre if FPS allows"
+      }
+    },
+    {
+      "id": "a34.clerics",
+      "acts": [
+        3,
+        4
+      ],
+      "zones": [
+        "Infested Barrens"
+      ],
+      "kind": "gem",
+      "text": {
+        "ru": "Добавь 1–2 Skeletal Clerics",
+        "en": "Add 1–2 Skeletal Clerics"
+      }
+    },
+    {
+      "id": "tree.plan",
+      "acts": [],
+      "kind": "tree",
+      "text": {
+        "ru": "Сверяй уровни с планером Maxroll",
+        "en": "Follow the Maxroll planner level by level"
+      }
+    },
+    {
+      "id": "tree.attrs",
+      "acts": [],
+      "kind": "tree",
+      "text": {
+        "ru": "Атрибуты только под требования гемов и шмота",
+        "en": "Only take attributes required by gems and gear"
+      }
+    },
+    {
+      "id": "tree.key",
+      "acts": [],
+      "kind": "tree",
+      "text": {
+        "ru": "Ключевые узлы: Growing Swarm, Restless Dead, Crystalline Flesh, Lord of Horrors",
+        "en": "Key nodes: Growing Swarm, Restless Dead, Crystalline Flesh, Lord of Horrors"
+      }
+    },
+    {
+      "id": "asc.1",
+      "acts": [
+        2
+      ],
+      "zones": [
+        "Traitor's Passage",
+        "Trial of the Sekhemas"
+      ],
+      "kind": "ascendancy",
+      "text": {
+        "ru": "Сначала Loyal Hellhound и поддержка Loyalty",
+        "en": "First: Loyal Hellhound with Loyalty support"
+      }
+    },
+    {
+      "id": "asc.2",
+      "acts": [
+        3
+      ],
+      "zones": [
+        "Temple of Chaos"
+      ],
+      "kind": "ascendancy",
+      "text": {
+        "ru": "Затем Altered Flesh и Dousing Charm",
+        "en": "Next: Altered Flesh and Dousing Charm"
+      }
+    },
+    {
+      "id": "asc.3",
+      "acts": [],
+      "kind": "ascendancy",
+      "text": {
+        "ru": "Третьим Beidat's Will: Spirit за резерв 25% жизни",
+        "en": "Third: Beidat's Will for Spirit at 25% life reservation"
+      }
+    },
+    {
+      "id": "gear.minion",
+      "acts": [],
+      "zones": [
+        "Clearfell",
+        "Clearfell Encampment"
+      ],
+      "kind": "gear",
+      "text": {
+        "ru": "Бонус к Minion Skills на скипетре, шлеме и амулете",
+        "en": "Minion Skills levels on sceptre, helmet and amulet"
+      }
+    },
+    {
+      "id": "gear.speed",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Скорость бега на ботинках",
+        "en": "Movement speed on boots"
+      }
+    },
+    {
+      "id": "gear.spirit",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Spirit на броне и амулете",
+        "en": "Spirit on body armour and amulet"
+      }
+    },
+    {
+      "id": "gear.flasks",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Обнови фляги под уровень",
+        "en": "Upgrade flasks for your level"
+      }
+    },
+    {
+      "id": "gear.runes",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Lesser Runes на резисты",
+        "en": "Lesser Runes for resistances"
+      }
+    },
+    {
+      "id": "gear.dawn",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Купи Enfolding Dawn",
+        "en": "Buy Enfolding Dawn"
+      }
+    },
+    {
+      "id": "gear.mantle",
+      "acts": [],
+      "kind": "gear",
+      "text": {
+        "ru": "Soul Mantle на 36 уровне",
+        "en": "Soul Mantle at level 36"
+      }
+    },
+    {
+      "id": "def.res30",
+      "acts": [],
+      "kind": "defence",
+      "text": {
+        "ru": "В кампании держи хотя бы 30–40% резистов",
+        "en": "At least 30–40% resistances during the campaign"
+      }
+    },
+    {
+      "id": "def.res75",
+      "acts": [],
+      "kind": "defence",
+      "text": {
+        "ru": "К картам доведи резисты до 75%",
+        "en": "75% resistances by maps"
+      }
+    },
+    {
+      "id": "def.charms",
+      "acts": [],
+      "kind": "defence",
+      "text": {
+        "ru": "Чармы: Staunching, Thawing, Dousing",
+        "en": "Charms: Staunching, Thawing, Dousing"
+      }
+    },
+    {
+      "id": "def.vendor",
+      "acts": [],
+      "kind": "defence",
+      "text": {
+        "ru": "Каждые 2–3 уровня проверяй скипетр и шлем у торговцев",
+        "en": "Check vendors for sceptres and helmets every 2–3 levels"
+      }
+    }
+  ],
+  "verifiedFor": "1.0"
+}
