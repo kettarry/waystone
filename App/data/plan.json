@@ -1,0 +1,97 @@
+{
+  "build": "Minion Army Infernalist (Witch)",
+  "league": "Conquerors of Wraeclast · 1.0",
+  "sections": [
+    {
+      "id": "a1",
+      "title": "Акт 1 · гемы",
+      "items": [
+        { "id": "a1.sniper", "t": "Skeletal Sniper + Volcano — первые два гема" },
+        { "id": "a1.multishot", "t": "Multishot I в Skeletal Sniper" },
+        { "id": "a1.frostbomb", "t": "Frost Bomb для Exposure на редко/боссах" },
+        { "id": "a1.contagion", "t": "Contagion временно на АоЕ" },
+        { "id": "a1.spirits", "t": "Raging Spirits со Spirit Gem 4 ур. + включить ПКМ в Skills" },
+        { "id": "a1.lastgasp", "t": "Last Gasp и Fire Attunement перевесить на Raging Spirits" }
+      ]
+    },
+    {
+      "id": "a2",
+      "title": "Акт 2 · гемы и триал",
+      "items": [
+        { "id": "a2.supports", "t": "Minion Splash I + Infernal Legion I" },
+        { "id": "a2.ew", "t": "Elemental Weakness на редко/боссах" },
+        { "id": "a2.arsonists", "t": "Sniper → Skeletal Arsonists (только с Enfolding Dawn и 4–6 миньонами)" },
+        { "id": "a2.golden", "t": "Golden Tomb (The Lost City): Spirit Gem → апнуть Raging Spirits" },
+        { "id": "a2.jeweller", "t": "Первый Lesser Jeweller's Orb в Sniper" }
+      ]
+    },
+    {
+      "id": "a34",
+      "title": "Акт 3–4 · гемы",
+      "items": [
+        { "id": "a34.jeweller2", "t": "Второй Lesser Jeweller's Orb в Raging Spirits" },
+        { "id": "a34.spectres", "t": "Vaal Guard (Bombers) через Bind Spectre — опция, если тянет FPS" },
+        { "id": "a34.clerics", "t": "1–2 Skeletal Clerics рядом с армией" }
+      ]
+    },
+    {
+      "id": "tree",
+      "title": "Дерево и атрибуты",
+      "items": [
+        { "id": "tree.plan", "t": "Качать строго по планеру Maxroll, уровень за уровнем" },
+        { "id": "tree.attrs", "t": "Атрибуты ровно под требования камней и шмота" },
+        { "id": "tree.key", "t": "Ключевые ноды: Growing Swarm, Restless Dead, Crystalline Flesh, Lord of Horrors" }
+      ]
+    },
+    {
+      "id": "asc",
+      "title": "Асценденси",
+      "items": [
+        { "id": "asc.1", "t": "1) Loyal Hellhound + саппорт Loyalty (−10% входящего)" },
+        { "id": "asc.2", "t": "2) Altered Flesh + Dousing Charm" },
+        { "id": "asc.3", "t": "3) Beidat's Will (Spirit за 25% резерва жизни)" }
+      ]
+    },
+    {
+      "id": "gear",
+      "title": "Шмот",
+      "items": [
+        { "id": "gear.minion", "t": "+# Minion Skills на скипетре, шлеме, амулете" },
+        { "id": "gear.speed", "t": "Movement speed на ботинках" },
+        { "id": "gear.spirit", "t": "Spirit на теле и амулете" },
+        { "id": "gear.flasks", "t": "Фляги обновлены под уровень" },
+        { "id": "gear.runes", "t": "Lesser Runes на резисты" },
+        { "id": "gear.dawn", "t": "Куплен Enfolding Dawn" },
+        { "id": "gear.mantle", "t": "Soul Mantle на 36 ур." }
+      ]
+    },
+    {
+      "id": "def",
+      "title": "Защита",
+      "items": [
+        { "id": "def.res30", "t": "Резисты ≥30–40% в кампании" },
+        { "id": "def.res75", "t": "Резисты 75% к мапам" },
+        { "id": "def.charms", "t": "Чармы: Staunching, Thawing, Dousing" },
+        { "id": "def.vendor", "t": "Скипетр/шлем чек у вендора каждые 2–3 уровня" }
+      ]
+    },
+    {
+      "id": "rewards",
+      "title": "Постоянные бонусы",
+      "items": [
+        { "id": "rw.king", "t": "King in the Mists (Freythorn) → +30 Spirit" },
+        { "id": "rw.ignagduk", "t": "Ignagduk (Azak Bog) → +30 Spirit" },
+        { "id": "rw.crowbell", "t": "Crowbell → +2 пассивки" },
+        { "id": "rw.silverfist", "t": "Silverfist (Jungle Ruins) → +2 пассивки" },
+        { "id": "rw.una", "t": "Una's Lute → +2 пассивки" },
+        { "id": "rw.candlemass", "t": "Candlemass → +20 жизни" },
+        { "id": "rw.altar", "t": "Алтарь Valley of the Titans → +10% lightning res" },
+        { "id": "rw.garukhan", "t": "Sisters of Garukhan → +10% lightning res" },
+        { "id": "rw.blackjaw", "t": "Blackjaw → +10% fire res" },
+        { "id": "rw.beira", "t": "Beira → +10% cold res" },
+        { "id": "rw.deshar", "t": "Final Letter (Deshar) → +2 пассивки" },
+        { "id": "rw.heart", "t": "Sacrificial Heart → +2 пассивки" }
+      ]
+    }
+  ]
+}

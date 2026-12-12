@@ -1,0 +1,118 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
+
+namespace Sidekick;
+
+public sealed record Area(string? Zone = null, string? Code = null, int? Level = null)
+{
+    public int? Act => Level switch { null or <= 0 => null, <= 15 => 1, <= 32 => 2, <= 45 => 3, <= 53 => 4, <= 60 => 5, _ => 6 };
+}
+
+public sealed partial class ZoneTracker(string path, Action<Area> changed)
+{
+    // BY_HANDLE_FILE_INFORMATION: all members are DWORDs, including FILETIME pairs.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Info
+    {
+        public uint Attributes, CreatedLo, CreatedHi, AccessLo, AccessHi, WrittenLo, WrittenHi,
+            Volume, SizeHi, SizeLo, Links, IndexHi, IndexLo;
+        public readonly long Length => ((long)SizeHi << 32) | SizeLo;
+        public readonly bool Replaced(Info old) => Volume != old.Volume || IndexHi != old.IndexHi ||
+            IndexLo != old.IndexLo || Length < old.Length ||
+            (Length == old.Length && (WrittenLo != old.WrittenLo || WrittenHi != old.WrittenHi));
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial int GetFileInformationByHandle(SafeFileHandle file, out Info info);
+
+    [GeneratedRegex(@"\[SCENE\] Set Source \[(.+?)\]\s*$")] private static partial Regex Scene();
+    [GeneratedRegex("Generating level (\\d+) area \"([^\"]+)\"")] private static partial Regex Level();
+    [GeneratedRegex(@"\[LOADING SCREEN\] \((.+?)\)(?: Duration|\s*$)")] private static partial Regex Loading();
+    [GeneratedRegex(@"^\(?(null|unknown)\)?$", RegexOptions.IgnoreCase)] private static partial Regex Invalid();
+
+    private const int Chunk = 512 * 1024;
+    private readonly Decoder decoder = Encoding.UTF8.GetDecoder();
+    private Info? previous;
+    private long offset;
+    private bool waiting;
+    private string pending = "";
+    public Area Current { get; private set; } = new();
+
+    public async Task WatchAsync(CancellationToken token, int interval = 350)
+    {
+        int delay = interval;
+        while (!token.IsCancellationRequested)
+        {
+            bool ok = Tick();
+            if (ok) delay = interval;
+            await Task.Delay(delay, token).ConfigureAwait(false);
+            delay = Math.Min(5000, delay * 2);
+        }
+    }
+
+    public bool Tick()
+    {
+        bool notify;
+        try
+        {
+            notify = ReadChunk();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception or ArgumentException or NotSupportedException)
+        {
+            previous = null;
+            Current = new();
+            if (!waiting) changed(Current);
+            waiting = true;
+            return false;
+        }
+        waiting = false;
+        if (notify) changed(Current);
+        return true;
+    }
+
+    private bool ReadChunk()
+    {
+        using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (GetFileInformationByHandle(handle, out var info) == 0)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        bool reset = previous is not Info old || info.Replaced(old);
+        if (reset)
+        {
+            offset = Math.Max(0, info.Length - Chunk);
+            pending = "";
+            decoder.Reset();
+            Current = new();
+        }
+        previous = info;
+        int size = (int)Math.Min(Chunk, info.Length - offset);
+        if (size == 0) return reset;
+        byte[] bytes = new byte[size];
+        int n = RandomAccess.Read(handle, bytes, offset);
+        if (n == 0) throw new EndOfStreamException();
+        offset += n;
+        char[] chars = new char[Encoding.UTF8.GetMaxCharCount(n)];
+        int count = decoder.GetChars(bytes, 0, n, chars, 0, false);
+        var lines = (pending + new string(chars, 0, count)).Split('\n');
+        pending = lines[^1];
+        var before = Current;
+        for (int i = 0; i < lines.Length - 1; i++)
+        {
+            var line = lines[i];
+            var m = Level().Match(line);
+            if (m.Success && int.TryParse(m.Groups[1].Value, out var level))
+            {
+                Current = Current with { Code = m.Groups[2].Value, Level = level };
+                continue;
+            }
+            m = Scene().Match(line);
+            if (!m.Success) m = Loading().Match(line);
+            if (!m.Success) continue;
+            var name = m.Groups[1].Value.Trim();
+            if (name.Length > 0 && !Invalid().IsMatch(name)) Current = Current with { Zone = name };
+        }
+        return reset || before != Current;
+    }
+}

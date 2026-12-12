@@ -1,0 +1,8 @@
+<Project>
+  <!-- WebView2 imports both UI wrappers unconditionally. Only the WinForms one is used. -->
+  <Target Name="ExcludeWpfWrapper" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

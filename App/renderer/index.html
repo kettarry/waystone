@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Waystone</title>
+<style>
+  :root{
+    --bg:#12141a; --panel:#191d25; --panel-2:#1f242e; --line:#2c333f;
+    --text:#e7eaef; --muted:#98a1ae; --dim:#a1aab8;
+    --accent:#e0a45e; --accent-soft:rgba(224,164,94,.12);
+    --ok:#69b978; --danger:#e0725f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px;line-height:1.5;overflow:hidden;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+    display:flex;flex-direction:column;height:100vh;
+    -webkit-user-select:none;user-select:none;
+  }
+  ::-webkit-scrollbar{width:9px}
+  ::-webkit-scrollbar-thumb{background:#2f3743;border-radius:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* top bar */
+  .bar{
+    display:flex;align-items:center;gap:0;padding-left:14px;
+    border-bottom:1px solid var(--line);background:var(--panel);
+    -webkit-app-region:drag;
+  }
+
+  .bar .title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;flex:1;line-height:18px;padding:5px 0}
+  #build{display:block;color:var(--muted);font-size:12px;font-weight:400}
+  .btn svg{width:19px;height:19px;stroke-linecap:round;stroke-linejoin:round}
+  #close:hover{background:#622f29}
+  .btn{
+    -webkit-app-region:no-drag;background:none;border:0;color:var(--muted);
+    width:44px;height:44px;cursor:pointer;display:grid;place-items:center;font-size:19px
+  }
+  .btn:hover{color:var(--text);background:var(--line)}
+  .btn.on{color:var(--accent);background:var(--accent-soft)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  button,summary,.item{min-height:44px}
+  [hidden]{display:none!important}
+
+  #route{margin:0 6px 0 16px;border-left:2px solid #3d4653;padding-left:23px}
+  .station,.current,.act{position:relative}
+  .station:before,.current:before,.act:before{content:'';position:absolute;left:-30px;top:17px;width:8px;height:8px;border:2px solid #798699;border-radius:50%;background:var(--bg)}
+  .act,.tag{font-weight:700;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+  .act{margin:0;line-height:44px;color:var(--dim)}
+  .act:before{border-radius:1px;transform:rotate(45deg)}
+  .act.live{color:var(--accent)}
+  .station{padding:9px 0;line-height:20px}
+  .station p{margin:0;color:var(--dim)}
+  .station.past{color:var(--dim)}
+  .past:before{background:#798699}
+  .station.earned:before{background:var(--ok);border-color:var(--ok)}
+  .station.earned p{color:#92d8ac}
+  .current{background:var(--accent-soft);border:1px solid #a47744;border-radius:9px;margin:7px 0;padding:13px}
+  .current:before{left:-31px;border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 5px #473627}
+  .current h1{font-size:23px;line-height:1.25;margin:3px 0;letter-spacing:-.02em}
+  .meta{font-size:12px;color:#b8bfca}
+  .tips{margin:11px 0 0;padding-left:11px;border-left:2px solid var(--accent)}
+  .tips p{margin:3px 0}
+  .current .item{border-top:1px solid #544739;margin-top:10px;padding:0;color:var(--accent);font-weight:600}
+  .current .item input:checked + span{color:#92d8ac;text-decoration:none}
+  #tab-plan{display:flex;flex-direction:column;padding:0;overflow:hidden}
+  #tab-plan.hidden{display:none}
+  #routeScroll,#sections{overflow:auto;padding:0 10px 18px;overflow-anchor:none}
+  #sections{padding-top:6px}
+  #logpath{user-select:text}
+  @media(max-height:500px){.current{padding:9px}.current h1{font-size:20px}.tips{margin-top:7px}}
+  #tab-price{padding:12px 14px;color:var(--muted);font-size:13px}
+  #priceCheck{width:100%;background:var(--accent);color:var(--bg);font-weight:650}
+  button:disabled{opacity:.7;cursor:default}
+  #itemName{font-size:16px;margin:12px 0 0;color:var(--text)}
+  #priceStatus{margin:6px 0}
+  #priceStatus.error,#priceStatus.empty{padding:12px;border-left:3px solid var(--muted);background:var(--panel);color:var(--text)}
+  #priceStatus.error{color:#ff998b;border-color:var(--danger)}
+  #offers{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+  #offers th{font-weight:500;padding:6px 0}
+  #offers td{border-top:1px solid var(--line);color:var(--text);padding:4px 0}
+  #offers :is(td,th):last-child{width:99px;text-align:right}
+  #offers td:first-child{color:var(--accent);font-weight:600;font-size:15px}
+  #offers .action{margin:0;padding:4px 8px}
+  #offers.loading td{height:52px;background:linear-gradient(var(--line),var(--line)) left center/78% 12px no-repeat}
+  #copyStatus{color:var(--ok);margin-top:8px}
+  #copyStatus.error{color:#ff998b}
+
+  /* tabs */
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tab{
+    flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);
+    padding:9px 6px;font:inherit;font-weight:600;cursor:pointer
+  }
+  .tab.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent);background:var(--panel-2)}
+  .tab:hover{color:var(--text)}
+
+  main{flex:1;overflow-y:auto;padding:7px 10px 24px}
+  main.hidden{display:none}
+
+  /* progress */
+  .prog{display:flex;align-items:center;gap:10px;padding:0 14px;font:inherit;font-size:12px;color:var(--dim);background:none;border:none;cursor:pointer}
+  .prog:hover{background:var(--panel)}
+  #switchLabel{color:var(--accent);font-weight:600}
+  .prog .track{flex:1;height:4px;border-radius:99px;background:var(--panel-2);overflow:hidden}
+  .prog .track i{display:block;height:100%;width:0;background:var(--accent)}
+  .prog b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* plan */
+  details.sec{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--panel);overflow:hidden}
+  details.sec[data-active="1"]{border-color:var(--accent)}
+  details.sec[data-active="1"] summary{color:var(--accent);background:var(--accent-soft)}
+  details.sec summary{
+    cursor:pointer;list-style:none;padding:9px 12px;font-size:14px;font-weight:600;
+    display:flex;align-items:center;gap:8px;color:var(--text);background:var(--panel-2)
+  }
+  details.sec summary::-webkit-details-marker{display:none}
+  details.sec summary .cnt{margin-left:auto;color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
+  details.sec summary .chev{width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
+  details.sec[open] summary .chev{transform:rotate(135deg)}
+  .items{padding:3px 8px 5px}
+  .item{display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:center;padding:2px 4px;border-radius:5px;cursor:pointer}
+  .item:has(:focus-visible){outline:2px solid var(--accent)}
+  .item:hover{background:var(--panel-2)}
+  .item input{
+    appearance:none;-webkit-appearance:none;margin:0;width:15px;height:15px;margin-top:3px;
+    border:1.5px solid #8692a3;border-radius:4px;background:transparent;cursor:pointer;position:relative
+  }
+  .item input:checked{background:var(--accent);border-color:var(--accent)}
+  .item input:checked::after{
+    content:"";position:absolute;left:4px;top:1px;width:3px;height:8px;
+    border:solid #1a1d23;border-width:0 2px 2px 0;transform:rotate(45deg)
+  }
+  .item input:checked + span{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(152,161,174,.4)}
+  .item span{font-size:13.2px}
+
+  /* info tab */
+  .info{font-size:12.8px;color:var(--muted);padding:2px 4px 0}
+  .info h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px;font-weight:600}
+  .info p{margin:0 0 8px}
+  .info code{font-family:Consolas,monospace;font-size:11.5px;background:var(--panel-2);padding:1px 5px;border-radius:4px;color:#e9d7b8;word-break:break-all}
+  .info kbd{font-family:Consolas,monospace;font-size:11.5px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:4px;padding:1px 5px;color:var(--text)}
+  .info button,.action{
+    font:inherit;font-size:13px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:5px 10px;cursor:pointer;margin:4px 0 2px
+  }
+  .info button:hover,.action:hover{border-color:var(--accent)}
+  .update-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+  .updates h3{margin:0}
+  .updates{border-bottom:1px solid var(--line);padding-bottom:4px}
+  .updates button{margin:0;flex:none}
+  #updateMessage{flex:1;min-width:0}
+  #updateStatus{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #updateStatus.available{color:var(--accent);font-weight:600;font-size:14px}
+  #updateStatus.error{color:var(--danger)}
+  #applyUpdate{background:var(--accent);color:var(--bg);font-weight:600;padding-inline:16px}
+  #applyUpdate:hover{background:#efba7d}
+  #applyUpdate:focus-visible{outline-color:var(--bg);outline-offset:-4px}
+  #updateProgress{display:block;width:100%;height:5px;margin-top:5px;appearance:none}
+  #updateProgress::-webkit-progress-bar{background:var(--line);border-radius:5px}
+  #updateProgress::-webkit-progress-value{background:var(--accent);border-radius:5px}
+  .updates label{cursor:pointer;color:var(--text)}
+  #autoUpdate{appearance:none;cursor:pointer;margin:0;width:34px;height:20px;border-radius:12px;background:#626d7d}
+  #autoUpdate:before{content:'';display:block;margin:3px;width:14px;height:14px;background:white;border-radius:50%}
+  #autoUpdate:checked{background:var(--accent)}
+  #autoUpdate:checked:before{margin-left:17px;background:var(--bg)}
+  #autoUpdate:focus-visible{outline-offset:3px}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="title"><img alt="" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e0a45e' stroke-width='1.5'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/g%3E%3Cpath fill='%2398a1ae' d='M6 18l3-9 6 6z'/%3E%3Cpath fill='%23e0a45e' d='M18 6l-3 9-6-6z'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2312141a'/%3E%3C/svg%3E"><span>Waystone<span id="build">Minion Army Infernalist</span></span></span>
+    <button class="btn" id="pin" title="Поверх всех окон (Ctrl+Alt+P)" aria-label="Поверх всех окон" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path transform="rotate(40 12 12)" d="M6 3h12M8 3v7l-4 4v1h16v-1l-4-4V3M12 15v7"/></svg></button>
+    <button class="btn" id="min" aria-label="Скрыть" title="Скрыть (Ctrl+Alt+O)"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 14h14"/></svg></button>
+    <button class="btn" id="close" aria-label="Закрыть" title="Закрыть"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="plan" aria-pressed="true">Маршрут</button>
+    <button class="tab" data-tab="price" aria-pressed="false">Цена</button>
+    <button class="tab" data-tab="info" aria-pressed="false">Инфо</button>
+  </div>
+
+  <main id="tab-plan">
+    <button class="prog" id="switchView" aria-controls="sections" aria-expanded="false">
+      Кампания
+      <span class="track"><i id="barfill"></i></span>
+      <span><b id="done">0</b> / <span id="total">0</span></span>
+      <span id="switchLabel">Чек-лист →</span>
+    </button>
+    <div id="routeScroll" tabindex="0" role="region" aria-label="Маршрут кампании"><div id="route">Жду зону из лога</div></div>
+    <div id="sections" hidden>Загружаю план…</div>
+  </main>
+
+  <main id="tab-price" class="hidden">
+    Наведи курсор на предмет в игре и нажми Ctrl+C.
+    <button class="action" id="priceCheck">Проверить цену</button>
+    <h2 id="itemName"></h2>
+    <div role="status" id="priceStatus"></div>
+    <table id="offers" aria-label="Предложения продавцов" hidden>
+      <thead><tr><th>Цена</th><th>Продавец</th><th>Сообщение</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div role="status" id="copyStatus"></div>
+  </main>
+
+  <main id="tab-info" class="hidden">
+    <div class="info">
+      <section class="updates" aria-labelledby="updateHeading">
+        <div class="update-row">
+          <h3 id="updateHeading">Обновления</h3>
+          <span>Версия: <span id="version">—</span></span>
+        </div>
+        <div class="update-row" id="updateRow" hidden>
+          <div id="updateMessage">
+            <span id="updateStatus" role="status"></span>
+            <progress id="updateProgress" aria-label="Скачивание обновления" max="100" hidden></progress>
+          </div>
+          <button id="checkUpdates" hidden>Проверить обновления</button>
+          <button id="applyUpdate" hidden>Обновить</button>
+        </div>
+        <label class="update-row" hidden>Проверять при запуске<input id="autoUpdate" type="checkbox" role="switch"></label>
+      </section>
+      <h3>Горячие клавиши</h3>
+      <p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>O</kbd> — показать/скрыть панель<br>
+         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> — закрепить поверх всех окон<br>
+         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> — проверить цену</p>
+
+      <h3>Откуда данные</h3>
+      <p>Панель дочитывает <code>logs/Client.txt</code>, который клиент игры пишет сам, и вытаскивает из него текущую зону. Память игры не читается, в процесс ничего не внедряется, за тебя ничего не нажимается — это тот же класс инструментов, что Exilence или Awakened PoE Trade.</p>
+      <p>Лог: <code id="logpath">—</code></p>
+      <button id="openlog">Открыть папку с логом</button>
+
+      <h3>Если панель не видит игру</h3>
+      <p>Зайди в игру и смени зону (например, выйди в таун) — панель подхватит только новые строки лога. Если путь другой, создай <code>config.json</code> рядом с приложением: <code>{"logPath":"D:/.../logs/Client.txt"}</code>.</p>
+
+      <h3>Чек-лист</h3>
+      <p>Галочки сохраняются между запусками. Раздел с текущим актом подсвечивается рамкой.</p>
+      <button id="reset">Сбросить все галочки</button>
+    </div>
+  </main>
+
+<script>
+const el = (id) => document.getElementById(id);
+const has = (key) => typeof window.sidekick?.[key] === 'function';
+function call(key, ...args) {
+  if (has(key)) return window.sidekick[key](...args);
+}
+function node(tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+}
+let activeSec = null;
+let plan = null;
+let checked = {};
+let totalItems = 0;
+
+function renderPlan() {
+  const host = el('sections');
+  host.innerHTML = '';
+  totalItems = 0;
+  for (const sec of plan.sections) {
+    const det = document.createElement('details');
+    det.className = 'sec';
+    det.dataset.sec = sec.id;
+    det.dataset.active = sec.id === activeSec ? '1' : '';
+    const c = sec.items.filter((i) => checked[i.id]).length;
+    det.innerHTML = `<summary><span class="chev"></span>${sec.title}<span class="cnt">${c}/${sec.items.length}</span></summary>`;
+    const box = document.createElement('div');
+    box.className = 'items';
+    for (const item of sec.items) {
+      totalItems++;
+      const lab = document.createElement('label');
+      lab.className = 'item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = item.id;
+      cb.checked = !!checked[item.id];
+      cb.addEventListener('change', () => {
+        if (cb.checked) checked[item.id] = true;
+        else delete checked[item.id];
+        call('check', item.id, cb.checked);
+        refreshCounts();
+      });
+      const sp = document.createElement('span');
+      sp.textContent = item.t;
+      lab.append(cb, sp);
+      box.appendChild(lab);
+    }
+    det.appendChild(box);
+    host.appendChild(det);
+  }
+  refreshCounts();
+}
+
+function refreshCounts() {
+  let done = 0;
+  for (const sec of plan.sections) {
+    const det = document.querySelector(`details[data-sec="${sec.id}"]`);
+    if (!det) continue;
+    const c = sec.items.filter((i) => checked[i.id]).length;
+    done += c;
+    const cnt = det.querySelector('.cnt');
+    if (cnt) cnt.textContent = `${c}/${sec.items.length}`;
+  }
+  el('done').textContent = done;
+  el('total').textContent = totalItems;
+  el('barfill').style.width = totalItems ? (done / totalItems * 100) + '%' : '0%';
+  for (const input of document.querySelectorAll('.current input')) input.checked = !!checked[input.value];
+  for (const station of document.querySelectorAll('[data-reward]')) {
+    const earned = !!checked[station.dataset.reward];
+    station.classList.toggle('earned', earned);
+    station.querySelector('small').textContent = earned ? ' · получено' : '';
+  }
+}
+
+const ACT_GENERIC = {
+  1: ['Акт 1: Skeletal Sniper + Volcano. Multishot I в стрелка.',
+      'Не пропусти Freythorn: King in the Mists → +30 Spirit.'],
+  2: ['На боссах: Frost Bomb + Elemental Weakness.',
+      'Traitor\'s Passage → Trial of the Sekhemas: первая асценденсия (Loyal Hellhound).'],
+  3: ['Акт 3: Venom Vial → Servi, выбор навсегда. Ignagduk → +30 Spirit.',
+      'Второй триал — Temple of Chaos (ур. 38).'],
+  4: ['Акт 4: острова в любом порядке. Dark Mists → +2 пассивки.',
+      'Резисты пора догонять к 75%.'],
+  5: ['Акт 5: Ориат. Blighted Crypt → Uncut Skill Gem 14.',
+      'Держи фляги и чармы свежими.'],
+  6: ['Акт 6: четыре сна, потом The Beast.']
+};
+const ACT_SEC = { 1: 'a1', 2: 'a2', 3: 'a34', 4: 'a34' };
+
+// Boot only supplies the checklist. Keep compact waypoints here; live tips come from Zone.
+const acts = [
+  [
+    ['Clearfell','Beira → +10% cold res','beira'],
+    ['Mud Burrow','The Devourer · не стой в кислоте'],
+    ['Hunting Grounds','Crowbell → +2 пассивки','crowbell'],
+    ['Freythorn','King in the Mists → +30 Spirit','king'],
+    ['Ogham Farmlands',"Una's Lute → +2 пассивки",'una'],
+    ['Ogham Manor','Count Geonor · Candlemass → +20 жизни','candlemass']
+  ], [
+    ['Vastiri Outskirts','Дальше Mawdun Quarry'],
+    ["Traitor's Passage",'Balbala → Trial of the Sekhemas'],
+    ['Keth','Kabala → +2 пассивки'],
+    ['The Lost City','Golden Tomb → Spirit Gem'],
+    ['Valley of the Titans','Алтарь → +10% lightning res','altar'],
+    ['Deshar','Final Letter → +2 пассивки','deshar'],
+    ['The Spires of Deshar','Sisters of Garukhan → +10% lightning res','garukhan'],
+    ['The Dreadnought','Jamanra, the Abomination']
+  ], [
+    ['Sandswept Marsh',"Orok Campfire → Lesser Jeweller's Orb"],
+    ['Jungle Ruins','Mighty Silverfist → +2 пассивки','silverfist'],
+    ['The Venom Crypts','Venom Vial → Servi'],
+    ["Jiquani's Machinarium",'Blackjaw → +10% fire res','blackjaw'],
+    ['The Azak Bog','Ignagduk → +30 Spirit','ignagduk'],
+    ['The Molten Vault','Mektul → Reforging Bench'],
+    ['Aggorat','Sacrificial Heart → +2 пассивки','heart'],
+    ['The Black Chambers','Doryani']
+  ], [
+    ["Journey's End",'Dark Mists → +2 пассивки'],
+    ['Eye of Hinekora','Silent Hall → +5% max mana'],
+    ['Trial of the Ancestors','Yama the White → +2 пассивки'],
+    ['Heart of the Tribe','Tavakai, the Chieftain']
+  ], [
+    ['Oriath Harbour','Odyg, the Watch Sergeant'],
+    ['Blighted Crypt','The Blighted → Uncut Skill Gem 14'],
+    ['Square of the Saviour','Lumerius, the Saviour']
+  ], [
+    ['The Corrupted Expanse','Пройди четыре сна'],
+    ['Domain of the Beast','Дальше Nexus of Nightmare'],
+    ['Nexus of Nightmare','The Beast']
+  ]
+];
+
+// Position intermediate areas before the next waypoint, without guessing from level.
+const nextStops = new Map([
+  ['Hunting Grounds',['The Grelwood','The Red Vale','The Grim Tangle','Cemetery of the Eternals','Mausoleum of the Praetor','Tomb of the Consort']],
+  ['Ogham Manor',['Ogham Village','The Manor Ramparts']],
+  ["Traitor's Passage",['Mawdun Quarry','Mawdun Mine']],
+  ['Keth',['Trial of the Sekhemas','The Halani Gates']],
+  ['Valley of the Titans',['Buried Shrines','Mastodon Badlands','The Bone Pits']],
+  ['Deshar',['The Titan Grotto']],
+  ["Jiquani's Machinarium",['Infested Barrens','Chimeral Wetlands']],
+  ['The Azak Bog',["Jiquani's Sanctum"]],
+  ['The Molten Vault',['The Matlan Waterways','The Drowned City']],
+  ['Aggorat',['Apex of Filth','Temple of Kopec','Utzaal','Temple of Chaos']],
+  ['Eye of Hinekora',['Whakapanu Island','The Singing Caverns']],
+  ['Trial of the Ancestors',['Halls of the Dead']],
+  ['Heart of the Tribe',['Abandoned Prison','Solitary Confinement','Shrike Island','Arastas','The Excavation','Ngakanu']],
+  ['Blighted Crypt',['Slums of Theopolis','The Cisterns','Plaza of Patrons','The Grand Arena','Eternal Pantheon','The Hallowed Tombs','Gardens of Cecilia','Fallen Estates']],
+  ['Square of the Saviour',['Estate of the High Templar','The Undercroft','Den of Pleasure','Cradle of the Nine','The Procession Hall','Noble Terraces']],
+  ['Domain of the Beast',["Asala's Dream","Doryani's Dream","Tavakai's Dream","Oriana's Dream"]]
+]);
+
+let lastZone;
+function currentCard(z, stop) {
+  const card = node('section','');
+  card.className = 'current';
+  card.setAttribute('aria-current','step');
+  const tag = node('div', !z?.zone ? 'Ожидание' : !z.known ? 'Зона неизвестна' : z.town ? 'Ты здесь · Таун' : 'Ты здесь');
+  tag.className = 'tag';
+  const title = node('h1',z?.zone || 'Жду зону из лога');
+  title.id = 'zonename';
+  card.append(tag,title);
+  if (z?.zone) {
+    const meta = node('div',[z.act && `Акт ${z.act}${z.known ? '' : ' по уровню'}`, z.level && `Ур. ${z.level}`,z.code].filter(Boolean).join('   ·   '));
+    meta.className = 'meta';
+    card.append(meta);
+  }
+  const tips = node('div','');
+  tips.className = 'tips';
+  const lines = !z?.zone ? ['Смени зону в игре или проверь путь в «Инфо».'] : z.tips?.length ? z.tips :
+    (!z.known && ACT_GENERIC[z.act]) || [stop?.[1] || 'Следуй за текущим заданием.'];
+  tips.append(...lines.map(text => node('p',text)));
+  card.append(tips);
+  if (stop?.[2]) {
+    const source = el('sections').querySelector(`input[value="rw.${stop[2]}"]`);
+    if (source) {
+      const label = source.closest('label').cloneNode(true);
+      const input = label.querySelector('input');
+      input.checked = source.checked;
+      input.onchange = () => source.click();
+      label.querySelector('span').textContent = `Получено ${stop[1].split('→ ').pop()}`;
+      card.append(label);
+    }
+  }
+  return card;
+}
+
+function locate() {
+  const pane = el('routeScroll'), card = pane.querySelector('.current');
+  if (!pane.clientHeight || !card) return;
+  const prev = card.previousElementSibling;
+  const room = pane.clientHeight - card.offsetHeight;
+  const anchor = prev && room > 200 ? prev : card;
+  pane.scrollTop += anchor.getBoundingClientRect().top - pane.getBoundingClientRect().top - 7;
+}
+el('switchView').onclick = () => {
+  const list = el('sections').hidden;
+  el('sections').hidden = !list;
+  el('routeScroll').hidden = list;
+  el('switchView').setAttribute('aria-expanded',list);
+  el('switchLabel').textContent = list ? '← К зоне' : 'Чек-лист →';
+  if (!list) locate();
+};
+
+function applyZone(z) {
+  lastZone = z;
+  const waiting = !z?.zone;
+  const act = waiting ? null : z.act;
+  activeSec = ACT_SEC[act] || null;
+  document.querySelectorAll('details.sec').forEach((d) => {
+    d.dataset.active = d.dataset.sec === activeSec ? '1' : '';
+  });
+  const route = el('route');
+  route.replaceChildren();
+  if (!acts[act-1]) route.append(currentCard(z));
+  acts.forEach((stops,index) => {
+    const live = index+1 === Number(act);
+    const heading = node('h2',`Акт ${index+1}`);
+    heading.className = live ? 'act live' : 'act';
+    route.append(heading);
+    const pos = live && z.known ? stops.findIndex(([name]) => name === z.zone || nextStops.get(name)?.includes(z.zone)) : -1;
+    if (live && pos < 0) route.append(currentCard(z));
+    stops.forEach(([name,caption,reward],i) => {
+      if (i === pos) {
+        const exact = name === z.zone;
+        route.append(currentCard(z,exact ? stops[i] : null));
+        if (exact) return;
+      }
+      const station = node('div',name);
+      const past = index+1 < act || i < pos;
+      station.className = past ? 'station past' : 'station';
+      station.title = past ? 'Ранее по маршруту' : 'Далее по маршруту';
+      const detail = node('p',caption);
+      if (reward) {
+        station.dataset.reward = 'rw.' + reward;
+        detail.append(node('small',''));
+      }
+      station.append(detail);
+      route.append(station);
+    });
+  });
+  if (plan) refreshCounts();
+  locate();
+}
+
+// buttons
+for (const [id, method] of Object.entries({ min: 'hide', close: 'quit', pin: 'pin', openlog: 'openLogFolder' })) {
+  el(id).disabled = !has(method);
+  el(id).onclick = () => call(method);
+}
+el('reset').disabled = !has('resetChecks');
+el('reset').addEventListener('click', () => {
+  if (!plan) return;
+  checked = {};
+  call('resetChecks');
+  document.querySelectorAll('.item input').forEach(cb => { cb.checked = false; });
+  refreshCounts();
+});
+
+// tabs
+function selectTab(name) {
+  document.querySelectorAll('.tab').forEach(t => {
+    const selected = t.dataset.tab === name;
+    t.classList.toggle('on', selected);
+    t.setAttribute('aria-pressed', selected);
+    el('tab-' + t.dataset.tab).classList.toggle('hidden', !selected);
+  });
+  if (name === 'plan') {
+    if (!el('sections').hidden) el('switchView').click();
+    else locate();
+  }
+}
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => selectTab(t.dataset.tab);
+});
+
+function offerRow(offer) {
+  const row = node('tr', '');
+  const seller = offer.seller || 'Без имени';
+  const action = node('td', '');
+  const copy = node('button', 'Копировать');
+  copy.title = offer.whisper ? `Копировать сообщение для ${seller}` : 'Сообщение недоступно';
+  copy.setAttribute('aria-label', copy.title);
+  copy.className = 'action';
+  const method = 'copyText';
+  copy.disabled = !offer.whisper || !has(method);
+  copy.onclick = async () => {
+    try {
+      await call(method, offer.whisper);
+      el('copyStatus').classList.remove('error');
+      el('copyStatus').textContent = 'Скопировано. Вставь сообщение в чат игры.';
+    } catch {
+      el('copyStatus').classList.add('error');
+      el('copyStatus').textContent = 'Не удалось скопировать сообщение.';
+    }
+    el('copyStatus').scrollIntoView({ block: 'nearest' });
+  };
+  action.append(copy);
+  row.append(node('td', `${offer.price} ${offer.currency}`), node('td', seller), action);
+  return row;
+}
+
+function renderPrice({ status, item, listings = [], error }) {
+  selectTab('price');
+  el('tab-price').scrollTop = 0;
+  el('priceCheck').disabled = status === 'loading';
+  el('itemName').textContent = [item?.name, item?.type].filter(Boolean).join(' · ');
+  el('copyStatus').textContent = '';
+  el('rows').replaceChildren();
+  el('offers').hidden = true;
+  el('offers').classList.toggle('loading', status === 'loading');
+  const message = el('priceStatus');
+  message.className = '';
+  if (status === 'loading') {
+    message.textContent = 'Ищу предложения…';
+    el('offers').hidden = false;
+    el('rows').innerHTML = '<tr aria-hidden="true"><td></td><td></td><td></td></tr>'.repeat(3);
+  } else if (status === 'error') {
+    message.className = 'error';
+    message.textContent = String(error?.message || error || 'Не удалось получить цены.').split(/[\r\n]/)[0];
+  } else if (status === 'ok' && listings?.length) {
+    message.textContent = 'Скопируй сообщение и вставь его в чат игры.';
+    el('offers').hidden = false;
+    el('rows').append(...listings.slice(0, 3).map(offerRow));
+  } else {
+    message.className = 'empty';
+    message.textContent = 'Предложений нет. Попробуй другой предмет.';
+  }
+}
+
+el('priceCheck').onclick = async () => {
+  if (!has('priceCheck') || !has('onPrice')) {
+    renderPrice({ status: 'error', error: 'Проверка цены пока недоступна.' });
+    return;
+  }
+  renderPrice({ status: 'loading' });
+  try {
+    await call('priceCheck');
+  } catch {
+    renderPrice({ status: 'error', error: 'Не удалось запустить проверку.' });
+  }
+};
+
+function pinned(value) {
+  el('pin').classList.toggle('on', !!value);
+  el('pin').setAttribute('aria-pressed', !!value);
+}
+call('onZone', applyZone);
+call('onPrice', renderPrice);
+call('onPinned', pinned);
+
+function renderUpdate({state, version, progress, error}) {
+  const percent = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
+  const message = String(error || '').split(/\r?\n\s*(?:at |в |---|--->)/)[0].trim();
+  const text = {
+    idle: 'Обновлений нет', checking: 'Проверяю…',
+    available: version ? `Доступна v${String(version).replace(/^v/i, '')}` : 'Доступно обновление',
+    downloading: `Скачиваю ${percent}%`, ready: 'Готово, перезапускаюсь…',
+    error: message || 'Не удалось обновить приложение.'
+  }[state];
+  if (!text) return;
+  const status = el('updateStatus');
+  el('updateRow').hidden = false;
+  status.className = state;
+  status.textContent = text;
+  status.title = state === 'error' ? text : '';
+  el('updateProgress').hidden = state !== 'downloading';
+  el('updateProgress').value = percent;
+  el('applyUpdate').hidden = state !== 'available' || !has('applyUpdate');
+  el('checkUpdates').hidden = !has('checkForUpdates') || !['idle','error'].includes(state);
+}
+if (has('checkForUpdates')) {
+  el('updateRow').hidden = false;
+  el('checkUpdates').hidden = false;
+}
+window.sidekick?.onUpdate?.(renderUpdate);
+el('checkUpdates').onclick = () => window.sidekick?.checkForUpdates?.();
+el('applyUpdate').onclick = () => window.sidekick?.applyUpdate?.();
+el('autoUpdate').onchange = e => window.sidekick?.setAutoUpdate?.(e.target.checked);
+
+async function init() {
+  const boot = await call('boot');
+  el('version').textContent = boot?.version || '—';
+  el('autoUpdate').checked = !!boot?.autoUpdate;
+  el('autoUpdate').parentElement.hidden = !has('setAutoUpdate');
+  if (!boot?.plan?.sections?.length) {
+    el('sections').textContent = 'План кампании недоступен.';
+    return;
+  }
+  plan = boot.plan;
+  if (plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
+  checked = { ...boot.state?.checked };
+  el('logpath').textContent = boot.logPath;
+  if (boot.demo) el('logpath').textContent = 'DEMO MODE (синтетические зоны)';
+  pinned(boot.pinned);
+  renderPlan();
+  applyZone(lastZone);
+}
+init().catch(() => { el('sections').textContent = 'Не удалось загрузить план. Перезапусти панель.'; });
+</script>
+</body>
+</html>
