@@ -205,6 +205,11 @@ internal sealed class Overlay : Form
                 }
             }
             var tracker = new ZoneTracker(Store.Log, value => Dispatch(() => Zone(value)));
+            tracker.Players += batch => Dispatch(() =>
+            {
+                try { campaign.ApplyPlayers(batch); }
+                catch (Exception ex) { Warn(ex.Message); }
+            });
             tracker.Visited += names => Dispatch(() =>
             {
                 foreach (var name in names) campaign.Visit(name);
@@ -289,14 +294,16 @@ internal sealed class Overlay : Form
                 case "importBuild":
                 case "deleteBuild":
                 case "setLevel":
+                case "clearLevelOverride":
                     var reply = args[0].GetString();
                     if (reply == null || !reply.StartsWith("profile:", StringComparison.Ordinal)) break;
                     try
                     {
-                        if (method == "setLevel")
+                        if (method is "setLevel" or "clearLevelOverride")
                         {
-                            campaign.SetLevel(args[1].GetInt32());
-                            Send(reply, new { ok = true, campaign.Level, nowSteps = campaign.NowSteps(area) });
+                            if (method == "setLevel") campaign.SetLevel(args[1].GetInt32());
+                            else campaign.ClearLevelOverride();
+                            Send(reply, new { ok = true, campaign.Level, campaign.LevelManual, campaign.Character, nowSteps = campaign.NowSteps(area) });
                             Zone(area);
                             break;
                         }
@@ -325,6 +332,7 @@ internal sealed class Overlay : Form
                     ready = true;
                     Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
                         campaign.Level, campaign.LastFieldZone, nowSteps = campaign.NowSteps(area),
+                        campaign.Character, campaign.LevelManual, deaths = campaign.DeathsFor(area),
                         state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
                         version = Updater.VersionText, autoUpdate = updates.Auto, campaign.MissedRewards, settings });
                     Zone(area);
