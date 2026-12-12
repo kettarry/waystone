@@ -11,6 +11,11 @@ internal sealed class Overlay : Form
 {
     private sealed record Position(int X, int Y);
     private readonly Campaign campaign;
+    private readonly System.Windows.Forms.Timer visitTimer = new() { Interval = 5000 };
+    private long nextVisitWrite;
+    private bool closingAfterFlush;
+    private readonly ToolStripMenuItem pass = new("Пропускать клики (Ctrl+Alt+T)");
+    private WindowSettings settings = WindowSettings.Load(Store.Folder);
     private readonly WebView2 web = new() { Dock = DockStyle.Fill, TabStop = false, DefaultBackgroundColor = Color.FromArgb(18, 20, 26) };
     private readonly NotifyIcon tray = new();
     private readonly ContextMenuStrip menu = new();
@@ -27,6 +32,11 @@ internal sealed class Overlay : Form
     public Overlay(Campaign campaign)
     {
         this.campaign = campaign;
+        visitTimer.Tick += (_, _) =>
+        {
+            if (closingAfterFlush) Close();
+            else FlushVisits();
+        };
         Text = "Waystone";
         updates = new(status => Send("update", status), lifetime.Token);
         Icon = new Icon(Path.Combine(Store.Root, "assets", "icon.ico"));
@@ -44,6 +54,8 @@ internal sealed class Overlay : Form
         menu.Items.Add("Показать Waystone", null, (_, _) => Reveal());
         pin.Click += (_, _) => TogglePin();
         menu.Items.Add(pin);
+        pass.Click += (_, _) => ChangeSettings(new(ClickThrough: !settings.ClickThrough));
+        menu.Items.Add(pass);
         menu.Items.Add("Выйти из Waystone", null, (_, _) => Close());
         tray.ContextMenuStrip = menu;
         tray.Icon = Icon;
@@ -134,7 +146,7 @@ internal sealed class Overlay : Form
         {
             Native.Place(Handle, true);
             List<string> errors = [];
-            foreach (var key in new[] { Keys.O, Keys.P, Keys.D })
+            foreach (var key in new[] { Keys.O, Keys.P, Keys.D, Keys.T })
             {
                 if (Native.RegisterHotKey(Handle, (int)key, 0x4003, (uint)key) != 0) registered.Add(key);
                 else errors.Add($"Ctrl+Alt+{key} ({new Win32Exception(Marshal.GetLastWin32Error()).NativeErrorCode})");
@@ -150,6 +162,7 @@ internal sealed class Overlay : Form
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.IsZoomControlEnabled = false;
+            ApplySettings(settings);
             core.NewWindowRequested += (_, args) => args.Handled = true;
             core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) ready = false; };
             core.WebMessageReceived += Receive;
@@ -186,18 +199,62 @@ internal sealed class Overlay : Form
                     new("The Azak Bog", "G3_8", 40), new("Square of the Saviour", "G5_17", 60)];
                 for (int i = 0; ; i = (i + 1) % tour.Length)
                 {
+                    campaign.Visit(tour[i].Zone!);
                     Zone(tour[i]);
                     await Task.Delay(4000, token);
                 }
             }
             var tracker = new ZoneTracker(Store.Log, value => Dispatch(() => Zone(value)));
+            tracker.Visited += names => Dispatch(() =>
+            {
+                foreach (var name in names) campaign.Visit(name);
+                if (campaign.VisitsPending && !visitTimer.Enabled)
+                {
+                    visitTimer.Interval = 5000;
+                    visitTimer.Start();
+                }
+            });
             await Task.Run(() => tracker.WatchAsync(token), token);
         }
         catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex) { MessageBox.Show(ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); Close(); }
     }
 
-    private void Zone(Area value) { area = value; Send("zone", campaign.Payload(value)); }
+    private void FlushVisits()
+    {
+        visitTimer.Stop();
+        try
+        {
+            campaign.FlushVisits();
+            nextVisitWrite = Environment.TickCount64 + 5000;
+        }
+        catch (Exception ex) { Warn(ex.Message); }
+    }
+    private void ApplySettings(WindowSettings value)
+    {
+        Opacity = value.Opacity;
+        Native.SetClickThrough(Handle, value);
+        if (web.CoreWebView2 != null) web.ZoomFactor = value.Scale;
+        pass.Checked = value.ClickThrough;
+    }
+    private void ChangeSettings(SettingsPatch patch)
+    {
+        var next = settings.Apply(patch);
+        try
+        {
+            ApplySettings(next);
+            settings = next;
+            settings.Save(Store.Folder);
+        }
+        catch (Exception ex) { Warn(ex.Message); }
+        Send("settings", settings);
+    }
+    private void Zone(Area value)
+    {
+        area = value;
+        Send("zone", campaign.Payload(value));
+        Send("missedRewards", campaign.MissedRewards);
+    }
     private void Send(string name, object payload)
     {
         if (ready && !lifetime.IsCancellationRequested)
@@ -260,10 +317,11 @@ internal sealed class Overlay : Form
                     ready = true;
                     Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
                         state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
-                        version = Updater.VersionText, autoUpdate = updates.Auto });
+                        version = Updater.VersionText, autoUpdate = updates.Auto, campaign.MissedRewards, settings });
                     Zone(area);
                     if (firstBoot && updates.Auto) _ = updates.CheckAsync();
                     break;
+                case "setSettings": ChangeSettings(args[0].Deserialize<SettingsPatch>(Store.Json) ?? new()); break;
                 case "updateStatus": updates.Replay(); break;
                 case "checkForUpdates": _ = updates.CheckAsync(); break;
                 case "setAutoUpdate": updates.SetAuto(args[0].GetBoolean()); break;
@@ -306,6 +364,7 @@ internal sealed class Overlay : Form
                 case Keys.O: if (Visible) Hide(); else Reveal(); break;
                 case Keys.P: TogglePin(); break;
                 case Keys.D: Price(); break;
+                case Keys.T: ChangeSettings(new(ClickThrough: !settings.ClickThrough)); break;
             }
             return;
         }
@@ -313,9 +372,25 @@ internal sealed class Overlay : Form
         if (m.Msg == 0x007E && IsHandleCreated) Dispatch(RestorePosition);
     }
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        // Drain the last batch without blocking the UI or writing twice within five seconds.
+        long remaining = nextVisitWrite - Environment.TickCount64;
+        if (Store.Demo || !campaign.VisitsPending || remaining <= 0 || e.CloseReason != CloseReason.UserClosing) return;
+        e.Cancel = true;
+        closingAfterFlush = true;
+        Hide();
+        visitTimer.Stop();
+        visitTimer.Interval = (int)remaining;
+        visitTimer.Start();
+    }
+
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         lifetime.Cancel();
+        if (!Store.Demo) FlushVisits();
+        visitTimer.Dispose();
         SavePosition();
         foreach (var key in registered)
             if (Native.UnregisterHotKey(Handle, (int)key) == 0) Trace.TraceError(new Win32Exception(Marshal.GetLastWin32Error()).Message);

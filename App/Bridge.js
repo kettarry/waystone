@@ -13,11 +13,13 @@
     send(method, event, value);
   });
   const api = {};
+  api.setSettings = patch => send('setSettings', patch);
+  api.onMissedRewards = callback => listeners.set('missedRewards', callback);
   api.importBuild = code => profileRequest('importBuild', code);
   api.deleteBuild = id => profileRequest('deleteBuild', id);
   for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','priceCheck','copyText'])
     api[method] = (...args) => send(method, ...args);
-  for (const event of ['Zone','Price','Pinned'])
+  for (const event of ['Zone','Price','Pinned','Settings'])
     api['on' + event] = callback => listeners.set(event.toLowerCase(), callback);
   api.boot = () => new Promise(resolve => { listeners.set('boot',resolve); send('boot'); });
   host.addEventListener('message', ({data}) => listeners.get(data.event)?.(data.payload));

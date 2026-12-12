@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone — Path of Exile 2 campaign overlay</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#edb676;--line:#323844}
+body{margin:0;background:#12141a;color:#e7eaef;font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+body>div{max-width:1120px;padding:0 clamp(20px,5vw,64px);margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header{border-bottom:1px solid var(--line);min-height:76px}
+header strong{display:flex;align-items:center;gap:10px;font-size:19px}
+svg{color:var(--gold)}
+a{color:inherit;text-underline-offset:5px;display:inline-flex;align-items:center;min-height:44px}
+a:hover{color:var(--gold)}a:focus-visible{outline:3px solid #8ddde2;outline-offset:4px}
+main{display:grid;grid-template-columns:1fr 360px;gap:7%;align-items:center;padding:56px 0}
+h1{font-size:clamp(44px,5vw,68px);letter-spacing:-.05em;line-height:1.04;margin:12px 0 20px;font-weight:650}
+h1 span{color:var(--gold)}
+p{color:#bcc4d0;margin:0;font-size:18px;max-width:48ch}
+h2,.eyebrow,caption{text-align:left;color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+.cta{margin:26px 0 10px;background:var(--gold);color:#171410;font-weight:700;border-radius:7px;min-height:50px;padding:0 22px;gap:16px;text-decoration:none}
+.cta:hover{background:#ffcb90;color:#12141a}
+small,footer,nav{color:#b4bdcb;font-size:14px}small{display:block}
+ul{padding:0;list-style:none;margin:30px 0 0}
+li{position:relative;padding:7px 0 7px 22px}
+li:before{content:'';position:absolute;left:2px;top:16px;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+img{display:block;width:100%;height:auto;max-width:360px;justify-self:center;outline:1px solid #444c59;border-radius:12px;box-shadow:0 16px 48px #0006}
+section{display:grid;grid-template-columns:1fr 1.65fr;gap:4%;border-top:1px solid var(--line);padding:36px 0}
+h2{margin:10px 0}table{width:100%;border-collapse:collapse}
+th,td{font-weight:400;text-align:left;padding:10px 0}th{width:38%;padding-right:14px}tr+tr{border-top:1px solid var(--line)}
+kbd{display:inline-block;font:14px Consolas,monospace;white-space:nowrap;background:#202632;padding:5px 9px;border-radius:5px;color:#f5ce9e}
+footer{border-top:1px solid var(--line);padding:24px 0 38px}
+@media(max-width:820px){main,section{grid-template-columns:1fr;gap:28px}main{padding:36px 0}section{gap:8px}nav{gap:14px}header{min-height:64px}header strong{gap:6px}p{font-size:17px}}
+</style>
+</head>
+<body><div>
+<header><strong><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></g><path fill="#98a1ae" d="M6 18l3-9 6 6z"/><path fill="currentColor" d="M18 6l-3 9-6-6z"/></svg>Waystone</strong><nav><a href="https://github.com/kettarry/waystone">GitHub</a><a href="https://github.com/kettarry/waystone#readme">README</a></nav></header>
+<main>
+<div>
+<div class="eyebrow">Path of Exile 2 · Windows overlay</div>
+<h1>Keep your route<br><span>in sight.</span></h1>
+<p>Playing through the campaign? Waystone follows your character from zone to zone, showing what to do next and which rewards you haven’t marked as claimed.</p>
+<a class="cta" href="https://github.com/kettarry/waystone/releases/latest">Download latest <span aria-hidden="true">↓</span></a>
+<small>Windows 10 or 11 · x64 · Requires WebView2</small>
+<ul>
+<li>Follow zone notes in English or Russian.</li>
+<li>Review unchecked rewards from areas you’ve visited.</li>
+<li>Compare a copied item with online trade listings.</li>
+<li>Adjust size and opacity, or pass clicks to the game.</li>
+</ul>
+</div>
+<img src="../../assets/site/panel.png" width="808" height="1320" alt="Waystone campaign panel in English with missed rewards, current zone tips and upcoming stops">
+</main>
+<section aria-labelledby="keys"><h2 id="keys">Global hotkeys</h2>
+<table aria-labelledby="keys"><tbody>
+<tr><th scope="row"><kbd>Ctrl+Alt+O</kbd></th><td>Show or hide Waystone</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+P</kbd></th><td>Toggle always on top</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+D</kbd></th><td>Check the price of a copied item</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Alt+T</kbd></th><td>Turn click-through on or off</td></tr>
+</tbody></table></section>
+<footer>Not affiliated with Grinding Gear Games. No injection, no automation — reads the game log only.</footer>
+</div></body></html>
