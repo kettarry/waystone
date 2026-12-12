@@ -17,6 +17,13 @@ jobs:
         run: |
           if ($env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'Expected vX.Y.Z' }
           "VERSION=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_ENV
+      - name: Require release notes
+        shell: pwsh
+        run: |
+          $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
+          if (-not (Test-Path $notes)) { throw "Missing $notes — write the release notes before tagging." }
+          if ((Get-Item $notes).Length -lt 200) { throw "$notes looks empty — a release without notes is not allowed." }
+          "NOTES=$notes" >> $env:GITHUB_ENV
       - run: dotnet test -c Release
       - name: Publish and archive the contents (no enclosing directory)
         shell: pwsh
@@ -29,6 +36,7 @@ jobs:
         run: sha256sum Waystone-win-x64.zip > Waystone-win-x64.zip.sha256
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: docs/releases/${{ github.ref_name }}.md
           fail_on_unmatched_files: true
           files: |
             Waystone-win-x64.zip
