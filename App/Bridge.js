@@ -3,7 +3,18 @@
   const host = chrome.webview;
   const send = (method, ...args) => host.postMessage({method, args});
   const listeners = new Map();
+  let requestId = 0;
+  const profileRequest = (method, value) => new Promise(resolve => {
+    const event = 'profile:' + ++requestId;
+    listeners.set(event, result => {
+      listeners.delete(event);
+      resolve(result);
+    });
+    send(method, event, value);
+  });
   const api = {};
+  api.importBuild = code => profileRequest('importBuild', code);
+  api.deleteBuild = id => profileRequest('deleteBuild', id);
   for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','priceCheck','copyText'])
     api[method] = (...args) => send(method, ...args);
   for (const event of ['Zone','Price','Pinned'])

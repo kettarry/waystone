@@ -82,18 +82,20 @@ internal sealed record ZoneInfo(int Act, bool Town, int? Level, string? Boss, st
 internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
     Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
 internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null);
-internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor);
-internal sealed record Build(BuildInfo Info, Step[] Steps)
+internal sealed record BuildSource(string Kind, DateTimeOffset ImportedAt, string TreeVersion, int NodeCount);
+internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor, BuildSource? Source);
+internal sealed partial record Build(BuildInfo Info, Step[] Steps)
 {
     private sealed record Tree(string Version, int[] Nodes, int[]? Order = null, string? SpecTitle = null);
     private sealed record Gem(string? GemId = null, string? SkillId = null, string? NameSpec = null,
         int? Level = null, int? Quality = null, bool? Enabled = null);
     private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null);
-    private sealed record Profile(int SchemaVersion, int Revision, string Id, Localized Name, string Class,
-        string? Ascendancy, string Origin, Step[] Steps, string? SourceUrl = null, string? VerifiedFor = null,
-        Tree? Tree = null, Gem[]? Gems = null, Pob? Pob = null);
+    private sealed record BuildProfile(int SchemaVersion, int Revision, string Id, Localized Name, string Class,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Ascendancy,
+        string Origin, Step[] Steps, string? SourceUrl = null, string? VerifiedFor = null,
+        Tree? Tree = null, Gem[]? Gems = null, Pob? Pob = null, BuildSource? Source = null);
 
-    internal static bool ValidId(string id) => Regex.IsMatch(id, @"\A(builtin-[a-z0-9-]{1,48}|user-[a-f0-9]{32})\z");
+    internal static bool ValidId(string id) => Regex.IsMatch(id, @"\A(builtin-[a-z0-9-]{1,48}|user-[a-f0-9]{32}|pob-[a-f0-9]{8})\z");
     private static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.EnumerateRunes().Count() <= 512;
     private static bool Pair(Localized t) => Text(t.Ru) && Text(t.En);
     private static bool Nodes(int[] ids) => ids.Length is > 0 and <= 8192 && ids.All(i => i >= 0) && ids.Distinct().Count() == ids.Length;
@@ -110,16 +112,20 @@ internal sealed record Build(BuildInfo Info, Step[] Steps)
         _ => true
     };
 
-    internal static Build Read(string file, Route route)
+    internal static Build Read(string file, Route route, string? expectedId = null)
     {
         using var stream = File.OpenRead(file);
         Require(stream.Length <= 2 * 1024 * 1024, "size");
         using var doc = JsonDocument.Parse(stream, new() { MaxDepth = 32, AllowDuplicateProperties = false });
         Require(NoNulls(doc.RootElement, true), "null");
-        var p = doc.RootElement.Deserialize<Profile>(Store.Strict) ?? throw new JsonException();
-        Require(p.SchemaVersion == 1 && p.Revision >= 1 && ValidId(p.Id) && p.Id == Path.GetFileNameWithoutExtension(file), "id/version");
+        var p = doc.RootElement.Deserialize<BuildProfile>(Store.Strict) ?? throw new JsonException();
+        Require(p.SchemaVersion == 1 && p.Revision >= 1 && ValidId(p.Id) && p.Id == (expectedId ?? Path.GetFileNameWithoutExtension(file)), "id/version");
         Require(Pair(p.Name) && Text(p.Class) && (p.Ascendancy == null || Text(p.Ascendancy)), "name/class");
-        Require(p.VerifiedFor == null || Regex.IsMatch(p.VerifiedFor, @"\A[0-9]+\.[0-9]+\z"), "verifiedFor");
+        if (p.Id.StartsWith("pob-", StringComparison.Ordinal))
+            Require(p.Origin == "pob" && p.Source is { Kind: "pob" } source && source.ImportedAt != default &&
+                source.TreeVersion == p.Tree?.Version && source.TreeVersion == p.VerifiedFor &&
+                source.NodeCount == p.Tree.Nodes.Length, "source");
+        else Require(p.Source == null && (p.VerifiedFor == null || Regex.IsMatch(p.VerifiedFor, @"\A[0-9]+\.[0-9]+\z")), "verifiedFor");
         if (p.SourceUrl is { } url)
             Require(url.Length <= 2048 && url.StartsWith("https://", StringComparison.Ordinal) && Uri.TryCreate(url, UriKind.Absolute, out var u)
                 && u.IsWellFormedOriginalString() && u.Host.Length > 0 && u.UserInfo.Length == 0, "sourceUrl");
@@ -148,7 +154,7 @@ internal sealed record Build(BuildInfo Info, Step[] Steps)
             if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
                 route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
         }
-        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor), p.Steps);
+        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps);
     }
 }
 
@@ -156,7 +162,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
     Dictionary<string, bool> RouteChecked, Dictionary<string, Dictionary<string, bool>> BuildChecked,
     Dictionary<string, bool> LegacyUnknown)
 {
-    private const string Builtin = "builtin-infernalist";
+    internal const string Builtin = "builtin-infernalist";
     // Frozen membership from 0.2.0, independent of updates and missing profiles.
     private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
         "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
@@ -235,12 +241,14 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
 internal sealed class Campaign
 {
     private readonly string path;
+    private readonly string imports;
     private readonly Route route;
     private readonly Dictionary<string, Build> builds = [];
     private Progress state;
     private Build? Active => state.ActiveBuild is { } id ? builds.GetValueOrDefault(id) : null;
     public string? ActiveBuild => Active?.Info.Id;
-    public IEnumerable<BuildInfo> Builds => builds.Values.Select(b => b.Info);
+    public IEnumerable<BuildInfo> Builds => builds.Values.Select(b => b.Info)
+        .OrderBy(b => b.Source != null).ThenByDescending(b => b.Source?.ImportedAt).ThenBy(b => b.Id, StringComparer.Ordinal);
     public long Revision => state.Revision;
     public Campaign(string folder, string data)
     {
@@ -249,23 +257,59 @@ internal sealed class Campaign
         Directory.CreateDirectory(folder);
         path = Path.Combine(folder, "state.json");
         state = Progress.Open(path);
-        var directory = Path.Combine(data, "builds");
+        imports = Path.Combine(folder, "builds");
+        LoadProfiles(Path.Combine(data, "builds"), false);
+        LoadProfiles(imports, true);
+    }
+    private void LoadProfiles(string directory, bool imported)
+    {
         if (!Directory.Exists(directory)) return;
-        foreach (var file in Directory.GetFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        string[] files;
+        try { files = Directory.GetFiles(directory, "*.json"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LogProfile(directory, ex); return; }
+        foreach (var file in files)
         {
             try
             {
                 var build = Build.Read(file, route);
+                if ((build.Info.Source != null) != imported) throw new InvalidDataException("Неверный каталог профиля");
                 builds.Add(build.Info.Id, build);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException or InvalidOperationException)
             {
-                var message = $"{file}: {ex.Message}";
-                Trace.TraceWarning(message);
-                try { File.AppendAllText(Path.Combine(folder, "profiles.log"), message + Environment.NewLine); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Trace.TraceWarning(e.Message); }
+                LogProfile(file, ex);
             }
         }
+    }
+    private void LogProfile(string file, Exception ex)
+    {
+        var message = $"{file}: {ex.Message}";
+        Trace.TraceWarning(message);
+        try { File.AppendAllText(Path.Combine(Path.GetDirectoryName(path)!, "profiles.log"), message + Environment.NewLine); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Trace.TraceWarning(e.Message); }
+    }
+    public BuildInfo ImportBuild(string code)
+    {
+        var build = Build.Import(code, imports, route);
+        builds[build.Info.Id] = build;
+        return build.Info;
+    }
+    public void DeleteBuild(string id)
+    {
+        if (id.StartsWith("builtin-", StringComparison.Ordinal)) throw new ArgumentException("Встроенный профиль нельзя удалить.");
+        if (builds.GetValueOrDefault(id)?.Info.Source == null) throw new ArgumentException("Импортированный профиль не найден.");
+        var file = Path.Combine(imports, id + ".json");
+        if (ActiveBuild == id)
+        {
+            var pending = file + $".{Guid.NewGuid():N}.tmp";
+            File.Move(file, pending);
+            try { SetBuild(Progress.Builtin); }
+            catch { File.Move(pending, file); throw; }
+            try { File.Delete(pending); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LogProfile(pending, ex); }
+        }
+        else File.Delete(file);
+        builds.Remove(id);
     }
     private IEnumerable<Step> Steps => Active?.Steps.Where(s => s.Kind != "note") ?? [];
     public Dictionary<string, bool> Checks

@@ -59,7 +59,7 @@ public sealed class PobImportTests(ITestOutputHelper output)
     public void MissingPaddingAndWhitespace() =>
         Assert.Equal("Duelist", PobImport.Decode(Code(2715).TrimEnd('=').Insert(17, " \r\n\t")).ClassName);
 
-    private static string Encode(string xml)
+    internal static string Encode(string xml)
     {
         using var buffer = new MemoryStream();
         using (var z = new ZLibStream(buffer, CompressionLevel.Fastest, true)) z.Write(Encoding.UTF8.GetBytes(xml));

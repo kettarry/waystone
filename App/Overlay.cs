@@ -229,6 +229,32 @@ internal sealed class Overlay : Form
             }
             switch (method)
             {
+                case "importBuild":
+                case "deleteBuild":
+                    var reply = args[0].GetString();
+                    if (reply == null || !reply.StartsWith("profile:", StringComparison.Ordinal)) break;
+                    try
+                    {
+                        var value = args[1].ValueKind == JsonValueKind.String ? args[1].GetString()! : "";
+                        if (method == "importBuild")
+                        {
+                            var info = campaign.ImportBuild(value);
+                            Send(reply, new { ok = true, info.Id, name = info.Name.Ru });
+                        }
+                        else
+                        {
+                            campaign.DeleteBuild(value);
+                            Send(reply, new { ok = true });
+                            Zone(area);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        var error = ex is FormatException or InvalidDataException or ArgumentException
+                            ? ex.Message : "Не удалось изменить профиль. Проверь доступ к папке Waystone и свободное место.";
+                        Send(reply, new { ok = false, error });
+                    }
+                    break;
                 case "boot":
                     var firstBoot = !ready;
                     ready = true;
