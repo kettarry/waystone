@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace Sidekick;
 
-internal sealed class Overlay : Form
+internal sealed partial class Overlay : Form
 {
     private sealed record Position(int X, int Y);
     private readonly Campaign campaign;
@@ -164,9 +164,9 @@ internal sealed class Overlay : Form
             core.Settings.IsZoomControlEnabled = false;
             ApplySettings(settings);
             core.NewWindowRequested += (_, args) => args.Handled = true;
-            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) ready = false; };
+            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) { ready = false; documentId++; } };
             core.WebMessageReceived += Receive;
-            var bridge = File.ReadAllText(Path.Combine(Store.Root, "Bridge.js"));
+            var bridge = File.ReadAllText(Path.Combine(Store.Root, "Bridge.js")).Replace("__WAYSTONE_CLICK_KEY__", tools.ClickKey);
             // Extend the existing closure before its API is frozen, without changing Bridge.js.
             const string marker = "const api = {};";
             if (!bridge.Contains(marker)) throw new InvalidDataException("Несовместимая версия моста Waystone.");
@@ -277,9 +277,15 @@ internal sealed class Overlay : Form
         if (e.Source != page) return;
         try
         {
-            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var raw = e.WebMessageAsJson;
+            using var doc = JsonDocument.Parse(raw, new() { AllowDuplicateProperties = false });
             var args = doc.RootElement.GetProperty("args");
             var method = doc.RootElement.GetProperty("method").GetString();
+            if (method == "tools")
+            {
+                if (ready) ReceiveTools(doc.RootElement, raw.Length);
+                return;
+            }
             if (method is "setBuild" or "check" or "resetChecks")
             {
                 try
@@ -362,6 +368,7 @@ internal sealed class Overlay : Form
                 case "quit": Dispatch(Close); break;
             }
         }
+        catch (JsonException) { Trace.TraceWarning("Invalid WebView message."); }
         catch (Exception ex) { Warn(ex.Message); }
     }
 

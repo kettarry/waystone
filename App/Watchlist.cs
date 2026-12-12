@@ -49,9 +49,10 @@ internal sealed class Watchlist(string folder, TimeProvider clock)
         return new(last, last, delta);
     }
 
-    public WatchItem Add(WatchQuery query) => Write(items =>
+    public WatchItem Add(WatchQuery query) => AddBound(query, null);
+    public WatchItem AddBound(WatchQuery query, string? searchUrl) => Write(items =>
     {
-        var item = new WatchItem(Guid.NewGuid(), Normalize(query), false, "new", []);
+        var item = new WatchItem(Guid.NewGuid(), Normalize(query), false, "new", [], searchUrl);
         items.Add(item);
         return item;
     });

@@ -1,7 +1,24 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Waystone · Контракт инструментов</title>
 <style>body{max-width:52rem;margin:auto;padding:2rem;color:#e8e4de;background:#15191f;font:17px/1.55 system-ui}h1,h2{color:#edce8f}code,dt{color:#9edfd4;overflow-wrap:anywhere}dt{font:1rem/1.5 monospace;margin-top:1rem}dd{margin:.25rem 0}aside{border-left:3px solid #edce8f;padding-left:1rem}</style>
 <h1>Waystone 0.4 · Контракт для bridge</h1>
-<aside>Нативные методы Sidekick, не зарегистрированные JS-команды. Разрешать только перечисленные операции. Ввод — данные, не HTML. Не отдавать renderer доступ к путям, делегатам, произвольным URI или запуску процессов. Дисковые вызовы сериализовать вне UI-потока.</aside>
+<aside>После <code>await window.sidekick.boot()</code> вызывай именованные методы <code>window.sidekick</code>. Каждый возвращает Promise: <code>{ok:true,value:T}</code>, для void — <code>{ok:true}</code>, при ошибке — <code>{ok:false,error:string}</code>. Показывай локализованный текст по коду. Ввод и результаты — данные, не HTML.</aside>
+<h2>JS · ручной список</h2>
+<p>Один объект аргументов или вызов без аргументов. Только указанные поля camelCase, без null, необязательные поля опускай. id карточки — строка GUID с дефисами, числа — JSON number, флаги — boolean. До 32 768 кодовых единиц UTF-16 на всё сообщение, глубина входа до 8, очередь до 16 вместе с исполняемым запросом. Запросы последовательны, диск вне UI-потока.</p>
+<dl><dt>watchList() · watchBackup() → WatchItem[]</dt><dd>Второй — только чтение копии, без восстановления.</dd>
+<dt>watchAdd({query, searchUrl?}) → WatchItem</dt><dd>Одна запись с необязательной привязкой. При неверной ссылке карточка не создаётся.</dd>
+<dt>watchBind({id, searchUrl}) · watchUnbind({id}) → WatchItem</dt><dd>Привязать или заменить после сверки, снять отдельной командой.</dd>
+<dt>watchRemove({id}) · watchOpen({id}) → void</dt><dd>Удаление после подтверждения в UI. Открытие поиска — по клику, не передавай URL.</dd>
+<dt>watchMark({id, prices}) → WatchItem · watchSummary({id}) → WatchSummary</dt><dd>Сохраняй только явный ввод. В summary всегда три поля: last, current, deltaPercent; каждое может быть null.</dd>
+<dt>watchPause({id, paused}) · watchTarget({id, target, enabled}) · watchAck({id}) · watchRearm({id}) → WatchItem</dt><dd>Все аргументы обязательны. Toast не поддерживается. Поля DTO и правила модели ниже.</dd></dl>
+<h2>JS · фильтры</h2>
+<dl><dt>lootInfo() → {version, author, filters:[{id,name,exported}]}</dt><dd>version, author, id, name — строки. exported — boolean: на месте каталог и три файла, не повторная проверка хешей.</dd>
+<dt>lootFollow({id}) · lootProfile() · lootRelease() → void</dt><dd>Открыть разрешённую страницу в браузере. id фильтра — ns2-regular или ns2-semi.</dd>
+<dt>lootExport({id}) · lootOpenFolder({id}) → void</dt><dd>Скачать комплект или открыть существующий в Проводнике, в том числе после перезапуска. Пути не принимаются и не возвращаются. После экспорта обнови lootInfo().</dd></dl>
+<aside>watchOpen и все loot-методы, кроме lootInfo, вызывай прямо в обработчике доверенного click, до await, по одному на клик. Нет автоматического открытия страниц, отправки торговых запросов, фонового опроса или уведомлений.</aside>
+<h2>Коды для локализации</h2>
+<p><code>invalidRequest</code> — схема или размер; <code>unknownCommand</code> — неизвестный метод; <code>clickRequired</code> — нужен клик; <code>busy</code> — очередь заполнена; <code>invalidData</code> — данные, дубликат, лимит, версия или повреждение; <code>notFound</code> — обнови список; <code>notBound</code> — нужна ссылка; <code>noTarget</code> — нужна цель.</p>
+<p><code>unknownFilter</code> — неизвестный фильтр; <code>alreadyExported</code> — комплект есть; <code>notExported</code> — нет полного комплекта; <code>integrity</code> — проверка скачанного не прошла; <code>network</code> — сеть; <code>cancelled</code> — отмена или таймаут; <code>storage</code> — доступ к файлам; <code>openFailed</code> — ошибка запуска; <code>internal</code> — непредвиденная ошибка.</p>
+<h2>Нативная модель · не имена JS-команд</h2>
 <h2>new Watchlist()</h2>
 <p>%APPDATA%\Waystone\watchlist.json, v1, UTF-8. Использовать после импорта профиля. DTO в camelCase, отсутствующие необязательные поля опускать, даты UTC с Z, id — Guid. Десятичные значения — decimal, без конвертации валют. Мутации кроме Remove возвращают сохранённый WatchItem.</p>
 <dl><dt>Read() → WatchItem[] · ReadBackup() → WatchItem[]</dt><dd>Поля: id, query, paused, state (new/ok/thin/empty), history, searchUrl?, checkedAt?, alert?. До 20. При порче не инициализировать заново: отдельно проверить .bak через ReadBackup, предложить ручное восстановление. Не заменять неизвестную версию.</dd>
