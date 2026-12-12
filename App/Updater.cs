@@ -10,7 +10,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
 {
     public static readonly string VersionText = typeof(Updater).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
-    public static readonly string Local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Waystone");
+    public static readonly string Local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Store.AppName);
     public static readonly string Work = Path.Combine(Local, "update");
     private const string Zip = "Waystone-win-x64.zip";
     private const string Repo = "kettarry/waystone";
@@ -20,7 +20,8 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false });
     private object status = new { state = "idle" };
     private bool busy;
-    public bool Auto => settings.Auto;
+    public bool Auto => !Store.Demo && settings.Auto;
+    private const string DemoError = "Обновления отключены в демо. / Updates disabled in demo.";
     public void Replay() => notify(status);
     private void Report(string state, int progress = 0, string? error = null)
     {
@@ -52,6 +53,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
 
     public void SetAuto(bool value)
     {
+        if (Store.Demo) { Report("error", error: DemoError); return; }
         try
         {
             var next = settings with { Auto = value };
@@ -89,6 +91,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
 
     public async Task CheckAsync(bool force = false)
     {
+        if (Store.Demo) { Report("error", error: DemoError); return; }
         if (busy) return;
         busy = true;
         try
@@ -141,6 +144,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
 
     public async Task InstallAsync(Action close)
     {
+        if (Store.Demo) { Report("error", error: DemoError); return; }
         if (busy || settings.Latest is not string version) return;
         busy = true;
         try

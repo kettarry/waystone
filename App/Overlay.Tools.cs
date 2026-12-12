@@ -70,6 +70,9 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
 
     internal async Task<JsonElement> RunAsync(string command, JsonElement input, CancellationToken token)
     {
+        if (Store.Demo && command is not ("watchList" or "watchBackup" or "watchAdd" or "watchBind" or "watchUnbind"
+            or "watchRemove" or "watchMark" or "watchSummary" or "watchPause" or "watchTarget" or "watchAck" or "watchRearm" or "lootInfo"))
+            return Error("demoDisabled");
         try
         {
             if (Interlocked.Increment(ref pending) > 16) return Error("busy");
@@ -171,7 +174,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
     {
         if (!Path.IsPathFullyQualified(local)) throw new IOException();
         var path = local;
-        foreach (var part in new[] { "Waystone", "Exports", id, "478915313" })
+        foreach (var part in new[] { Store.AppName, "Exports", id, "478915313" })
         {
             path = Path.Combine(path, part);
             if (!Directory.Exists(path) || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return null;

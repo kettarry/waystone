@@ -37,7 +37,7 @@ internal sealed partial class Overlay : Form
             if (closingAfterFlush) Close();
             else FlushVisits();
         };
-        Text = "Waystone";
+        Text = Store.AppName;
         updates = new(status => Send("update", status), lifetime.Token);
         Icon = new Icon(Path.Combine(Store.Root, "assets", "icon.ico"));
         FormBorderStyle = FormBorderStyle.None;
@@ -146,7 +146,7 @@ internal sealed partial class Overlay : Form
         {
             Native.Place(Handle, true);
             List<string> errors = [];
-            foreach (var key in new[] { Keys.O, Keys.P, Keys.D, Keys.T })
+            foreach (var key in Store.Demo ? Array.Empty<Keys>() : new[] { Keys.O, Keys.P, Keys.D, Keys.T })
             {
                 if (Native.RegisterHotKey(Handle, (int)key, 0x4003, (uint)key) != 0) registered.Add(key);
                 else errors.Add($"Ctrl+Alt+{key} ({new Win32Exception(Marshal.GetLastWin32Error()).NativeErrorCode})");
@@ -368,6 +368,7 @@ internal sealed partial class Overlay : Form
                 case "clearWhispers": campaign.ClearWhispers(); SendWhispers(); break;
                 case "copyText": Clipboard.SetText(args[0].GetString()!); break;
                 case "priceCheck": Price(); break;
+                case "openLogFolder" when Store.Demo: Warn("В демо нет игрового лога. / No game log in demo."); break;
                 case "openLogFolder": Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(Store.Log)}\"")?.Dispose(); break;
                 case "drag": Drag(args[0].GetInt32()); break;
                 case "pin": TogglePin(); break;
@@ -386,6 +387,7 @@ internal sealed partial class Overlay : Form
         var token = lifetime.Token;
         try
         {
+            if (Store.Demo) throw new InvalidOperationException("Проверка цен отключена в демо. / Price check disabled in demo.");
             Send("price", new { status = "loading", item = (object?)null, listings = Array.Empty<object>(), error = (string?)null });
             var text = Clipboard.GetText();
             if (text.Length < 10) throw new FormatException("Скопируй предмет в игре (Ctrl+C по предмету) и нажми снова");

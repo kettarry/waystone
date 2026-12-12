@@ -10,9 +10,12 @@ namespace Sidekick;
 internal static class Store
 {
     public static readonly string Root = AppContext.BaseDirectory;
-    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Waystone");
+    public static readonly bool Demo = Environment.GetEnvironmentVariable("POE2_SIDEKICK_DEMO") == "1";
+    internal static readonly string AppName = Demo ? "Waystone-Demo" : "Waystone";
+    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
     public static void ImportChecklist()
     {
+        if (Demo) return;
         string old = Path.GetFullPath(Path.Combine(Folder, "..", "Poe2Sidekick", "state.json"));
         if (Directory.Exists(Folder) || !File.Exists(old)) return;
         // Publish the old folder import as a unit so a failed copy cannot mask the source on retry.
@@ -32,8 +35,7 @@ internal static class Store
         }
     }
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    public static readonly bool Demo = Environment.GetEnvironmentVariable("POE2_SIDEKICK_DEMO") == "1";
-    public static readonly string Log = FindLog();
+    public static readonly string Log = Demo ? string.Empty : FindLog();
     internal static readonly JsonSerializerOptions Strict = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, AllowDuplicateProperties = false,
@@ -224,6 +226,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
         var next = new Progress(2, 1, original == null ? null : Builtin, [], [], []);
         if (original != null)
         {
+            if (Store.Demo) throw new InvalidDataException("Миграция прогресса отключена в демо.");
             var old = JsonSerializer.Deserialize<Legacy>(original, Store.Strict) ?? throw new JsonException();
             Dictionary<string, bool> personal = next.BuildChecked[Builtin] = [];
             foreach (var (id, value) in old.Checked)
