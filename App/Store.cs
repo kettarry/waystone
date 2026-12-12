@@ -77,6 +77,8 @@ internal static class Store
 }
 
 internal sealed record Localized(string Ru, string En);
+internal sealed record ZoneVisit(string Id, DateTimeOffset At);
+internal sealed record MissedReward(string Id, string Zone, int Act, Localized Text, DateTimeOffset ZoneVisitedAt);
 internal sealed record ZoneInfo(int Act, bool Town, int? Level, string? Boss, string[] Tips, string[] TipsEn,
     string[] RewardIds, JsonElement? Choice = null);
 internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
@@ -163,6 +165,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
     Dictionary<string, bool> LegacyUnknown)
 {
     internal const string Builtin = "builtin-infernalist";
+    public ZoneVisit[] VisitedZones { get; init; } = [];
     // Frozen membership from 0.2.0, independent of updates and missing profiles.
     private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
         "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
@@ -208,7 +211,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
         next.Publish(path, initial: true, renameTo: current == null ? null : backup);
         return next;
     }
-    internal void Publish(string path, bool initial = false, string? renameTo = null)
+    internal void Publish(string path, bool initial = false, string? renameTo = null, bool historyOnly = false)
     {
         var temp = path + $".{Guid.NewGuid():N}.tmp";
         var data = JsonSerializer.Serialize(this, Store.Strict);
@@ -227,7 +230,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
             if (renameTo != null) File.Move(path, renameTo);
             if (!initial)
             {
-                if (Parse(File.ReadAllText(path)).Revision != Revision - 1) throw new IOException("Прогресс изменён другим процессом");
+                if (Parse(File.ReadAllText(path)).Revision != (historyOnly ? Revision : Revision - 1)) throw new IOException("Прогресс изменён другим процессом");
                 File.Copy(path, path + ".bak", true);
             }
             File.Move(temp, path, overwrite: !initial);
@@ -245,6 +248,41 @@ internal sealed class Campaign
     private readonly Route route;
     private readonly Dictionary<string, Build> builds = [];
     private Progress state;
+    private readonly List<ZoneVisit> visits = [];
+    public bool VisitsPending { get; private set; }
+    public void Visit(string zone)
+    {
+        if (!route.Zones.ContainsKey(zone)) return;
+        visits.RemoveAll(v => v.Id == zone);
+        if (visits.Count == 500) visits.RemoveAt(0);
+        visits.Add(new(zone, DateTimeOffset.UtcNow));
+        VisitsPending = true;
+    }
+    public void FlushVisits()
+    {
+        if (!VisitsPending) return;
+        // History never invalidates the renderer's optimistic checklist revision.
+        var next = state with { VisitedZones = [.. visits] };
+        next.Publish(path, historyOnly: true);
+        state = next;
+        VisitsPending = false;
+    }
+    public IEnumerable<MissedReward> MissedRewards
+    {
+        get
+        {
+            if (route.Stations.ValueKind != JsonValueKind.Array) yield break;
+            var seen = visits.ToDictionary(v => v.Id, v => v.At);
+            foreach (var station in route.Stations.EnumerateArray().OrderBy(s => s.GetProperty("act").GetInt32()))
+            {
+                var name = station.GetProperty("zone").GetString()!;
+                if (!seen.TryGetValue(name, out var at) || !route.Zones.TryGetValue(name, out var zone)) continue;
+                foreach (var id in zone.RewardIds)
+                    if (!state.RouteChecked.GetValueOrDefault(id) && route.Rewards.TryGetValue(id, out var text))
+                        yield return new(id, name, zone.Act, text, at);
+            }
+        }
+    }
     private Build? Active => state.ActiveBuild is { } id ? builds.GetValueOrDefault(id) : null;
     public string? ActiveBuild => Active?.Info.Id;
     public IEnumerable<BuildInfo> Builds => builds.Values.Select(b => b.Info)
@@ -253,10 +291,11 @@ internal sealed class Campaign
     public Campaign(string folder, string data)
     {
         route = JsonSerializer.Deserialize<Route>(File.ReadAllText(Path.Combine(data, "route.json")), Store.Strict) ?? throw new JsonException();
-        if (route.SchemaVersion != 1 || route.Zones.Count == 0 || route.Rewards.Count == 0) throw new InvalidDataException("route.json");
+        if (route.SchemaVersion != 1) throw new InvalidDataException("route.json");
         Directory.CreateDirectory(folder);
         path = Path.Combine(folder, "state.json");
         state = Progress.Open(path);
+        visits.AddRange(state.VisitedZones.Reverse().OfType<ZoneVisit>().DistinctBy(v => v.Id).Take(500).Reverse());
         imports = Path.Combine(folder, "builds");
         LoadProfiles(Path.Combine(data, "builds"), false);
         LoadProfiles(imports, true);
@@ -383,6 +422,6 @@ internal sealed class Campaign
         return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.Town ?? false, known = z != null,
             boss = z?.Boss, choice = z?.Choice, rewardIds = z?.RewardIds ?? [], tips = z?.Tips ?? [], tipsEn = z?.TipsEn ?? [],
             buildTips = tip == null ? Array.Empty<string>() : [tip.Text.Ru], buildTipsEn = tip == null ? Array.Empty<string>() : [tip.Text.En],
-            activeBuild = ActiveBuild, logFile = Store.Log };
+            activeBuild = ActiveBuild, logFile = Store.Log, MissedRewards };
     }
 }

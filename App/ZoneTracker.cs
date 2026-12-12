@@ -40,6 +40,7 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
     private bool waiting;
     private string pending = "";
     public Area Current { get; private set; } = new();
+    public event Action<string[]>? Visited;
 
     public async Task WatchAsync(CancellationToken token, int interval = 350)
     {
@@ -98,6 +99,7 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
         var lines = (pending + new string(chars, 0, count)).Split('\n');
         pending = lines[^1];
         var before = Current;
+        List<string> visits = [];
         for (int i = 0; i < lines.Length - 1; i++)
         {
             var line = lines[i];
@@ -111,8 +113,11 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
             if (!m.Success) m = Loading().Match(line);
             if (!m.Success) continue;
             var name = m.Groups[1].Value.Trim();
-            if (name.Length > 0 && !Invalid().IsMatch(name)) Current = Current with { Zone = name };
+            if (name.Length == 0 || Invalid().IsMatch(name)) continue;
+            Current = Current with { Zone = name };
+            if (Visited != null) visits.Add(name);
         }
-        return reset || before != Current;
+        if (visits.Count > 0) Visited?.Invoke([.. visits]);
+        return reset || before != Current || visits.Count > 0;
     }
 }
