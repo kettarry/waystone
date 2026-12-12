@@ -68,7 +68,10 @@ internal sealed class PassiveBridge(string root, string clickKey, HttpMessageHan
                 if (mark.Key.Length != 64 || !mark.Key.All(char.IsAsciiHexDigitLower) || mark.Revision is < 0 or > 9007199254740991)
                     return Error("invalidRequest");
                 break;
-            case "passiveDownload": Read<Empty>(); break;
+            case "passiveDownload":
+                Read<Empty>();
+                if (Store.Demo) return Error("demoDisabled");
+                break;
             default: return Error("unknownCommand");
         }
 

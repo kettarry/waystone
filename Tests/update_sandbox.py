@@ -144,9 +144,12 @@ def build(root, old, mutex):
     for file, folder in [('Store.cs', 'ApplicationData'), ('Updater.cs', 'LocalApplicationData')]:
         swap(file, f'Environment.GetFolderPath(Environment.SpecialFolder.{folder})', f'Path.Combine(Probe.Root, "{folder}")')
     swap('Updater.cs', 'new HttpClientHandler { AllowAutoRedirect = false }', 'new Probe()')
-    for file in ('Program.cs', 'UpdateInstaller.cs'):
-        swap(file, 'Waystone.Native"', mutex + '"')
-    swap('Program.cs', 'Waystone.Native.Show', mutex + '.Show')
+    swap('UpdateInstaller.cs', 'Waystone.Native"', mutex + '"')
+    if old:
+        swap('Program.cs', 'Waystone.Native"', mutex + '"')
+        swap('Program.cs', 'Waystone.Native.Show', mutex + '.Show')
+    else:
+        swap('Program.cs', '{Store.AppName}.Native', mutex)
     swap('Program.cs', 'using var window = new Overlay(campaign);', '''if (Environment.GetEnvironmentVariable("QA_ROOT") != null)
         {
             async void Start(object? sender, EventArgs e) { Application.Idle -= Start; await Probe.Run(campaign, args); }

@@ -82,6 +82,9 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     await p.press(confirm,'Space');
     assert.deepEqual((await calls()).at(-1),['passiveSelectSlot',{slot:3}]);
     assert.match(await text(),/5[.,]33/);
+    await p.evaluate(() => window.failure = 'demoDisabled');
+    await click('#passiveDownload');
+    assert.match(await p.innerText('#passives [role=alert]'),/деморежиме|demo mode/);
     await p.evaluate(() => window.failure = 'integrity');
     await click('#passiveDownload');
     assert.match(await p.innerText('#passives [role=alert]'),/SHA/);

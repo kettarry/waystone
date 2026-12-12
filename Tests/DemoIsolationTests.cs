@@ -4,6 +4,17 @@ using Xunit;
 
 public sealed class DemoIsolationTests
 {
+    private sealed class NoNetwork : HttpMessageHandler
+    {
+        public int Calls;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Calls++;
+            throw new HttpRequestException("Demo must not use the network.");
+        }
+    }
+
     // Run in a fresh testhost with POE2_SIDEKICK_DEMO=1 --filter DemoIsolationTests.
     [Fact]
     public async Task ProcessModeControlsStorageAndExternalActions()
@@ -31,6 +42,17 @@ public sealed class DemoIsolationTests
             Assert.False(result.GetProperty("ok").GetBoolean());
             Assert.Equal("demoDisabled", result.GetProperty("error").GetString());
         }
+        using var offline = new NoNetwork();
+        var passives = new PassiveBridge(Store.Folder, "test", offline);
+        var request = JsonSerializer.SerializeToElement(new
+        {
+            method = "passives",
+            args = new object[] { "passives:1", "passiveDownload", new { }, "test" }
+        });
+        var blocked = await passives.RequestAsync(request, request.GetRawText().Length, null, default);
+        Assert.Equal(0, offline.Calls);
+        Assert.Equal("demoDisabled", blocked.GetProperty("error").GetString());
+
         var dir = Directory.CreateTempSubdirectory();
         try
         {
