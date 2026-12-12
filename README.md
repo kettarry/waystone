@@ -7,7 +7,7 @@
 
 Waystone is a small Windows overlay for the Path of Exile 2 campaign. It follows your chosen leveling build through the acts, ticks off objectives and looks up an item without leaving the game. The interface and the bundled guide notes ship in **English and Russian** — switch with `RU | EN` in the header.
 
-> **Status:** the bundled plan currently covers one build (Minion Army Infernalist). Build selection — several bundled profiles plus Path of Building import — is the next feature; the campaign route itself is already build-agnostic.
+The bundled leveling profile is **Minion Army Infernalist**. You can import another build from a Path of Building share code or use the campaign route without a build. An imported code supplies build targets, not a leveling guide.
 
 <img src="docs/screenshot-en.png" width="360" alt="Waystone showing the campaign route">
 
@@ -16,6 +16,8 @@ Waystone is a small Windows overlay for the Path of Exile 2 campaign. It follows
 ## Features
 
 - Current area, area level, route notes and a persistent campaign checklist.
+- Optional build profiles and a "Get now" list for the bundled build, including which skill takes each supported gem.
+- Read-only whisper inbox with copy-only reply and invite shortcuts. Character level and death counts depend on what the client writes to the log.
 - Resizable, pinnable window with a tray menu and global hotkeys.
 - On-demand price lookup for a copied item, with up to five online listings.
 - Optional startup checks for new releases. Installation and restart require a click.
@@ -38,7 +40,7 @@ A .NET 10 WinForms host displays bundled HTML in WebView2. Waystone opens `logs/
 
 The executable is **not code-signed**. Windows SmartScreen may warn on first launch. Only use releases from this repository.
 
-In the Info tab you can see the installed version and run update checks manually. Checks are enabled at startup by default and share a six-hour cache, including errors. The update button downloads, verifies and restarts. The updater downloads only over HTTPS from github.com and its GitHub asset hosts and verifies SHA-256 before extraction. A checksum detects corruption, not a compromised publisher. See `%LOCALAPPDATA%\Waystone\update.log` for errors.
+In the Info panel you can see the installed version and run update checks manually. A manual check bypasses the local cache. Startup checks are enabled by default and reuse a successful result for up to six hours or an error for up to five minutes. The update button downloads, verifies and restarts. The updater downloads only over HTTPS from GitHub and its asset hosts and verifies SHA-256 before extraction. A checksum detects corruption, not a compromised publisher. See `%LOCALAPPDATA%\Waystone\update.log` for errors.
 
 ## Hotkeys
 
