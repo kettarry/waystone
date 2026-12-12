@@ -86,7 +86,7 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
     private static Version Parse(string? text) => Version.TryParse(text, out var v) && v.Build >= 0 && v.Revision == -1 && v.ToString() == text
         ? v : throw new InvalidDataException("Некорректная версия релиза.");
 
-    public async Task CheckAsync()
+    public async Task CheckAsync(bool force = false)
     {
         if (busy) return;
         busy = true;
@@ -94,7 +94,10 @@ internal sealed class Updater(Action<object> notify, CancellationToken lifetime)
         {
             Report("checking");
             var now = DateTimeOffset.UtcNow;
-            if (now < settings.Checked || now - settings.Checked >= TimeSpan.FromHours(6))
+            // A manual check must never be answered from cache: a 404 before the first
+            // release used to stick for six hours and looked like a broken updater.
+            var window = settings.Error != null ? TimeSpan.FromMinutes(5) : TimeSpan.FromHours(6);
+            if (force || now < settings.Checked || now - settings.Checked >= window)
             {
                 settings = new(settings.Auto, now, Error: "Проверка обновлений была прервана.");
                 Store.Save(SettingsFile, settings);

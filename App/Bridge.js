@@ -13,6 +13,7 @@
     send(method, event, value);
   });
   const api = {};
+  api.setLevel = n => profileRequest('setLevel', Math.max(1, Math.min(100, Math.trunc(n) || 1)));
   api.setSettings = patch => send('setSettings', patch);
   api.onMissedRewards = callback => listeners.set('missedRewards', callback);
   api.importBuild = code => profileRequest('importBuild', code);

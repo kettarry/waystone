@@ -23,6 +23,94 @@ public sealed class ProfileTests : IDisposable
         .SelectMany(s => s.GetProperty("items").EnumerateArray()).ToDictionary(i => i.GetProperty("id").GetString()!, i => i.GetProperty("kind").GetString()!);
 
     [Fact]
+    public void TownKeepsFieldAcrossRestart()
+    {
+        var c = Open();
+        c.SetBuild(Id);
+        c.SetLevel(12);
+        var log = Path.Combine(root, "Client.txt");
+        var tracker = new ZoneTracker(log, _ => { });
+        tracker.Visited += zones => Array.ForEach(zones, c.Visit);
+        File.WriteAllText(log, "[SCENE] Set Source [The Azak Bog]\n");
+        Assert.True(tracker.Tick());
+        Assert.Equal("The Azak Bog", c.LastFieldZone);
+        File.AppendAllText(log, "[SCENE] Set Source [Clearfell Encampment]\n");
+        Assert.True(tracker.Tick());
+        var payload = Json(c.Payload(tracker.Current));
+        Assert.Equal("Clearfell Encampment", payload.GetProperty("zone").GetString());
+        Assert.Equal("The Azak Bog", payload.GetProperty("lastFieldZone").GetString());
+        var steps = payload.GetProperty("nowSteps").EnumerateArray().ToArray();
+        Assert.NotEmpty(steps);
+        Assert.All(steps, s => Assert.Equal(3, s.GetProperty("act").GetInt32()));
+        c.FlushVisits();
+        var reopened = Open();
+        Assert.Equal(12, reopened.Level);
+        Assert.Equal(c.LastFieldZone, reopened.LastFieldZone);
+        Assert.NotEmpty(reopened.NowSteps(tracker.Current));
+        Console.WriteLine(File.ReadAllText(State));
+        Console.WriteLine($"{tracker.Current.Zone}: {string.Join(", ", reopened.NowSteps(tracker.Current).Select(s => s.Id))}");
+    }
+
+    [Fact]
+    public void FirstActAtLevelOneOffersFiveSteps()
+    {
+        var c = Open();
+        c.SetBuild(Id);
+        Assert.Equal(1, c.Level);
+        var steps = c.NowSteps(new("Clearfell"));
+        Assert.Equal(5, steps.Length);
+        Assert.All(steps, s => Assert.StartsWith("a1.", s.Id));
+        Assert.Equal(["Skeletal Sniper", "Volcano"], steps.Single(s => s.Id == "a1.sniper").Gems);
+        Assert.Equal(["Multishot I"], steps.Single(s => s.Id == "a1.multishot").Supports);
+    }
+
+    [Fact]
+    public void CheckedStepLeavesNowSteps()
+    {
+        var c = Open();
+        c.SetBuild(Id);
+        c.Check("a1.sniper", true);
+        Assert.DoesNotContain(c.NowSteps(new("Clearfell")), s => s.Id == "a1.sniper");
+    }
+
+    [Fact]
+    public void LevelGateIsInclusiveAndClamped()
+    {
+        var profile = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Profile))!;
+        profile["steps"]![0]!["level"] = 12;
+        File.WriteAllText(Profile, profile.ToJsonString());
+        var c = Open();
+        c.SetBuild(Id);
+        var revision = c.Revision;
+        c.SetLevel(9);
+        Assert.DoesNotContain(c.NowSteps(new("Clearfell")), s => s.Id == "a1.sniper");
+        c.SetLevel(12);
+        Assert.Contains(c.NowSteps(new("Clearfell")), s => s.Id == "a1.sniper");
+        c.SetLevel(200);
+        Assert.Equal(100, Open().Level);
+        c.SetLevel(-1);
+        Assert.Equal(1, Open().Level);
+        Assert.Equal(revision, c.Revision);
+    }
+
+    [Fact]
+    public void LegacyStepsSupplyEmptyArrays()
+    {
+        var profile = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Profile))!;
+        foreach (var step in profile["steps"]!.AsArray())
+        {
+            step!.AsObject().Remove("gems");
+            step.AsObject().Remove("supports");
+        }
+        File.WriteAllText(Profile, profile.ToJsonString());
+        var c = Open();
+        c.SetBuild(Id);
+        var first = c.NowSteps(new("Clearfell")).First();
+        Assert.Empty(first.Gems);
+        Assert.Empty(first.Supports);
+    }
+
+    [Fact]
     public void MigratesAll43IncludingFalseAndUnknown()
     {
         var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "route.json"))).RootElement;

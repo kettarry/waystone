@@ -49,7 +49,7 @@ public sealed class RewardTests : IDisposable
     [InlineData(501)]
     public void EmptyRouteAndBoundedRevisitedHistory(int count)
     {
-        var zones = Enumerable.Range(0, count).ToDictionary(i => i.ToString(), _ => new ZoneInfo(1, false, null, null, [], [], []));
+        var zones = Enumerable.Range(0, count).ToDictionary(i => i.ToString(), _ => new ZoneInfo(1, null, null, [], [], [], Town: false));
         var route = new Route(1, "test", JsonSerializer.SerializeToElement(Array.Empty<int>()), zones, []);
         File.WriteAllText(Path.Combine(root, "route.json"), JsonSerializer.Serialize(route, Store.Strict));
         var c = new Campaign(root, root);
