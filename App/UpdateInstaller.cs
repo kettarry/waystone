@@ -8,9 +8,18 @@ internal static class UpdateInstaller
     private static string Stage => Path.Combine(Updater.Work, Updater.VersionText);
     private static string Signal(int pid) => $@"Local\Waystone.Update.{pid}";
 
+    internal static void ValidateTarget(string target, string work)
+    {
+        // Cleanup recursively removes work after restart, never install beneath it.
+        string relative = Path.GetRelativePath(work, target);
+        if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidDataException("Перенеси Waystone из временной папки обновления в отдельную папку.");
+    }
+
     public static void Validate(string folder, string version)
     {
         string[] required = [Exe, "Waystone.dll", "Waystone.runtimeconfig.json", "coreclr.dll", "Bridge.js",
+            "Waystone.deps.json", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
             "renderer/index.html", "data/route.json", "data/builds/builtin-infernalist.json", "data/zones.json", "assets/icon.ico"];
         if (required.Any(f => !File.Exists(Path.Combine(folder, f))) ||
             FileVersionInfo.GetVersionInfo(Path.Combine(folder, Exe)).ProductVersion != version)
@@ -48,6 +57,7 @@ internal static class UpdateInstaller
             if (!Path.GetFileName(previous).Equals(Exe, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Не найден запущенный Waystone.");
             string target = Path.GetDirectoryName(previous)!;
+            ValidateTarget(target, Updater.Work);
             Validate(Stage, Updater.VersionText);
             using (var signal = EventWaitHandle.OpenExisting(Signal(pid))) signal.Set();
             if (!parent.WaitForExit(30000)) throw new TimeoutException("Waystone не закрылся за 30 секунд. Установка отменена.");
@@ -124,6 +134,7 @@ internal static class UpdateInstaller
                 if (!helper.WaitForExit(30000)) return;
             }
             catch (ArgumentException) { /* already exited */ }
+            ValidateTarget(Store.Root, Updater.Work);
             if (Directory.Exists(Updater.Work)) Directory.Delete(Updater.Work, true);
         }
         catch (Exception ex) { MessageBox.Show(Updater.Log(ex), "Waystone"); }

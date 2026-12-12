@@ -13,6 +13,39 @@
     send(method, event, value);
   });
   const api = {};
+  const postTool = host.postMessage.bind(host);
+  const clickKey = '__WAYSTONE_CLICK_KEY__';
+  function validToolInput(value, depth = 0) {
+    if (depth > 8 || value == null) return false;
+    return typeof value !== 'object' || Object.values(value).every(x => validToolInput(x, depth + 1));
+  }
+  let click;
+  addEventListener('click', e => { click = e.isTrusted ? e : null; }, true);
+  const external = ['tradeOpen','watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease',
+    'passiveSelectSlot','passiveDownload','passiveSetTaken'];
+  for (const command of [...external,'passiveSnapshot','watchList','watchBackup','watchAdd','watchBind','watchUnbind',
+      'watchRemove','watchMark','watchSummary','watchPause','watchTarget','watchAck','watchRearm','lootInfo']) {
+    const needsClick = external.includes(command);
+    api[command] = (input = {}) => new Promise(resolve => {
+      if (needsClick) {
+        if (!click?.eventPhase) return resolve({ok:false,error:'clickRequired'});
+        click = null;
+      }
+      const method = command.startsWith('passive') ? 'passives' : 'tools';
+      const event = method + ':' + ++requestId;
+      listeners.set(event, result => { listeners.delete(event); resolve(result); });
+      try {
+        const json = JSON.stringify(input);
+        if (json.length > 32768) throw new RangeError();
+        const value = JSON.parse(json);
+        if (!validToolInput(value)) throw new TypeError();
+        postTool({method,args:[event,command,value,needsClick ? clickKey : '']});
+      } catch {
+        listeners.delete(event);
+        resolve({ok:false,error:'invalidRequest'});
+      }
+    });
+  }
   api.setLevel = n => profileRequest('setLevel', Math.max(1, Math.min(100, Math.trunc(n) || 1)));
   api.clearLevelOverride = () => profileRequest('clearLevelOverride', null);
   api.setSettings = patch => send('setSettings', patch);
@@ -22,7 +55,7 @@
   api.clearWhispers = () => send('clearWhispers');
   api.importBuild = code => profileRequest('importBuild', code);
   api.deleteBuild = id => profileRequest('deleteBuild', id);
-  for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','priceCheck','copyText'])
+  for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','copyText'])
     api[method] = (...args) => send(method, ...args);
   for (const event of ['Zone','Price','Pinned','Settings'])
     api['on' + event] = callback => listeners.set(event.toLowerCase(), callback);

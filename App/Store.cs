@@ -10,9 +10,12 @@ namespace Sidekick;
 internal static class Store
 {
     public static readonly string Root = AppContext.BaseDirectory;
-    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Waystone");
+    public static readonly bool Demo = Environment.GetEnvironmentVariable("POE2_SIDEKICK_DEMO") == "1";
+    internal static readonly string AppName = Demo ? "Waystone-Demo" : "Waystone";
+    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
     public static void ImportChecklist()
     {
+        if (Demo) return;
         string old = Path.GetFullPath(Path.Combine(Folder, "..", "Poe2Sidekick", "state.json"));
         if (Directory.Exists(Folder) || !File.Exists(old)) return;
         // Publish the old folder import as a unit so a failed copy cannot mask the source on retry.
@@ -32,8 +35,7 @@ internal static class Store
         }
     }
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    public static readonly bool Demo = Environment.GetEnvironmentVariable("POE2_SIDEKICK_DEMO") == "1";
-    public static readonly string Log = FindLog();
+    public static readonly string Log = Demo ? string.Empty : FindLog();
     internal static readonly JsonSerializerOptions Strict = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, AllowDuplicateProperties = false,
@@ -97,7 +99,8 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
     private sealed record Tree(string Version, int[] Nodes, int[]? Order = null, string? SpecTitle = null);
     private sealed record Gem(string? GemId = null, string? SkillId = null, string? NameSpec = null,
         int? Level = null, int? Quality = null, bool? Enabled = null);
-    private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null);
+    private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null,
+        PassiveContext? Context = null);
     private sealed record BuildProfile(int SchemaVersion, int Revision, string Id, Localized Name, string Class,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Ascendancy,
         string Origin, Step[] Steps, string? SourceUrl = null, string? VerifiedFor = null,
@@ -165,7 +168,11 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
             if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
                 route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
         }
-        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps);
+        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps)
+        {
+            PassivePlan = p.Source != null && p.Pob?.Context is { } context && p.Tree is { } plan
+                ? new(context, p.Pob.SpecIndex, plan.SpecTitle, plan.Version, plan.Nodes) : null
+        };
     }
 }
 
@@ -219,6 +226,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
         var next = new Progress(2, 1, original == null ? null : Builtin, [], [], []);
         if (original != null)
         {
+            if (Store.Demo) throw new InvalidDataException("Миграция прогресса отключена в демо.");
             var old = JsonSerializer.Deserialize<Legacy>(original, Store.Strict) ?? throw new JsonException();
             Dictionary<string, bool> personal = next.BuildChecked[Builtin] = [];
             foreach (var (id, value) in old.Checked)

@@ -12,6 +12,23 @@ public sealed class PobProfileTests : IDisposable
     private static string Code(int number = 2715) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", number + ".txt")).Trim();
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
 
+    [Theory]
+    [InlineData(2715, 3, false)]
+    [InlineData(2666, 7, true)]
+    public void SavesActiveContextWithoutShareCode(int fixture, int index, bool blocked)
+    {
+        var code = Code(fixture);
+        var info = Open().ImportBuild(code);
+        var text = File.ReadAllText(Path.Combine(Imports, info.Id + ".json"));
+        Assert.DoesNotContain(code, text);
+        Assert.DoesNotContain("passive-skill-tree/", text);
+        using var doc = JsonDocument.Parse(text);
+        var context = doc.RootElement.GetProperty("pob").GetProperty("context");
+        Assert.Equal("PathOfBuilding2", context.GetProperty("root").GetString());
+        Assert.Equal(index, context.GetProperty("classId").GetInt32());
+        Assert.Equal(blocked, context.GetProperty("unsupported").GetBoolean());
+    }
+
     [Fact]
     public void ImportsTreeWithoutActsAndReopens()
     {

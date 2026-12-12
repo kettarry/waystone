@@ -8,9 +8,14 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args.FirstOrDefault() == "--apply-update") { UpdateInstaller.Apply(args); return; }
-        using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Waystone.Native.Show");
-        using var mutex = new Mutex(true, @"Local\Waystone.Native", out bool first);
+        if (args.FirstOrDefault() == "--apply-update")
+        {
+            if (!Store.Demo) UpdateInstaller.Apply(args);
+            return;
+        }
+        string instance = $@"Local\{Store.AppName}.Native";
+        using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, instance + ".Show");
+        using var mutex = new Mutex(true, instance, out bool first);
         if (!first) { signal.Set(); return; }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
@@ -30,7 +35,8 @@ internal static class Program
                     "Waystone", MessageBoxButtons.RetryCancel, MessageBoxIcon.Error) != DialogResult.Retry) return;
             }
         }
-        UpdateInstaller.Cleanup(args);
+        if (!Store.Demo) UpdateInstaller.Cleanup(args);
+        else Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", null);
         using var window = new Overlay(campaign);
         _ = window.Handle;
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => window.Dispatch(window.Reveal), null, -1, false);

@@ -96,11 +96,14 @@ public sealed class PortTests : IDisposable
     }
 
     [Fact]
-    public void ItemHeader()
+    public void ParsesOnlyItemHeader()
     {
-        var item = TradeClient.Parse("Item Class: Rings\r\nRarity: Rare\r\nStorm Band\r\nGold Ring\r\n--------\r\nItem Level: 80");
-        Assert.Equal(new Item("Rings", "Rare", "Storm Band", "Gold Ring"), item);
-        Assert.Equal("Orb", TradeClient.Parse("Rarity: Currency\nOrb\n--------\nStack").TypeLine);
-        Assert.Throws<FormatException>(() => TradeClient.Parse("not an item"));
+        var item = ItemHeader.Parse("Item Class: Rings\r\nRarity: Rare\r\nStorm Band\r\nGold Ring\r\n--------\r\nItem Level: 80");
+        Assert.Equal(new ItemHeader("Rare", "Storm Band", "Gold Ring"), item);
+        Assert.Equal("Orb", ItemHeader.Parse("Rarity: Currency\nOrb\n--------\nStack").TypeLine);
+        Assert.Throws<FormatException>(() => ItemHeader.Parse("not an item"));
+        Assert.Throws<FormatException>(() => ItemHeader.Parse("Rarity: Rare\n--------\nsecret"));
+        Assert.Throws<FormatException>(() => ItemHeader.Parse("Rarity: Rare\nA\0B"));
+        Assert.Throws<FormatException>(() => ItemHeader.Parse("Rarity: Rare\n" + new string('x', 161)));
     }
 }

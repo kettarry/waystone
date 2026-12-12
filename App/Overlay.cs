@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace Sidekick;
 
-internal sealed class Overlay : Form
+internal sealed partial class Overlay : Form
 {
     private sealed record Position(int X, int Y);
     private readonly Campaign campaign;
@@ -21,12 +21,12 @@ internal sealed class Overlay : Form
     private readonly ContextMenuStrip menu = new();
     private readonly ToolStripMenuItem pin = new("Закрепить") { Checked = true };
     private readonly CancellationTokenSource lifetime = new();
-    private readonly TradeClient trade = new();
+
     private readonly Updater updates;
     private readonly List<Keys> registered = [];
     private readonly string page = new Uri(Path.Combine(Store.Root, "renderer", "index.html")).AbsoluteUri;
     private Area area = new();
-    private bool ready, busy;
+    private bool ready;
     protected override bool ShowWithoutActivation => true;
 
     public Overlay(Campaign campaign)
@@ -37,7 +37,7 @@ internal sealed class Overlay : Form
             if (closingAfterFlush) Close();
             else FlushVisits();
         };
-        Text = "Waystone";
+        Text = Store.AppName;
         updates = new(status => Send("update", status), lifetime.Token);
         Icon = new Icon(Path.Combine(Store.Root, "assets", "icon.ico"));
         FormBorderStyle = FormBorderStyle.None;
@@ -146,7 +146,7 @@ internal sealed class Overlay : Form
         {
             Native.Place(Handle, true);
             List<string> errors = [];
-            foreach (var key in new[] { Keys.O, Keys.P, Keys.D, Keys.T })
+            foreach (var key in Store.Demo ? Array.Empty<Keys>() : new[] { Keys.O, Keys.P, Keys.D, Keys.T })
             {
                 if (Native.RegisterHotKey(Handle, (int)key, 0x4003, (uint)key) != 0) registered.Add(key);
                 else errors.Add($"Ctrl+Alt+{key} ({new Win32Exception(Marshal.GetLastWin32Error()).NativeErrorCode})");
@@ -164,9 +164,9 @@ internal sealed class Overlay : Form
             core.Settings.IsZoomControlEnabled = false;
             ApplySettings(settings);
             core.NewWindowRequested += (_, args) => args.Handled = true;
-            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) ready = false; };
+            core.NavigationStarting += (_, args) => { args.Cancel = args.Uri != page; if (!args.Cancel) { ready = false; documentId++; ResetPassives(); } };
             core.WebMessageReceived += Receive;
-            var bridge = File.ReadAllText(Path.Combine(Store.Root, "Bridge.js"));
+            var bridge = File.ReadAllText(Path.Combine(Store.Root, "Bridge.js")).Replace("__WAYSTONE_CLICK_KEY__", tools.ClickKey);
             // Extend the existing closure before its API is frozen, without changing Bridge.js.
             const string marker = "const api = {};";
             if (!bridge.Contains(marker)) throw new InvalidDataException("Несовместимая версия моста Waystone.");
@@ -277,9 +277,20 @@ internal sealed class Overlay : Form
         if (e.Source != page) return;
         try
         {
-            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var raw = e.WebMessageAsJson;
+            using var doc = JsonDocument.Parse(raw, new() { AllowDuplicateProperties = false });
             var args = doc.RootElement.GetProperty("args");
             var method = doc.RootElement.GetProperty("method").GetString();
+            if (method == "passives")
+            {
+                if (ready) ReceivePassives(doc.RootElement, raw.Length);
+                return;
+            }
+            if (method == "tools")
+            {
+                if (ready) ReceiveTools(doc.RootElement, raw.Length);
+                return;
+            }
             if (method is "setBuild" or "check" or "resetChecks")
             {
                 try
@@ -287,7 +298,7 @@ internal sealed class Overlay : Form
                     int index = method switch { "check" => 2, "setBuild" => 1, _ => 0 };
                     if (args[index].GetInt64() != campaign.Revision || args[index + 1].GetString() != campaign.ActiveBuild)
                         throw new InvalidOperationException("План изменился. Обновляю данные.");
-                    if (method == "setBuild") campaign.SetBuild(args[0].GetString());
+                    if (method == "setBuild") { campaign.SetBuild(args[0].GetString()); ResetPassives(); }
                     else if (method == "check") campaign.Check(args[0].GetString()!, args[1].GetBoolean());
                     else campaign.Reset();
                     Zone(area);
@@ -317,11 +328,13 @@ internal sealed class Overlay : Form
                         if (method == "importBuild")
                         {
                             var info = campaign.ImportBuild(value);
+                            ResetPassives();
                             Send(reply, new { ok = true, info.Id, name = info.Name.Ru });
                         }
                         else
                         {
                             campaign.DeleteBuild(value);
+                            ResetPassives();
                             Send(reply, new { ok = true });
                             Zone(area);
                         }
@@ -354,7 +367,8 @@ internal sealed class Overlay : Form
                 case "markWhisperRead": campaign.MarkWhisperRead(args[0].GetInt32()); SendWhispers(); break;
                 case "clearWhispers": campaign.ClearWhispers(); SendWhispers(); break;
                 case "copyText": Clipboard.SetText(args[0].GetString()!); break;
-                case "priceCheck": Price(); break;
+
+                case "openLogFolder" when Store.Demo: Warn("В демо нет игрового лога. / No game log in demo."); break;
                 case "openLogFolder": Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(Store.Log)}\"")?.Dispose(); break;
                 case "drag": Drag(args[0].GetInt32()); break;
                 case "pin": TogglePin(); break;
@@ -362,23 +376,23 @@ internal sealed class Overlay : Form
                 case "quit": Dispatch(Close); break;
             }
         }
+        catch (JsonException) { Trace.TraceWarning("Invalid WebView message."); }
         catch (Exception ex) { Warn(ex.Message); }
     }
 
-    private async void Price()
+    private void Price()
     {
-        if (busy || !ready) return;
-        busy = true;
-        var token = lifetime.Token;
+        if (!ready || Store.Demo || !registered.Contains(Keys.D)) return;
+        if (!Visible) Reveal();
         try
         {
-            Send("price", new { status = "loading", item = (object?)null, listings = Array.Empty<object>(), error = (string?)null });
-            var text = Clipboard.GetText();
-            if (text.Length < 10) throw new FormatException("Скопируй предмет в игре (Ctrl+C по предмету) и нажми снова");
-            Send("price", await trade.CheckAsync(text, token));
+            var header = ItemHeader.Parse(Clipboard.GetText());
+            Send("price", new { status = "ok", item = new { header.Name, type = header.TypeLine, header.Rarity } });
         }
-        catch (Exception ex) { Send("price", new { status = "error", item = (object?)null, listings = Array.Empty<object>(), error = ex.Message }); }
-        finally { busy = false; }
+        catch (Exception ex) when (ex is FormatException or ExternalException or ThreadStateException)
+        {
+            Send("price", new { status = "error" });
+        }
     }
 
     protected override void WndProc(ref Message m)
@@ -422,7 +436,7 @@ internal sealed class Overlay : Form
             if (Native.UnregisterHotKey(Handle, (int)key) == 0) Trace.TraceError(new Win32Exception(Marshal.GetLastWin32Error()).Message);
         tray.Dispose();
         menu.Dispose();
-        trade.Dispose();
+
         lifetime.Dispose();
         Icon?.Dispose();
         base.OnFormClosed(e);

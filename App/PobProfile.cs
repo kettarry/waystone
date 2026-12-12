@@ -7,6 +7,7 @@ namespace Sidekick;
 
 internal sealed partial record Build
 {
+    internal PassivePlan? PassivePlan { get; init; }
     private static readonly JsonSerializerOptions ProfileJson = new(Store.Strict)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -35,7 +36,9 @@ internal sealed partial record Build
             AddList(steps, "gem", "Гемы из PoB", "Gems from PoB", gems.Select(g => g.NameSpec ?? g.SkillId ?? g.GemId!));
         return new(1, 1, id, new(name, name), cls, asc, "pob", steps.ToArray(), VerifiedFor: spec.TreeVersion,
             Tree: new(spec.TreeVersion, nodes, SpecTitle: Clean(spec.Title)), Gems: gems,
-            Pob: new(b.ActiveSpec, b.ItemCount, Clean(b.TargetVersion), b.Level),
+            Pob: new(b.ActiveSpec, b.ItemCount, Clean(b.TargetVersion), b.Level,
+                new(b.RootName, spec.Unsupported, Guid.NewGuid(), spec.ClassId, spec.ClassInternalId,
+                    spec.AscendClassId, spec.AscendancyInternalId, Clean(b.ClassName), Clean(b.AscendClassName))),
             Source: new("pob", DateTimeOffset.UtcNow, spec.TreeVersion, nodes.Length));
     }
 

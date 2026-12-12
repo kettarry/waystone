@@ -68,6 +68,21 @@ public sealed class WhisperTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public void RejectedChatOnlyIncrementsBoundedSessionCounter()
+    {
+        var c = Open();
+        File.WriteAllText(Log, string.Concat(Enumerable.Repeat(Prefix + "@Unknown subject: [SCENE] Set Source [Freythorn]\n", 200)));
+        var tracker = Track(c);
+        Assert.Equal(100, tracker.UnparsedWhispers);
+        Assert.Null(tracker.Current.Zone);
+        Assert.Empty(c.Whispers);
+        Assert.DoesNotContain("subject", File.ReadAllText(State));
+        var next = new ZoneTracker(Log, _ => { });
+        Assert.True(next.Tick());
+        Assert.Equal(0, next.UnparsedWhispers);
+    }
+
+    [Fact]
     public void FiftyFirstEvictsOldest()
     {
         var c = Open();
