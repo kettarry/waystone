@@ -41,6 +41,8 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
     private string pending = "";
     public Area Current { get; private set; } = new();
     public event Action<string[]>? Visited;
+    internal event Action<PlayerBatch>? Players;
+    private int deathIndex;
 
     public async Task WatchAsync(CancellationToken token, int interval = 350)
     {
@@ -82,14 +84,32 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
         bool reset = previous is not Info old || info.Replaced(old);
         if (reset)
         {
-            offset = Math.Max(0, info.Length - Chunk);
+            offset = Players == null ? Math.Max(0, info.Length - Chunk) : 0;
+            deathIndex = 0;
             pending = "";
             decoder.Reset();
             Current = new();
         }
         previous = info;
-        int size = (int)Math.Min(Chunk, info.Length - offset);
-        if (size == 0) return reset;
+        var before = Current;
+        var batch = new PlayerBatch(reset);
+        List<string> visits = [];
+        // Elect once across the entire initial log, not just its first or last chunk.
+        while (offset < info.Length)
+        {
+            int size = (int)Math.Min(Chunk, info.Length - offset);
+            ParseChunk(handle, size, batch, visits, reset ? info.Length - Chunk : 0);
+            if (!reset) break;
+        }
+        if (batch.HasEvents || reset) Players?.Invoke(batch);
+        if (visits.Count > 0) Visited?.Invoke([.. visits]);
+        return reset || before != Current || visits.Count > 0 || batch.HasEvents;
+    }
+
+    private void ParseChunk(SafeFileHandle handle, int size, PlayerBatch batch, List<string> visits, long visitStart)
+    {
+        if (offset < visitStart) size = (int)Math.Min(size, visitStart - offset);
+        bool collectVisits = offset >= visitStart;
         byte[] bytes = new byte[size];
         int n = RandomAccess.Read(handle, bytes, offset);
         if (n == 0) throw new EndOfStreamException();
@@ -98,11 +118,10 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
         int count = decoder.GetChars(bytes, 0, n, chars, 0, false);
         var lines = (pending + new string(chars, 0, count)).Split('\n');
         pending = lines[^1];
-        var before = Current;
-        List<string> visits = [];
         for (int i = 0; i < lines.Length - 1; i++)
         {
             var line = lines[i];
+            if (Players != null && batch.Parse(line, Current, ref deathIndex)) continue;
             var m = Level().Match(line);
             if (m.Success && int.TryParse(m.Groups[1].Value, out var level))
             {
@@ -115,9 +134,7 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
             var name = m.Groups[1].Value.Trim();
             if (name.Length == 0 || Invalid().IsMatch(name)) continue;
             Current = Current with { Zone = name };
-            if (Visited != null) visits.Add(name);
+            if (collectVisits && Visited != null) visits.Add(name);
         }
-        if (visits.Count > 0) Visited?.Invoke([.. visits]);
-        return reset || before != Current || visits.Count > 0;
     }
 }

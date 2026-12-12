@@ -88,8 +88,8 @@ internal sealed record ZoneInfo(int Act, int? Level, string? Boss, string[] Tips
 internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
     Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
 internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null,
-    string[]? Gems = null, string[]? Supports = null, int? Level = null);
-internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act);
+    string[]? Gems = null, string[]? Supports = null, int? Level = null, string? SocketInto = null);
+internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act, string? SocketInto);
 internal sealed record BuildSource(string Kind, DateTimeOffset ImportedAt, string TreeVersion, int NodeCount);
 internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor, BuildSource? Source);
 internal sealed partial record Build(BuildInfo Info, Step[] Steps)
@@ -158,6 +158,7 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
         {
             Require(ids.Add(s.Id) && Regex.IsMatch(s.Id, @"\A(?!rw\.)[a-z][a-z0-9._-]{0,63}\z") && Pair(s.Text), "step.id/text");
             Require(s.Kind is "gem" or "gear" or "tree" or "ascendancy" or "defence" or "note", "kind");
+            Require(s.SocketInto == null || Text(s.SocketInto), "socketInto");
             Require(s.Acts.Distinct().Count() == s.Acts.Length && s.Acts.All(acts.Contains), "acts");
             Require(s.Level is null or (>= 1 and <= 100) && (s.Gems?.All(Text) ?? true) &&
                 (s.Supports?.All(Text) ?? true), "step.level/gems/supports");
@@ -176,6 +177,10 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
     public ZoneVisit[] VisitedZones { get; init; } = [];
     public string? LastFieldZone { get; init; }
     public int Level { get; init; } = 1;
+    public bool LevelManual { get; init; }
+    public Character? Character { get; init; }
+    public DeathCounts Deaths { get; init; } = new(0, [], []);
+    public string? LastDeathKey { get; init; }
     // Frozen membership from 0.2.0, independent of updates and missing profiles.
     private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
         "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
@@ -251,7 +256,7 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
 }
 
 // Program owns the single-instance mutex. All mutations run on the WebView UI thread.
-internal sealed class Campaign
+internal sealed partial class Campaign
 {
     private readonly string path;
     private readonly string imports;
@@ -262,11 +267,13 @@ internal sealed class Campaign
     public bool VisitsPending { get; private set; }
     public string? LastFieldZone { get; private set; }
     public int Level => state.Level;
-    public void SetLevel(int value)
+    public bool LevelManual => state.LevelManual;
+    public Character? Character => state.Character;
+    public void SetLevel(int value) => SaveStats(state with { Level = Math.Clamp(value, 1, 100), LevelManual = true });
+    public void ClearLevelOverride() => SaveStats(state with { Level = Character?.Level ?? Level, LevelManual = false });
+    private void SaveStats(Progress next)
     {
-        var level = Math.Clamp(value, 1, 100);
-        if (level == Level) return;
-        var next = state with { Level = level };
+        if (next == state) return;
         next.Publish(path, historyOnly: true);
         state = next;
     }
@@ -444,7 +451,7 @@ internal sealed class Campaign
         if (current is not int act) return [];
         var checks = Checks;
         return Steps.Where(s => s.Acts.Contains(act) && (s.Level ?? 1) <= Level && !checks.GetValueOrDefault(s.Id))
-            .Take(5).Select(s => new NowStep(s.Id, s.Kind, s.Text, s.Gems ?? [], s.Supports ?? [], act)).ToArray();
+            .Take(5).Select(s => new NowStep(s.Id, s.Kind, s.Text, s.Gems ?? [], s.Supports ?? [], act, s.SocketInto)).ToArray();
     }
     public object Payload(Area area)
     {
@@ -455,7 +462,7 @@ internal sealed class Campaign
         var tip = available.FirstOrDefault(s => area.Zone != null && s.Zones?.Contains(area.Zone) == true)
             ?? available.FirstOrDefault(s => s.Zones is not { Length: > 0 } && act is int a && s.Acts.Contains(a));
         return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.IsTown(area.Zone!) ?? false, known = z != null,
-            LastFieldZone, nowSteps = NowSteps(area),
+            LastFieldZone, nowSteps = NowSteps(area), Character, LevelManual, playerLevel = Level, deaths = DeathsFor(area),
             boss = z?.Boss, choice = z?.Choice, rewardIds = z?.RewardIds ?? [], tips = z?.Tips ?? [], tipsEn = z?.TipsEn ?? [],
             buildTips = tip == null ? Array.Empty<string>() : [tip.Text.Ru], buildTipsEn = tip == null ? Array.Empty<string>() : [tip.Text.En],
             activeBuild = ActiveBuild, logFile = Store.Log, MissedRewards };

@@ -42,6 +42,15 @@
   .bar button{flex:none}
   @media(max-width:385px){.bar{padding-left:8px}.title img{display:none}.brand{gap:4px}}
   #build{display:block;color:var(--muted);font-size:12px;font-weight:400}
+  .bar:has(#character:not([hidden])){flex-wrap:wrap}
+  #character{order:1;flex:0 0 100%;padding:0 10px 6px;font-size:13px;color:#bbc3cf;overflow-wrap:anywhere}
+  #levelControl #manualLevel{display:grid;justify-items:end;align-content:center;min-height:44px;background:none;border:0;font:inherit;color:var(--text);cursor:pointer;padding:0 6px}
+  #manualLevel span:last-child{font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  #playerInfo .update-row{flex-wrap:wrap;gap:0 6px}
+  #playerInfo button{margin:0;min-height:44px}
+  .socketTarget{color:#bbc3cf;font-weight:400}
+  .chips button span{text-align:left;min-width:0}
+  .deathHint{margin-top:4px;font-size:13px;color:#ffca80}
   .bar:has(#profile:not([hidden])){flex-wrap:wrap;padding-left:0}
   .bar:has(#profile:not([hidden])) .title{padding-left:10px}
   #profile{order:1;flex:0 0 100%;min-width:0;width:100%;display:flex;gap:10px;padding:0 14px;border-top:1px solid var(--line);font:inherit;font-weight:600;color:var(--text)}
@@ -265,6 +274,7 @@
   <div class="bar">
     <span class="title"><img alt="" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e0a45e' stroke-width='1.5'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/g%3E%3Cpath fill='%2398a1ae' d='M6 18l3-9 6 6z'/%3E%3Cpath fill='%23e0a45e' d='M18 6l-3 9-6-6z'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2312141a'/%3E%3C/svg%3E"><span><span class="brand">Waystone<span id="release" title="Waystone —">v—</span><span id="demo" hidden>DEMO</span></span><span id="build">Minion Army Infernalist</span></span></span>
     <span id="missedCount" role="status" hidden></span>
+    <span id="character" hidden></span>
     <button class="btn" id="language"><span lang="ru">RU</span><i aria-hidden="true"></i><span lang="en">EN</span></button>
     <button class="btn" id="profile" hidden aria-haspopup="dialog" aria-controls="picker"><span class="tag" data-text="profileLabel"></span><span id="profileName"></span></button>
     <button class="btn" id="pin" data-label="pin" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path transform="rotate(40 12 12)" d="M6 3h12M8 3v7l-4 4v1h16v-1l-4-4V3M12 15v7"/></svg></button>
@@ -320,6 +330,7 @@
           <h2 id="nowTitle"></h2>
           <div id="levelControl">
             <output id="charLevel"></output>
+            <button id="manualLevel" hidden><span></span><span data-text="manualLevel"></span></button>
             <button class="btn" id="levelDown" data-label="levelDown">−</button>
             <button class="btn" id="levelUp" data-label="levelUp">+</button>
           </div>
@@ -345,6 +356,11 @@
   <main id="tab-info" class="hidden">
     <div class="info">
       <p id="mode" data-text="mode" hidden></p>
+      <section class="updates" id="playerInfo" hidden>
+        <div class="update-row" id="sourceRow"><span id="levelSource"></span><button id="useLog" data-text="useLog" hidden></button></div>
+        <div id="deathTotal"></div>
+        <div id="resetError" role="alert" hidden data-text="levelError"></div>
+      </section>
       <section class="updates" id="windowSettings" aria-labelledby="windowHeading" hidden>
         <h3 id="windowHeading" class="update-row" data-text="windowTitle"></h3>
         <label class="update-row"><span data-text="opacity"></span><input type="range" id="opacity" min="0.6" max="1" step="0.01"><output for="opacity" id="opacityValue"></output></label>
@@ -469,6 +485,15 @@ const strings = {
   failed: ["Не удалось загрузить план. Перезапусти панель.", "Could not load the plan. Restart the panel."],
   act: ["Акт", "Act"],
   level: ["Ур.", "Lv."],
+  manualLevel: ["указать вручную", "set manually"],
+  useLog: ["взять из лога", "use log"],
+  levelLog: ["Источник уровня: лог", "Level source: log"],
+  levelManual: ["Источник уровня: вручную", "Level source: manual"],
+  deaths: ["Смертей:", "Deaths:"],
+  deathAll: ["всего", "total"],
+  deathAct: ["в этом акте", "this act"],
+  deathHint: ["Три смерти — обычно это резисты, а не руки", "Three deaths? It’s usually resistances, not skill."],
+  socket: ["Куда вставить", "Socket into"],
   areaLevel: ["Ур. зоны", "Area level"],
   levelUp: ["Повысить уровень персонажа", "Increase character level"],
   levelDown: ["Понизить уровень персонажа", "Decrease character level"],
@@ -1080,8 +1105,46 @@ const nextStops = new Map([
 
 const nowBox = el('now');
 let nowSteps, characterLevel, savingLevel = false, nowRevision = 0;
-function chip(name) {
+let character, deaths, resistances, levelManual = false;
+function updatePlayer(data, boot = false) {
+  if (!data) return;
+  if (boot || 'character' in data) character = data.character;
+  if (boot || 'deaths' in data) deaths = data.deaths;
+  if (boot || 'resistances' in data) resistances = data.resistances;
+  if (boot || 'levelManual' in data) levelManual = !!(data.levelManual ?? data.state?.levelManual);
+  // onZone.level describes the area, never the player.
+  if (boot) characterLevel = data.level ?? character?.level ?? 1;
+  if (character && !levelManual) characterLevel = character.level;
+  if ((levelManual || !character) && data.playerLevel != null) characterLevel = data.playerLevel;
+  renderLevel();
+  renderDeaths();
+}
+function renderDeaths() {
+  const box = el('zoneDeaths');
+  if (!box) return;
+  box.replaceChildren();
+  if (deaths?.act > 0) {
+    const count = node('div',`${t('deaths')} ${deaths.act} ${t('deathAct')}`);
+    count.className = 'meta';
+    box.append(count);
+  }
+  if (deaths?.total >= 3 && resistances == null && character?.resistances == null) {
+    const hint = node('div',t('deathHint'));
+    hint.className = 'deathHint';
+    box.append(hint);
+  }
+  box.hidden = !box.childElementCount;
+}
+function chip(name, target) {
   const button = node('button',name);
+  const label = node('span',name);
+  if (target) {
+    const into = node('span',` → ${target}`);
+    into.className = 'socketTarget';
+    label.append(into);
+    button.setAttribute('aria-description',`${t('socket')}: ${target}`);
+  }
+  button.replaceChildren(label);
   button.className = 'action';
   button.disabled = !has('copyText');
   button.title = `${t('copy')}: ${name}`;
@@ -1093,7 +1156,7 @@ function chip(name) {
     button.className = ok ? 'action success' : 'action error';
     button.textContent = t(ok ? 'gemCopied' : 'gemError');
     clearTimeout(timer);
-    timer = setTimeout(() => { button.className = 'action'; button.textContent = name; },1400);
+    timer = setTimeout(() => { button.className = 'action'; button.replaceChildren(label); },1400);
   };
   return button;
 }
@@ -1104,7 +1167,20 @@ function placeNow() {
   el('routeScroll').setAttribute('aria-label',t(list ? 'list' : 'routeScroll'));
 }
 function renderLevel() {
+  const logged = !!character && !levelManual;
+  const header = el('character');
+  header.hidden = !character;
+  header.textContent = character ? [character.name,character.class,lang === 'ru' ? `${character.level} ур.` : `Lv. ${character.level}`].join(' · ') : '';
+  el('sourceRow').hidden = !character && !has('setLevel');
+  el('playerInfo').hidden = el('sourceRow').hidden && !deaths;
+  el('levelSource').textContent = t(logged ? 'levelLog' : 'levelManual');
+  el('useLog').hidden = !character || !levelManual || !has('clearLevelOverride');
+  el('deathTotal').textContent = deaths ? `${t('deaths')} ${deaths.total} ${t('deathAll')} · ${deaths.act} ${t('deathAct')}` : '';
   el('charLevel').textContent = `${t('level')} ${characterLevel}`;
+  el('manualLevel').firstElementChild.textContent = el('charLevel').textContent;
+  el('manualLevel').hidden = !logged || !has('setLevel');
+  el('charLevel').hidden = !el('manualLevel').hidden;
+  el('levelDown').hidden = el('levelUp').hidden = logged;
   el('levelDown').disabled = characterLevel <= 1 || !has('setLevel');
   el('levelUp').disabled = characterLevel >= 100 || !has('setLevel');
 }
@@ -1122,13 +1198,13 @@ function renderNow() {
   if (empty) { rows.textContent = t('noSteps'); return; }
   const pob = builds.find(b => b.id === activeBuild)?.source?.kind === 'pob';
   el('nowTitle').textContent = t(pob ? 'buildSteps' : 'takeNow');
-  for (const {text,gems,supports} of steps) {
+  for (const {text,gems,supports,socketInto} of steps) {
     const row = node('article',text[lang] || text.en || text.ru);
     const names = [gems,supports].filter(Array.isArray).flat().filter(n => typeof n === 'string' && n.trim());
     if (names.length) {
       const chips = node('div','');
       chips.className = 'chips';
-      chips.append(...names.map(chip));
+      chips.append(...names.map(name => chip(name,socketInto?.trim())));
       row.append(chips);
     }
     rows.append(row);
@@ -1147,27 +1223,33 @@ async function refreshNow() {
     renderNow();
   } catch { /* Keep the last available steps. */ }
 }
-async function changeLevel(delta) {
+async function changeLevel(delta, reset = false) {
   if (savingLevel) return;
   const next = characterLevel + delta, build = activeBuild;
   savingLevel = true;
-  el('levelError').hidden = true;
+  el('levelError').hidden = el('resetError').hidden = true;
+  const trigger = document.activeElement;
   try {
-    const result = await call('setLevel', next);
+    const result = reset ? await call('clearLevelOverride') : await call('setLevel', next);
     if (build !== activeBuild) return;
     if (result === false || result?.ok === false) throw new Error('level');
-    characterLevel = next;
+    levelManual = !reset;
+    characterLevel = result?.level ?? (reset ? character?.level : next) ?? characterLevel;
     renderLevel();
+    if (trigger === el('manualLevel')) el(characterLevel === 100 ? 'levelDown' : 'levelUp').focus();
+    if (trigger === el('useLog')) document.querySelector('[data-tab="info"]').focus();
     if (Array.isArray(result?.nowSteps)) {
       nowRevision++;
       nowSteps = result.nowSteps;
       renderNow();
     } else refreshNow();
-  } catch { el('levelError').hidden = false; }
+  } catch { el(reset ? 'resetError' : 'levelError').hidden = false; }
   finally { savingLevel = false; }
 }
 el('levelDown').onclick = () => changeLevel(-1);
 el('levelUp').onclick = () => changeLevel(1);
+el('manualLevel').onclick = () => changeLevel(0);
+el('useLog').onclick = () => changeLevel(0,true);
 
 let lastZone, lastField;
 function routeZone(z) {
@@ -1197,6 +1279,9 @@ function currentCard(z, stop) {
     meta.className = 'meta';
     card.append(meta);
   }
+  const stats = node('div','');
+  stats.id = 'zoneDeaths';
+  card.append(stats);
   const tips = node('div','');
   tips.className = 'tips';
   if (z?.zone && z.tips?.length) {
@@ -1420,6 +1505,7 @@ call('onZone', z => {
   const changed = z?.zone !== lastZone?.zone || z?.lastFieldZone !== lastZone?.lastFieldZone || z?.act !== lastZone?.act;
   if (changed || !lastZone || !Array.isArray(nowSteps)) applyZone(z);
   else lastZone = z;
+  updatePlayer(z);
   if (Array.isArray(z?.nowSteps)) {
     nowRevision++;
     nowSteps = z.nowSteps;
@@ -1505,6 +1591,7 @@ async function init() {
   el('autoUpdate').checked = !!boot?.autoUpdate;
   el('autoUpdate').parentElement.hidden = !has('setAutoUpdate');
   if (!boot?.plan?.sections?.length) {
+    updatePlayer(boot,true);
     el('sections').textContent = t(planStatus = 'missing');
     return;
   }
@@ -1518,7 +1605,7 @@ function loadPlan(boot) {
   activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
   nowRevision++;
   nowSteps = boot.nowSteps;
-  characterLevel = boot.level ?? 1;
+  updatePlayer(boot,true);
   el('levelError').hidden = true;
   renderNow();
   el('profile').hidden = !builds;
@@ -1529,6 +1616,7 @@ function loadPlan(boot) {
   checked = { ...boot.state?.checked };
   renderPlan();
   applyZone(lastZone);
+  renderDeaths();
 }
 function localize() {
   document.documentElement.lang = lang;
@@ -1551,6 +1639,8 @@ function localize() {
     renderPlan();
   }
   applyZone(lastZone);
+  renderLevel();
+  renderDeaths();
   if (lastPrice) renderPrice(lastPrice, true);
   if (lastUpdate) renderUpdate(lastUpdate);
 }

@@ -29,6 +29,7 @@
     {
       "id": "a1.multishot",
       "supports": ["Multishot I"],
+      "socketInto": "Skeletal Sniper",
       "acts": [
         1
       ],
@@ -80,6 +81,7 @@
     {
       "id": "a1.lastgasp",
       "supports": ["Last Gasp", "Fire Attunement"],
+      "socketInto": "Raging Spirits",
       "acts": [
         1
       ],
@@ -230,6 +232,7 @@
     {
       "id": "asc.1",
       "supports": ["Loyalty"],
+      "socketInto": "Loyal Hellhound",
       "acts": [
         2
       ],
