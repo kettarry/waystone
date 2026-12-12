@@ -42,6 +42,30 @@
   .bar button{flex:none}
   @media(max-width:385px){.bar{padding-left:8px}.title img{display:none}.brand{gap:4px}}
   #build{display:block;color:var(--muted);font-size:12px;font-weight:400}
+  .bar:has(#profile:not([hidden])){flex-wrap:wrap;padding-left:0}
+  .bar:has(#profile:not([hidden])) .title{padding-left:10px}
+  #profile{order:1;flex:0 0 100%;min-width:0;width:100%;display:flex;gap:10px;padding:0 14px;border-top:1px solid var(--line);font:inherit;font-weight:600;color:var(--text)}
+  #profile span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #profile:after{content:'';flex:none;margin-left:auto;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+  #picker{background:var(--bg);color:var(--text);border:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0}
+  #picker[open]{display:flex;flex-direction:column}
+  #picker h2{margin:0;padding:14px 16px;font-size:19px;border-bottom:1px solid var(--line)}
+  #choices{overflow:auto;flex:1;padding:12px}
+  #choices label{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-weight:600;min-height:44px}
+  #choices label:has(:checked){background:var(--accent-soft);border-color:var(--accent)}
+  #choices label:has(:focus-visible){outline:2px solid var(--text)}
+  #choices input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:0}
+  #choices small{display:block;color:#bbc3cf;font-size:13px;font-weight:400;margin-top:3px}
+  #picker footer{background:var(--panel);padding:12px 16px;border-top:1px solid var(--line)}
+  #picker p{margin:0 0 10px;font-size:13px;color:#bbc3cf}
+  #picker #pickError{color:#ff998b}
+  #picker .action{width:48%;font-weight:600;margin:0}
+  #choose{background:var(--accent);color:var(--bg)}
+  #choose:focus-visible{outline-color:var(--bg);outline-offset:-4px}
+  .buildStep{border-top:1px solid #625344;margin-top:9px;padding-top:10px}
+  .buildStep p{margin:4px 0 0}
+  .group{font-size:14px;color:var(--dim);margin:12px 4px 6px}
+  .group:first-child{margin-top:0}
   .btn svg{width:19px;height:19px;stroke-linecap:round;stroke-linejoin:round}
   #close:hover{background:#622f29}
   .btn{
@@ -185,10 +209,22 @@
   <div class="bar">
     <span class="title"><img alt="" width="24" height="24" src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e0a45e' stroke-width='1.5'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 1v4m0 14v4M1 12h4m14 0h4'/%3E%3C/g%3E%3Cpath fill='%2398a1ae' d='M6 18l3-9 6 6z'/%3E%3Cpath fill='%23e0a45e' d='M18 6l-3 9-6-6z'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%2312141a'/%3E%3C/svg%3E"><span><span class="brand">Waystone<span id="release" title="Waystone —">v—</span><span id="demo" hidden>DEMO</span></span><span id="build">Minion Army Infernalist</span></span></span>
     <button class="btn" id="language"><span lang="ru">RU</span><i aria-hidden="true"></i><span lang="en">EN</span></button>
+    <button class="btn" id="profile" hidden aria-haspopup="dialog" aria-controls="picker"><span class="tag" data-text="profileLabel"></span><span id="profileName"></span></button>
     <button class="btn" id="pin" data-label="pin" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path transform="rotate(40 12 12)" d="M6 3h12M8 3v7l-4 4v1h16v-1l-4-4V3M12 15v7"/></svg></button>
     <button class="btn" id="min" data-label="min"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 14h14"/></svg></button>
     <button class="btn" id="close" data-label="close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
+
+  <dialog id="picker" aria-labelledby="pickTitle" aria-describedby="pickNote">
+    <h2 id="pickTitle" data-text="pickTitle"></h2>
+    <div id="choices" role="radiogroup" aria-labelledby="pickTitle"></div>
+    <footer>
+      <p id="pickNote" data-text="pickNote"></p>
+      <p id="pickError" role="alert" hidden data-text="pickError"></p>
+      <button class="action" id="choose" data-text="choose"></button>
+      <button class="action" id="cancel" data-text="cancel"></button>
+    </footer>
+  </dialog>
 
   <div class="tabs">
     <button class="tab on" data-tab="plan" aria-pressed="true" data-text="plan"></button>
@@ -259,6 +295,19 @@
 <script>
 // [Russian, English]. Bridge content is matched exactly to preserve custom plans.
 const strings = {
+  profile: ["Билд", "Build"],
+  profileLabel: ["Профиль", "Profile"],
+  savingBuild: ["Сохраняю…", "Saving…"],
+  pickTitle: ["Выбор билда", "Choose a build"],
+  pickNote: ["Отметки сохраняются отдельно для каждого билда. Награды кампании общие.", "Checks are saved separately for each build. Campaign rewards are shared."],
+  pickError: ["Не удалось сменить билд. Попробуй ещё раз.", "Could not switch builds. Try again."],
+  choose: ["Выбрать", "Select"],
+  cancel: ["Отмена", "Cancel"],
+  noBuild: ["Без билда", "No build"],
+  routeOnly: ["Только кампания и награды", "Campaign and rewards only"],
+  buildStep: ["Шаг билда", "Build step"],
+  unverified: ["Не проверен", "Unverified"],
+  verified: ["Проверен для", "Verified for"],
   pin: ["Поверх всех окон", "Always on top"],
   min: ["Скрыть", "Hide"],
   close: ["Закрыть", "Close"],
@@ -559,19 +608,90 @@ let activeSec = null;
 let plan = null;
 let checked = {};
 let totalItems = 0;
+let builds = null, activeBuild = null;
+const profileName = build => build?.name?.[lang] || build?.id || t('noBuild');
+const currentName = () => profileName(builds?.find(b => b.id === activeBuild));
+const picker = el('picker');
+el('profile').onclick = () => {
+  el('pickError').hidden = true;
+  el('choices').replaceChildren();
+  for (const build of [null, ...builds]) {
+    const label = node('label','');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'buildId';
+    radio.value = build?.id || '';
+    radio.checked = (build?.id ?? null) === activeBuild;
+    const name = node('span',profileName(build));
+    const info = build ? [build.className, build.ascendancy,
+      build.verifiedFor ? `${t('verified')} ${build.verifiedFor}` : t('unverified')
+    ].filter(Boolean).join(' · ') : t('routeOnly');
+    name.append(node('small',info));
+    label.append(radio,name);
+    el('choices').append(label);
+  }
+  picker.showModal();
+  picker.querySelector(':checked')?.focus();
+};
+el('cancel').onclick = () => picker.close();
+picker.oncancel = e => { if (el('choose').disabled) e.preventDefault(); };
+el('choose').onclick = async () => {
+  const id = picker.querySelector(':checked')?.value || null;
+  if (id === activeBuild) return picker.close();
+  el('choose').disabled = el('cancel').disabled = el('choices').inert = true;
+  el('choose').textContent = t('savingBuild');
+  el('pickError').hidden = true;
+  let timer;
+  try {
+    // The WebView command is one-way. Read back the host's merged plan and checks.
+    const timeout = new Promise((_, reject) => { timer = setTimeout(reject, 8000); });
+    const result = await Promise.race([call('setBuild', id), timeout]);
+    const snapshot = result?.plan ? result : await Promise.race([call('boot'), timeout]);
+    if (snapshot?.activeBuild !== id || !snapshot.plan?.sections) throw new Error('build');
+    loadPlan(snapshot);
+    picker.close();
+  } catch {
+    el('pickError').hidden = false;
+  } finally {
+    clearTimeout(timer);
+    el('choose').textContent = t('choose');
+    el('choose').disabled = el('cancel').disabled = el('choices').inert = false;
+  }
+};
+
+function visibleSections() {
+  if (!builds) return plan.sections;
+  const result = [];
+  for (const kind of activeBuild ? ['route','build'] : ['route']) {
+    for (const section of plan.sections) {
+      const items = section.items.filter(item => (item.kind ?? section.kind ?? 'route') === kind);
+      if (items.length) result.push({...section, kind, items});
+    }
+  }
+  return result;
+}
 
 function renderPlan() {
   const host = el('sections');
+  const expanded = new Set([...host.querySelectorAll('details[open]')].map(d => d.dataset.key));
   host.innerHTML = '';
   totalItems = 0;
-  for (const sec of plan.sections) {
+  let group;
+  for (const sec of visibleSections()) {
+    if (builds && sec.kind !== group) {
+      group = sec.kind;
+      const heading = node('h2',group === 'route' ? t('plan') : `${t('profile')}: ${currentName()}`);
+      heading.className = 'group';
+      host.append(heading);
+    }
     const det = document.createElement('details');
+    det.dataset.key = `${sec.kind}:${sec.id}`;
+    det.open = expanded.has(det.dataset.key);
     det.className = 'sec';
     det.dataset.sec = sec.id;
     det.dataset.active = sec.id === activeSec ? '1' : '';
-    const c = sec.items.filter((i) => checked[i.id]).length;
-    det.innerHTML = `<summary><span class="chev"></span><span class="sectionName"></span><span class="cnt">${c}/${sec.items.length}</span></summary>`;
-    det.querySelector('.sectionName').textContent = translate(sec.title);
+    det.innerHTML = `<summary><span class="chev"></span><span class="sectionName"></span><span class="cnt"></span></summary>`;
+    det.querySelector('.sectionName').textContent = lang === 'en' && sec.titleEn || translate(sec.title);
     const box = document.createElement('div');
     box.className = 'items';
     for (const item of sec.items) {
@@ -601,13 +721,10 @@ function renderPlan() {
 
 function refreshCounts() {
   let done = 0;
-  for (const sec of plan.sections) {
-    const det = document.querySelector(`details[data-sec="${sec.id}"]`);
-    if (!det) continue;
-    const c = sec.items.filter((i) => checked[i.id]).length;
+  for (const det of el('sections').querySelectorAll('details')) {
+    const c = det.querySelectorAll('input:checked').length;
     done += c;
-    const cnt = det.querySelector('.cnt');
-    if (cnt) cnt.textContent = `${c}/${sec.items.length}`;
+    det.querySelector('.cnt').textContent = `${c}/${det.querySelectorAll('input').length}`;
   }
   el('done').textContent = done;
   el('total').textContent = totalItems;
@@ -703,15 +820,14 @@ function currentCard(z, stop) {
   const tips = node('div','');
   tips.className = 'tips';
   if (z?.zone && z.tips?.length) {
-    const native = window.chrome?.webview && !('tipsEn' in z);
     z.tips.forEach((text, i) => {
       const line = node('p', '');
-      guideLine(line, text, native ? nativeTips.get(text) : z.tipsEn?.[i]);
+      guideLine(line, text, z.tipsEn?.[i] ?? nativeTips.get(text));
       tips.append(line);
     });
   } else {
     const lines = !z?.zone ? [t('move')] :
-      (!z.known && t('act' + z.act)) || [stop ? t(stop[1]) : t('quest')];
+      (!builds && !z.known && t('act' + z.act)) || [stop ? t(stop[1]) : t('quest')];
     tips.append(...lines.map(text => node('p',text)));
   }
   card.append(tips);
@@ -726,6 +842,21 @@ function currentCard(z, stop) {
       label.querySelector('span').textContent = `${t('claimed')} ${t(stop[1]).split('→ ').pop()}`;
       card.append(label);
     }
+  }
+  if (activeBuild && z?.zone && z.buildTips?.length) {
+    const step = node('div','');
+    step.className = 'buildStep';
+    const heading = node('div', t('buildStep'));
+    heading.className = 'tag';
+    step.append(heading);
+    const items = plan.sections.flatMap(section => section.items);
+    z.buildTips.forEach((text, i) => {
+      const line = node('p','');
+      const en = z.buildTipsEn?.[i] ?? items.find(item => item.t === text)?.tEn ?? nativeTips.get(text);
+      guideLine(line, text, en ?? (/[а-яё]/i.test(text) ? null : text));
+      step.append(line);
+    });
+    card.append(step);
   }
   return card;
 }
@@ -946,10 +1077,19 @@ async function init() {
     el('sections').textContent = t(planStatus = 'missing');
     return;
   }
-  plan = boot.plan;
-  if (plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
-  checked = { ...boot.state?.checked };
   pinned(boot.pinned);
+  loadPlan(boot);
+}
+function loadPlan(boot) {
+  plan = boot.plan;
+  builds = Array.isArray(boot.builds) ? boot.builds : null;
+  activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
+  el('profile').hidden = !builds;
+  el('profile').disabled = !has('setBuild');
+  el('profileName').textContent = currentName();
+  el('build').hidden = !!builds;
+  if (!builds && plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
+  checked = { ...boot.state?.checked };
   renderPlan();
   applyZone(lastZone);
 }
@@ -968,11 +1108,10 @@ function localize() {
   el('demo').title = t('demo');
   el('switchLabel').textContent = t(el('sections').hidden ? 'forward' : 'back');
   if (!plan) el('sections').textContent = t(planStatus);
-  else plan.sections.forEach((section, i) => {
-    const detail = el('sections').children[i];
-    detail.querySelector('.sectionName').textContent = translate(section.title);
-    detail.querySelectorAll('.item span').forEach((span, j) => checklistLine(span, section.items[j]));
-  });
+  else {
+    el('profileName').textContent = currentName();
+    renderPlan();
+  }
   applyZone(lastZone);
   if (lastPrice) renderPrice(lastPrice, true);
   if (lastUpdate) renderUpdate(lastUpdate);

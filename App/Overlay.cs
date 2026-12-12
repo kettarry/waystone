@@ -10,8 +10,7 @@ namespace Sidekick;
 internal sealed class Overlay : Form
 {
     private sealed record Position(int X, int Y);
-    private sealed record Checklist(Dictionary<string, bool>? Checked);
-    private readonly Dictionary<string, bool> checks = Store.Load<Checklist>("state.json")?.Checked ?? new();
+    private readonly Campaign campaign;
     private readonly WebView2 web = new() { Dock = DockStyle.Fill, TabStop = false, DefaultBackgroundColor = Color.FromArgb(18, 20, 26) };
     private readonly NotifyIcon tray = new();
     private readonly ContextMenuStrip menu = new();
@@ -25,8 +24,9 @@ internal sealed class Overlay : Form
     private bool ready, busy;
     protected override bool ShowWithoutActivation => true;
 
-    public Overlay()
+    public Overlay(Campaign campaign)
     {
+        this.campaign = campaign;
         Text = "Waystone";
         updates = new(status => Send("update", status), lifetime.Token);
         Icon = new Icon(Path.Combine(Store.Root, "assets", "icon.ico"));
@@ -158,12 +158,24 @@ internal sealed class Overlay : Form
             const string marker = "const api = {};";
             if (!bridge.Contains(marker)) throw new InvalidDataException("Несовместимая версия моста Waystone.");
             await core.AddScriptToExecuteOnDocumentCreatedAsync(bridge.Replace(marker, """
+                let revision, active;
+                host.addEventListener('message', ({data}) => {
+                  if (data.event === 'boot') {
+                    revision = data.payload.revision;
+                    active = data.payload.activeBuild;
+                  } else if (data.event === 'reloadPlan') location.reload();
+                });
                 const api = {
+                  setBuild: id => { send('setBuild', id, revision, active); return api.boot(); },
                   checkForUpdates: () => send('checkForUpdates'),
                   applyUpdate: () => send('applyUpdate'),
                   setAutoUpdate: value => send('setAutoUpdate', !!value),
                   onUpdate: callback => { listeners.set('update', callback); send('updateStatus'); }
                 };
+                """).Replace("api.boot =", """
+                api.check = (id, value) => send('check', id, value, revision++, active);
+                api.resetChecks = () => send('resetChecks', revision++, active);
+                api.boot =
                 """));
             if (token.IsCancellationRequested) return;
             core.Navigate(page);
@@ -185,7 +197,7 @@ internal sealed class Overlay : Form
         catch (Exception ex) { MessageBox.Show(ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); Close(); }
     }
 
-    private void Zone(Area value) { area = value; Send("zone", Store.Payload(value)); }
+    private void Zone(Area value) { area = value; Send("zone", campaign.Payload(value)); }
     private void Send(string name, object payload)
     {
         if (ready && !lifetime.IsCancellationRequested)
@@ -199,25 +211,38 @@ internal sealed class Overlay : Form
         {
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
             var args = doc.RootElement.GetProperty("args");
-            switch (doc.RootElement.GetProperty("method").GetString())
+            var method = doc.RootElement.GetProperty("method").GetString();
+            if (method is "setBuild" or "check" or "resetChecks")
+            {
+                try
+                {
+                    int index = method switch { "check" => 2, "setBuild" => 1, _ => 0 };
+                    if (args[index].GetInt64() != campaign.Revision || args[index + 1].GetString() != campaign.ActiveBuild)
+                        throw new InvalidOperationException("План изменился. Обновляю данные.");
+                    if (method == "setBuild") campaign.SetBuild(args[0].GetString());
+                    else if (method == "check") campaign.Check(args[0].GetString()!, args[1].GetBoolean());
+                    else campaign.Reset();
+                    Zone(area);
+                }
+                catch { if (method != "setBuild") Send("reloadPlan", true); throw; }
+                return;
+            }
+            switch (method)
             {
                 case "boot":
+                    var firstBoot = !ready;
                     ready = true;
-                    Send("boot", new { Store.Plan, state = new Checklist(checks), pinned = pin.Checked, logPath = Store.Log, Store.Demo,
+                    Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
+                        state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
                         version = Updater.VersionText, autoUpdate = updates.Auto });
                     Zone(area);
-                    if (updates.Auto) _ = updates.CheckAsync();
+                    if (firstBoot && updates.Auto) _ = updates.CheckAsync();
                     break;
                 case "updateStatus": updates.Replay(); break;
                 case "checkForUpdates": _ = updates.CheckAsync(); break;
                 case "setAutoUpdate": updates.SetAuto(args[0].GetBoolean()); break;
                 case "applyUpdate": _ = updates.InstallAsync(() => Dispatch(Close)); break;
-                case "check":
-                    var id = args[0].ToString();
-                    if (args[1].GetBoolean()) checks[id] = true; else checks.Remove(id);
-                    Store.Save("state.json", new Checklist(checks));
-                    break;
-                case "resetChecks": checks.Clear(); Store.Save("state.json", new Checklist(checks)); break;
+
                 case "copyText": Clipboard.SetText(args[0].GetString()!); break;
                 case "priceCheck": Price(); break;
                 case "openLogFolder": Process.Start("explorer.exe", $"/select,\"{Path.GetFullPath(Store.Log)}\"")?.Dispose(); break;

@@ -1,25 +1,45 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using System.Diagnostics;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tests")]
 
 namespace Sidekick;
 
 internal static class Store
 {
     public static readonly string Root = AppContext.BaseDirectory;
-    private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Waystone");
+    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Waystone");
     public static void ImportChecklist()
     {
-        string old = Path.Combine(Folder, "..", "Poe2Sidekick", "state.json");
+        string old = Path.GetFullPath(Path.Combine(Folder, "..", "Poe2Sidekick", "state.json"));
         if (Directory.Exists(Folder) || !File.Exists(old)) return;
-        Directory.CreateDirectory(Folder);
-        File.Copy(old, Path.Combine(Folder, "state.json"));
+        // Publish the old folder import as a unit so a failed copy cannot mask the source on retry.
+        var staging = Folder + $".{Guid.NewGuid():N}.tmp";
+        Directory.CreateDirectory(staging);
+        var copy = Path.Combine(staging, "state.json");
+        try
+        {
+            File.Copy(old, copy);
+            Directory.Move(staging, Folder);
+        }
+        catch
+        {
+            File.Delete(copy);
+            Directory.Delete(staging);
+            throw;
+        }
     }
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public static readonly bool Demo = Environment.GetEnvironmentVariable("POE2_SIDEKICK_DEMO") == "1";
     public static readonly string Log = FindLog();
-    public static readonly JsonNode Plan = Data("plan");
-    private static readonly JsonNode Zones = Data("zones");
-    private static JsonNode Data(string name) => JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "data", name + ".json")))!;
+    internal static readonly JsonSerializerOptions Strict = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase, AllowDuplicateProperties = false,
+        RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, MaxDepth = 32
+    };
 
     public static T? Load<T>(string name) where T : class
     {
@@ -54,10 +74,271 @@ internal static class Store
         return paths.FirstOrDefault(File.Exists) ?? paths[0];
     }
 
-    public static object Payload(Area area)
+}
+
+internal sealed record Localized(string Ru, string En);
+internal sealed record ZoneInfo(int Act, bool Town, int? Level, string? Boss, string[] Tips, string[] TipsEn,
+    string[] RewardIds, JsonElement? Choice = null);
+internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
+    Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
+internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null);
+internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor);
+internal sealed record Build(BuildInfo Info, Step[] Steps)
+{
+    private sealed record Tree(string Version, int[] Nodes, int[]? Order = null, string? SpecTitle = null);
+    private sealed record Gem(string? GemId = null, string? SkillId = null, string? NameSpec = null,
+        int? Level = null, int? Quality = null, bool? Enabled = null);
+    private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null);
+    private sealed record Profile(int SchemaVersion, int Revision, string Id, Localized Name, string Class,
+        string? Ascendancy, string Origin, Step[] Steps, string? SourceUrl = null, string? VerifiedFor = null,
+        Tree? Tree = null, Gem[]? Gems = null, Pob? Pob = null);
+
+    internal static bool ValidId(string id) => Regex.IsMatch(id, @"\A(builtin-[a-z0-9-]{1,48}|user-[a-f0-9]{32})\z");
+    private static bool Text(string? s) => !string.IsNullOrWhiteSpace(s) && s.EnumerateRunes().Count() <= 512;
+    private static bool Pair(Localized t) => Text(t.Ru) && Text(t.En);
+    private static bool Nodes(int[] ids) => ids.Length is > 0 and <= 8192 && ids.All(i => i >= 0) && ids.Distinct().Count() == ids.Length;
+    private static void Require(bool valid, string field)
     {
-        var info = area.Zone == null ? null : Zones[area.Zone] as JsonObject;
-        return new { area.Zone, area.Code, area.Level, act = (int?)info?["a"] ?? area.Act,
-            town = (bool?)info?["town"] ?? false, known = info != null, tips = info?["tips"] ?? new JsonArray(), logFile = Log };
+        if (!valid) throw new InvalidDataException($"Некорректное поле профиля: {field}");
+    }
+    // Absent optional fields are allowed; explicit null is legal only for ascendancy.
+    private static bool NoNulls(JsonElement value, bool root = false) => value.ValueKind switch
+    {
+        JsonValueKind.Null => false,
+        JsonValueKind.Array => value.EnumerateArray().All(v => NoNulls(v)),
+        JsonValueKind.Object => value.EnumerateObject().All(p => root && p.NameEquals("ascendancy") || NoNulls(p.Value)),
+        _ => true
+    };
+
+    internal static Build Read(string file, Route route)
+    {
+        using var stream = File.OpenRead(file);
+        Require(stream.Length <= 2 * 1024 * 1024, "size");
+        using var doc = JsonDocument.Parse(stream, new() { MaxDepth = 32, AllowDuplicateProperties = false });
+        Require(NoNulls(doc.RootElement, true), "null");
+        var p = doc.RootElement.Deserialize<Profile>(Store.Strict) ?? throw new JsonException();
+        Require(p.SchemaVersion == 1 && p.Revision >= 1 && ValidId(p.Id) && p.Id == Path.GetFileNameWithoutExtension(file), "id/version");
+        Require(Pair(p.Name) && Text(p.Class) && (p.Ascendancy == null || Text(p.Ascendancy)), "name/class");
+        Require(p.VerifiedFor == null || Regex.IsMatch(p.VerifiedFor, @"\A[0-9]+\.[0-9]+\z"), "verifiedFor");
+        if (p.SourceUrl is { } url)
+            Require(url.Length <= 2048 && url.StartsWith("https://", StringComparison.Ordinal) && Uri.TryCreate(url, UriKind.Absolute, out var u)
+                && u.IsWellFormedOriginalString() && u.Host.Length > 0 && u.UserInfo.Length == 0, "sourceUrl");
+        Require(p.Origin == "manual" ? p.Pob == null : p.Origin == "pob" && p.Pob != null && p.Tree != null && p.Gems != null, "origin");
+        if (p.Pob is { } pob) Require(pob.SpecIndex > 0 && pob.ItemCount >= 0 && pob.Level is not < 0 && (pob.TargetVersion == null || Text(pob.TargetVersion)), "pob");
+        if (p.Tree is { } tree)
+            Require(Text(tree.Version) && (tree.SpecTitle == null || Text(tree.SpecTitle)) && Nodes(tree.Nodes) &&
+                (tree.Order == null || Nodes(tree.Order) && !tree.Order.Except(tree.Nodes).Any()), "tree");
+        if (p.Gems != null)
+        {
+            Require(p.Gems.Length <= 1000, "gems");
+            foreach (var g in p.Gems)
+            {
+                var names = new[] { g.GemId, g.SkillId, g.NameSpec }.OfType<string>();
+                Require(names.Any() && names.All(Text) && g.Level is not < 0 && g.Quality is not < 0, "gem");
+            }
+        }
+        var acts = route.Zones.Values.Select(z => z.Act).ToHashSet();
+        var ids = new HashSet<string>();
+        Require(p.Steps.Length <= 500, "steps");
+        foreach (var s in p.Steps)
+        {
+            Require(ids.Add(s.Id) && Regex.IsMatch(s.Id, @"\A(?!rw\.)[a-z][a-z0-9._-]{0,63}\z") && Pair(s.Text), "step.id/text");
+            Require(s.Kind is "gem" or "gear" or "tree" or "ascendancy" or "defence" or "note", "kind");
+            Require(s.Acts.Distinct().Count() == s.Acts.Length && s.Acts.All(acts.Contains), "acts");
+            if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
+                route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
+        }
+        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor), p.Steps);
+    }
+}
+
+internal sealed record Progress(int SchemaVersion, long Revision, string? ActiveBuild,
+    Dictionary<string, bool> RouteChecked, Dictionary<string, Dictionary<string, bool>> BuildChecked,
+    Dictionary<string, bool> LegacyUnknown)
+{
+    private const string Builtin = "builtin-infernalist";
+    // Frozen membership from 0.2.0, independent of updates and missing profiles.
+    private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
+        "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
+    private static readonly HashSet<string> Personal = ["a1.sniper", "a1.multishot", "a1.frostbomb", "a1.contagion", "a1.spirits", "a1.lastgasp",
+        "a2.supports", "a2.ew", "a2.arsonists", "a2.golden", "a2.jeweller", "a34.jeweller2", "a34.spectres", "a34.clerics",
+        "tree.plan", "tree.attrs", "tree.key", "asc.1", "asc.2", "asc.3", "gear.minion", "gear.speed", "gear.spirit", "gear.flasks",
+        "gear.runes", "gear.dawn", "gear.mantle", "def.res30", "def.res75", "def.charms", "def.vendor"];
+    private sealed record Legacy(Dictionary<string, bool> Checked);
+    private static Progress Parse(string text)
+    {
+        var p = JsonSerializer.Deserialize<Progress>(text, Store.Strict) ?? throw new JsonException();
+        if (p.SchemaVersion != 2 || p.Revision < 1 || p.ActiveBuild != null && !Build.ValidId(p.ActiveBuild)
+            || p.BuildChecked.Any(b => b.Value == null || !Build.ValidId(b.Key))) throw new InvalidDataException("Недопустимый формат прогресса");
+        return p;
+    }
+    private static string? Read(string path)
+    {
+        try { return File.ReadAllText(path); }
+        catch (FileNotFoundException) { return null; }
+    }
+    internal static Progress Open(string path)
+    {
+        var backup = Path.Combine(Path.GetDirectoryName(path)!, "state.v1.backup.json");
+        var current = Read(path);
+        if (current != null)
+        {
+            using var doc = JsonDocument.Parse(current);
+            if (doc.RootElement.TryGetProperty("schemaVersion", out _)) return Parse(current);
+        }
+        // Retry after interruption between renames, never reimport over a damaged v2.
+        if (current == null && File.Exists(path + ".bak")) throw new InvalidDataException("Отсутствует state.json, проверь .bak");
+        var original = current ?? Read(backup);
+        var next = new Progress(2, 1, original == null ? null : Builtin, [], [], []);
+        if (original != null)
+        {
+            var old = JsonSerializer.Deserialize<Legacy>(original, Store.Strict) ?? throw new JsonException();
+            Dictionary<string, bool> personal = next.BuildChecked[Builtin] = [];
+            foreach (var (id, value) in old.Checked)
+                (Rewards.Contains(id) ? next.RouteChecked : Personal.Contains(id) ? personal : next.LegacyUnknown).Add(id, value);
+            var merged = next.RouteChecked.Concat(personal).Concat(next.LegacyUnknown).ToDictionary();
+            if (merged.Count != old.Checked.Count || old.Checked.Except(merged).Any()) throw new InvalidDataException("Ошибка переноса отметок");
+        }
+        next.Publish(path, initial: true, renameTo: current == null ? null : backup);
+        return next;
+    }
+    internal void Publish(string path, bool initial = false, string? renameTo = null)
+    {
+        var temp = path + $".{Guid.NewGuid():N}.tmp";
+        var data = JsonSerializer.Serialize(this, Store.Strict);
+        void Verify(string file)
+        {
+            if (JsonSerializer.Serialize(Parse(File.ReadAllText(file)), Store.Strict) != data) throw new IOException("Ошибка проверки state.json");
+        }
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(System.Text.Encoding.UTF8.GetBytes(data));
+                stream.Flush(true);
+            }
+            Verify(temp);
+            if (renameTo != null) File.Move(path, renameTo);
+            if (!initial)
+            {
+                if (Parse(File.ReadAllText(path)).Revision != Revision - 1) throw new IOException("Прогресс изменён другим процессом");
+                File.Copy(path, path + ".bak", true);
+            }
+            File.Move(temp, path, overwrite: !initial);
+            Verify(path);
+        }
+        finally { File.Delete(temp); }
+    }
+}
+
+// Program owns the single-instance mutex. All mutations run on the WebView UI thread.
+internal sealed class Campaign
+{
+    private readonly string path;
+    private readonly Route route;
+    private readonly Dictionary<string, Build> builds = [];
+    private Progress state;
+    private Build? Active => state.ActiveBuild is { } id ? builds.GetValueOrDefault(id) : null;
+    public string? ActiveBuild => Active?.Info.Id;
+    public IEnumerable<BuildInfo> Builds => builds.Values.Select(b => b.Info);
+    public long Revision => state.Revision;
+    public Campaign(string folder, string data)
+    {
+        route = JsonSerializer.Deserialize<Route>(File.ReadAllText(Path.Combine(data, "route.json")), Store.Strict) ?? throw new JsonException();
+        if (route.SchemaVersion != 1 || route.Zones.Count == 0 || route.Rewards.Count == 0) throw new InvalidDataException("route.json");
+        Directory.CreateDirectory(folder);
+        path = Path.Combine(folder, "state.json");
+        state = Progress.Open(path);
+        var directory = Path.Combine(data, "builds");
+        if (!Directory.Exists(directory)) return;
+        foreach (var file in Directory.GetFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        {
+            try
+            {
+                var build = Build.Read(file, route);
+                builds.Add(build.Info.Id, build);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException or InvalidOperationException)
+            {
+                var message = $"{file}: {ex.Message}";
+                Trace.TraceWarning(message);
+                try { File.AppendAllText(Path.Combine(folder, "profiles.log"), message + Environment.NewLine); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Trace.TraceWarning(e.Message); }
+            }
+        }
+    }
+    private IEnumerable<Step> Steps => Active?.Steps.Where(s => s.Kind != "note") ?? [];
+    public Dictionary<string, bool> Checks
+    {
+        get
+        {
+            var result = state.RouteChecked.Where(kv => route.Rewards.ContainsKey(kv.Key)).ToDictionary();
+            if (ActiveBuild is { } id && state.BuildChecked.TryGetValue(id, out var checks))
+                foreach (var s in Steps) if (checks.TryGetValue(s.Id, out var value)) result.Add(s.Id, value);
+            return result;
+        }
+    }
+    private void Commit(Progress candidate)
+    {
+        var next = candidate with { Revision = checked(state.Revision + 1) };
+        next.Publish(path);
+        state = next;
+    }
+    public void SetBuild(string? id)
+    {
+        if (id != null && !builds.ContainsKey(id)) throw new ArgumentException("Неизвестный профиль");
+        if (state.ActiveBuild != id) Commit(state with { ActiveBuild = id });
+    }
+    public void Check(string id, bool value)
+    {
+        bool reward = route.Rewards.ContainsKey(id);
+        if (!reward && !Steps.Any(s => s.Id == id)) throw new ArgumentException("Неизвестная отметка");
+        var next = state with { RouteChecked = new(state.RouteChecked), BuildChecked = new(state.BuildChecked) };
+        var target = next.RouteChecked;
+        if (!reward) target = next.BuildChecked[ActiveBuild!] = new(state.BuildChecked.GetValueOrDefault(ActiveBuild!) ?? []);
+        if (value) target[id] = true; else target.Remove(id);
+        Commit(next);
+    }
+    public void Reset()
+    {
+        var next = state with { RouteChecked = new(state.RouteChecked), BuildChecked = new(state.BuildChecked) };
+        foreach (var key in route.Rewards.Keys) next.RouteChecked.Remove(key);
+        if (ActiveBuild is { } id && state.BuildChecked.TryGetValue(id, out var checks))
+        {
+            next.BuildChecked[id] = new(checks);
+            foreach (var s in Steps) next.BuildChecked[id].Remove(s.Id);
+        }
+        Commit(next);
+    }
+    private static (string Id, string Title, string TitleEn) Section(Step s) => s.Kind switch
+    {
+        "tree" => ("tree", "Дерево и атрибуты", "Tree and attributes"),
+        "gear" => ("gear", "Шмот", "Gear"),
+        "ascendancy" => ("asc", "Асценденси", "Ascendancy"),
+        "defence" => ("def", "Защита", "Defence"),
+        _ when s.Acts.Length == 0 => ("any", "В любое время", "Any time"),
+        _ => ("a" + string.Concat(s.Acts), $"Акт {string.Join('–', s.Acts)} · гемы", $"Act {string.Join('–', s.Acts)} · gems")
+    };
+    public object Plan()
+    {
+        List<object> sections = [new { id = "rewards", title = "Постоянные бонусы", titleEn = "Permanent bonuses", kind = "route",
+            items = route.Rewards.Select(r => new { id = r.Key, t = r.Value.Ru, tEn = r.Value.En, kind = "route" }) }];
+        foreach (var group in Steps.GroupBy(Section))
+            sections.Add(new { group.Key.Id, group.Key.Title, group.Key.TitleEn, kind = "build",
+                items = group.Select(s => new { s.Id, t = s.Text.Ru, tEn = s.Text.En, kind = "build", s.Acts, s.Zones }) });
+        return new { route.League, route.Stations, sections };
+    }
+    public object Payload(Area area)
+    {
+        var z = area.Zone == null ? null : route.Zones.GetValueOrDefault(area.Zone);
+        var act = z?.Act ?? area.Act;
+        var checks = Checks;
+        var available = Active?.Steps.Where(s => !checks.GetValueOrDefault(s.Id)) ?? [];
+        var tip = available.FirstOrDefault(s => area.Zone != null && s.Zones?.Contains(area.Zone) == true)
+            ?? available.FirstOrDefault(s => s.Zones is not { Length: > 0 } && act is int a && s.Acts.Contains(a));
+        return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.Town ?? false, known = z != null,
+            boss = z?.Boss, choice = z?.Choice, rewardIds = z?.RewardIds ?? [], tips = z?.Tips ?? [], tipsEn = z?.TipsEn ?? [],
+            buildTips = tip == null ? Array.Empty<string>() : [tip.Text.Ru], buildTipsEn = tip == null ? Array.Empty<string>() : [tip.Text.En],
+            activeBuild = ActiveBuild, logFile = Store.Log };
     }
 }
