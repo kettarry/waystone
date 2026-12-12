@@ -13,6 +13,7 @@
   "steps": [
     {
       "id": "a1.sniper",
+      "gems": ["Skeletal Sniper", "Volcano"],
       "acts": [
         1
       ],
@@ -27,6 +28,7 @@
     },
     {
       "id": "a1.multishot",
+      "supports": ["Multishot I"],
       "acts": [
         1
       ],
@@ -38,6 +40,7 @@
     },
     {
       "id": "a1.frostbomb",
+      "gems": ["Frost Bomb"],
       "acts": [
         1
       ],
@@ -49,6 +52,7 @@
     },
     {
       "id": "a1.contagion",
+      "gems": ["Contagion"],
       "acts": [
         1
       ],
@@ -60,6 +64,7 @@
     },
     {
       "id": "a1.spirits",
+      "gems": ["Raging Spirits"],
       "acts": [
         1
       ],
@@ -74,6 +79,7 @@
     },
     {
       "id": "a1.lastgasp",
+      "supports": ["Last Gasp", "Fire Attunement"],
       "acts": [
         1
       ],
@@ -85,6 +91,7 @@
     },
     {
       "id": "a2.supports",
+      "supports": ["Minion Splash I", "Infernal Legion I"],
       "acts": [
         2
       ],
@@ -96,6 +103,7 @@
     },
     {
       "id": "a2.ew",
+      "gems": ["Elemental Weakness"],
       "acts": [
         2
       ],
@@ -110,6 +118,7 @@
     },
     {
       "id": "a2.arsonists",
+      "gems": ["Skeletal Arsonists"],
       "acts": [
         2
       ],
@@ -121,6 +130,7 @@
     },
     {
       "id": "a2.golden",
+      "gems": ["Raging Spirits"],
       "acts": [
         2
       ],
@@ -135,6 +145,7 @@
     },
     {
       "id": "a2.jeweller",
+      "gems": ["Skeletal Sniper"],
       "acts": [
         2
       ],
@@ -146,6 +157,7 @@
     },
     {
       "id": "a34.jeweller2",
+      "gems": ["Raging Spirits"],
       "acts": [
         3,
         4
@@ -158,6 +170,7 @@
     },
     {
       "id": "a34.spectres",
+      "gems": ["Bind Spectre"],
       "acts": [
         3,
         4
@@ -173,6 +186,7 @@
     },
     {
       "id": "a34.clerics",
+      "gems": ["Skeletal Clerics"],
       "acts": [
         3,
         4
@@ -215,6 +229,7 @@
     },
     {
       "id": "asc.1",
+      "supports": ["Loyalty"],
       "acts": [
         2
       ],

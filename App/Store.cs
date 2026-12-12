@@ -79,11 +79,17 @@ internal static class Store
 internal sealed record Localized(string Ru, string En);
 internal sealed record ZoneVisit(string Id, DateTimeOffset At);
 internal sealed record MissedReward(string Id, string Zone, int Act, Localized Text, DateTimeOffset ZoneVisitedAt);
-internal sealed record ZoneInfo(int Act, bool Town, int? Level, string? Boss, string[] Tips, string[] TipsEn,
-    string[] RewardIds, JsonElement? Choice = null);
+internal sealed record ZoneInfo(int Act, int? Level, string? Boss, string[] Tips, string[] TipsEn,
+    string[] RewardIds, JsonElement? Choice = null, bool? Town = null)
+{
+    public bool IsTown(string name) => Town ?? (string.IsNullOrWhiteSpace(Boss) && RewardIds.Length == 0 &&
+        name is "Clearfell Encampment" or "The Ardura Caravan" or "Ziggurat Encampment" or "Kingsmarch" or "The Hideaway" or "All That Remains");
+}
 internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
     Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
-internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null);
+internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null,
+    string[]? Gems = null, string[]? Supports = null, int? Level = null);
+internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act);
 internal sealed record BuildSource(string Kind, DateTimeOffset ImportedAt, string TreeVersion, int NodeCount);
 internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor, BuildSource? Source);
 internal sealed partial record Build(BuildInfo Info, Step[] Steps)
@@ -153,6 +159,8 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
             Require(ids.Add(s.Id) && Regex.IsMatch(s.Id, @"\A(?!rw\.)[a-z][a-z0-9._-]{0,63}\z") && Pair(s.Text), "step.id/text");
             Require(s.Kind is "gem" or "gear" or "tree" or "ascendancy" or "defence" or "note", "kind");
             Require(s.Acts.Distinct().Count() == s.Acts.Length && s.Acts.All(acts.Contains), "acts");
+            Require(s.Level is null or (>= 1 and <= 100) && (s.Gems?.All(Text) ?? true) &&
+                (s.Supports?.All(Text) ?? true), "step.level/gems/supports");
             if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
                 route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
         }
@@ -166,6 +174,8 @@ internal sealed record Progress(int SchemaVersion, long Revision, string? Active
 {
     internal const string Builtin = "builtin-infernalist";
     public ZoneVisit[] VisitedZones { get; init; } = [];
+    public string? LastFieldZone { get; init; }
+    public int Level { get; init; } = 1;
     // Frozen membership from 0.2.0, independent of updates and missing profiles.
     private static readonly HashSet<string> Rewards = ["rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una",
         "rw.candlemass", "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"];
@@ -250,9 +260,20 @@ internal sealed class Campaign
     private Progress state;
     private readonly List<ZoneVisit> visits = [];
     public bool VisitsPending { get; private set; }
+    public string? LastFieldZone { get; private set; }
+    public int Level => state.Level;
+    public void SetLevel(int value)
+    {
+        var level = Math.Clamp(value, 1, 100);
+        if (level == Level) return;
+        var next = state with { Level = level };
+        next.Publish(path, historyOnly: true);
+        state = next;
+    }
     public void Visit(string zone)
     {
-        if (!route.Zones.ContainsKey(zone)) return;
+        if (!route.Zones.TryGetValue(zone, out var info)) return;
+        if (!info.IsTown(zone)) LastFieldZone = zone;
         visits.RemoveAll(v => v.Id == zone);
         if (visits.Count == 500) visits.RemoveAt(0);
         visits.Add(new(zone, DateTimeOffset.UtcNow));
@@ -262,7 +283,7 @@ internal sealed class Campaign
     {
         if (!VisitsPending) return;
         // History never invalidates the renderer's optimistic checklist revision.
-        var next = state with { VisitedZones = [.. visits] };
+        var next = state with { VisitedZones = [.. visits], LastFieldZone = LastFieldZone };
         next.Publish(path, historyOnly: true);
         state = next;
         VisitsPending = false;
@@ -296,6 +317,8 @@ internal sealed class Campaign
         path = Path.Combine(folder, "state.json");
         state = Progress.Open(path);
         visits.AddRange(state.VisitedZones.Reverse().OfType<ZoneVisit>().DistinctBy(v => v.Id).Take(500).Reverse());
+        LastFieldZone = state.LastFieldZone ?? visits.LastOrDefault(v =>
+            route.Zones.TryGetValue(v.Id, out var info) && !info.IsTown(v.Id))?.Id;
         imports = Path.Combine(folder, "builds");
         LoadProfiles(Path.Combine(data, "builds"), false);
         LoadProfiles(imports, true);
@@ -411,6 +434,18 @@ internal sealed class Campaign
                 items = group.Select(s => new { s.Id, t = s.Text.Ru, tEn = s.Text.En, kind = "build", s.Acts, s.Zones }) });
         return new { route.League, route.Stations, sections };
     }
+    public NowStep[] NowSteps(Area area)
+    {
+        if (area.Zone == null) return [];
+        var zone = route.Zones.GetValueOrDefault(area.Zone);
+        var current = zone?.IsTown(area.Zone) == true
+            ? LastFieldZone == null ? null : route.Zones.GetValueOrDefault(LastFieldZone)?.Act
+            : zone?.Act ?? area.Act;
+        if (current is not int act) return [];
+        var checks = Checks;
+        return Steps.Where(s => s.Acts.Contains(act) && (s.Level ?? 1) <= Level && !checks.GetValueOrDefault(s.Id))
+            .Take(5).Select(s => new NowStep(s.Id, s.Kind, s.Text, s.Gems ?? [], s.Supports ?? [], act)).ToArray();
+    }
     public object Payload(Area area)
     {
         var z = area.Zone == null ? null : route.Zones.GetValueOrDefault(area.Zone);
@@ -419,7 +454,8 @@ internal sealed class Campaign
         var available = Active?.Steps.Where(s => !checks.GetValueOrDefault(s.Id)) ?? [];
         var tip = available.FirstOrDefault(s => area.Zone != null && s.Zones?.Contains(area.Zone) == true)
             ?? available.FirstOrDefault(s => s.Zones is not { Length: > 0 } && act is int a && s.Acts.Contains(a));
-        return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.Town ?? false, known = z != null,
+        return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.IsTown(area.Zone!) ?? false, known = z != null,
+            LastFieldZone, nowSteps = NowSteps(area),
             boss = z?.Boss, choice = z?.Choice, rewardIds = z?.RewardIds ?? [], tips = z?.Tips ?? [], tipsEn = z?.TipsEn ?? [],
             buildTips = tip == null ? Array.Empty<string>() : [tip.Text.Ru], buildTipsEn = tip == null ? Array.Empty<string>() : [tip.Text.En],
             activeBuild = ActiveBuild, logFile = Store.Log, MissedRewards };

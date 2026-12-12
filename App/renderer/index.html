@@ -45,7 +45,9 @@
   .bar:has(#profile:not([hidden])){flex-wrap:wrap;padding-left:0}
   .bar:has(#profile:not([hidden])) .title{padding-left:10px}
   #profile{order:1;flex:0 0 100%;min-width:0;width:100%;display:flex;gap:10px;padding:0 14px;border-top:1px solid var(--line);font:inherit;font-weight:600;color:var(--text)}
-  #profile span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #profile{height:auto;min-height:44px;text-align:left}
+  #profile span:last-child{min-width:0;padding:4px 0}
+  @media(max-width:360px){#profile{padding:0 9px;gap:7px}}
   #profile:after{content:'';flex:none;margin-left:auto;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
   #picker{background:var(--bg);color:var(--text);border:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0}
   #picker[open]{display:flex;flex-direction:column}
@@ -122,7 +124,30 @@
   .current .item input:checked + span{color:#92d8ac;text-decoration:none}
   #tab-plan{display:flex;flex-direction:column;padding:0;overflow:hidden}
   #tab-plan.hidden{display:none}
-  #routeScroll,#sections{overflow:auto;padding:0 10px 18px;overflow-anchor:none}
+  #routeScroll{overflow:auto;padding:0 10px 18px;overflow-anchor:none}
+  #townLine{padding:4px 14px;color:#f2bb79;font-size:13px;background:var(--accent-soft)}
+  #progressRow,#nowHead,#levelControl{display:flex;align-items:center}
+  #switchView{flex:1;min-width:0}
+  #progressRow:has(#levelControl:not([hidden])) .track{display:none}
+  #progressRow:has(#levelControl:not([hidden])) .prog{gap:6px;padding:0 6px;justify-content:space-between}
+  #levelControl{flex:none;font-size:13px;gap:2px}
+  #levelControl button{color:var(--accent);border-radius:6px;background:var(--panel-2)}
+  #levelControl button:hover:not(:disabled){background:var(--line)}
+  #charLevel{padding:0 6px;white-space:nowrap}
+  #nowHead{justify-content:space-between;gap:4px;flex-wrap:wrap}
+  #nowTitle{margin:0;font-size:16px;color:#f2bb79}
+  #now{margin:8px 0 12px}
+  #route>#now{margin-left:-31px}
+  #now:not(.empty){background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px 0}
+  #now.empty{font-size:13px;color:#bbc3cf;text-align:center}
+  #now article{border-top:1px solid var(--line);padding:8px 0;line-height:20px}
+  #now article:first-child{margin-top:7px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chips button{margin:0;display:flex;align-items:center;gap:8px;max-width:100%;min-width:44px;border-color:#536175;font-weight:600;overflow-wrap:anywhere}
+  .chips button:after{content:'';flex:none;width:8px;height:10px;border:1px solid currentColor;border-radius:2px;box-shadow:-3px -3px 0 -1px var(--panel-2),-3px -3px 0 currentColor;margin:3px 0 0 3px;color:#bbc3cf}
+  .chips button.success,.chips button.success:after{color:#92d8ac}
+  #levelError,.chips button.error{color:#ff998b}
+  @media(max-width:360px){#now:not(.empty){padding:6px 7px 0}#nowTitle{font-size:15px}#charLevel{padding:0 3px}}
   #sections{padding-top:6px}
   #logpath{user-select:text}
   @media(max-height:500px){.current{padding:9px}.current h1{font-size:20px}.tips{margin-top:7px}}
@@ -274,18 +299,35 @@
   </div>
 
   <main id="tab-plan">
+    <div id="townLine" role="status" hidden></div>
+    <div id="progressRow">
     <button class="prog" id="switchView" aria-controls="sections" aria-expanded="false">
       <span data-text="campaign"></span>
       <span class="track"><i id="barfill"></i></span>
       <span><b id="done">0</b> / <span id="total">0</span></span>
       <span id="switchLabel"></span>
     </button>
+    </div>
+    <div id="levelError" role="alert" hidden data-text="levelError"></div>
     <details id="missed" hidden>
       <summary></summary>
       <div id="rewardList"></div>
     </details>
-    <div id="routeScroll" tabindex="0" role="region" data-label="routeScroll"><div id="route"></div></div>
-    <div id="sections" hidden></div>
+    <div id="routeScroll" tabindex="0" role="region" data-label="routeScroll">
+      <div id="route"></div>
+      <section id="now" hidden>
+        <div id="nowHead">
+          <h2 id="nowTitle"></h2>
+          <div id="levelControl">
+            <output id="charLevel"></output>
+            <button class="btn" id="levelDown" data-label="levelDown">−</button>
+            <button class="btn" id="levelUp" data-label="levelUp">+</button>
+          </div>
+        </div>
+        <div id="nowRows" aria-live="polite"></div>
+      </section>
+      <div id="sections" hidden></div>
+    </div>
   </main>
 
   <main id="tab-price" class="hidden">
@@ -427,6 +469,17 @@ const strings = {
   failed: ["Не удалось загрузить план. Перезапусти панель.", "Could not load the plan. Restart the panel."],
   act: ["Акт", "Act"],
   level: ["Ур.", "Lv."],
+  areaLevel: ["Ур. зоны", "Area level"],
+  levelUp: ["Повысить уровень персонажа", "Increase character level"],
+  levelDown: ["Понизить уровень персонажа", "Decrease character level"],
+  levelError: ["Не удалось обновить уровень", "Could not update level"],
+  takeNow: ["Взять сейчас", "Take now"],
+  buildSteps: ["Шаги билда", "Build steps"],
+  noSteps: ["На этом уровне по плану ничего нового", "Nothing new planned for this level"],
+  gemCopied: ["Скопировано", "Copied"],
+  gemError: ["Не скопировано", "Copy failed"],
+  inTown: ["В городе · последняя зона:", "In town · last area:"],
+  lastArea: ["Последняя зона", "Last area"],
   estimate: [" по уровню", " (estimated from level)"],
   claimed: ["Получено", "Claimed"],
   earned: [" · получено", " · claimed"],
@@ -789,7 +842,13 @@ function codeError(error) {
   if (/save|write|сохран|запис|доступ/i.test(reason)) return 'importFailed';
   return 'brokenCode';
 }
+// The bridge has one boot reply slot. Share a pending request, never overwrite it.
+let pendingBoot;
+function snapshot() {
+  return pendingBoot ??= Promise.resolve(call('boot')).finally(() => pendingBoot = null);
+}
 async function selectBuild(id, timeout) {
+  if (pendingBoot) await Promise.race([pendingBoot, timeout]);
   const result = await Promise.race([call('setBuild', id), timeout]);
   const snapshot = result?.plan ? result : await Promise.race([call('boot'), timeout]);
   if (snapshot?.activeBuild !== id || !snapshot.plan?.sections) throw new Error('build');
@@ -891,6 +950,7 @@ function renderPlan() {
         else delete checked[item.id];
         call('check', item.id, cb.checked);
         refreshCounts();
+        if (sec.kind === 'build') refreshNow();
       });
       const sp = document.createElement('span');
       checklistLine(sp, item);
@@ -1018,18 +1078,122 @@ const nextStops = new Map([
   ['Domain of the Beast',["Asala's Dream","Doryani's Dream","Tavakai's Dream","Oriana's Dream"]]
 ]);
 
-let lastZone;
+const nowBox = el('now');
+let nowSteps, characterLevel, savingLevel = false, nowRevision = 0;
+function chip(name) {
+  const button = node('button',name);
+  button.className = 'action';
+  button.disabled = !has('copyText');
+  button.title = `${t('copy')}: ${name}`;
+  button.setAttribute('aria-label',button.title);
+  let timer;
+  button.onclick = async () => {
+    let ok;
+    try { ok = await call('copyText',name) !== false; } catch { ok = false; }
+    button.className = ok ? 'action success' : 'action error';
+    button.textContent = t(ok ? 'gemCopied' : 'gemError');
+    clearTimeout(timer);
+    timer = setTimeout(() => { button.className = 'action'; button.textContent = name; },1400);
+  };
+  return button;
+}
+function placeNow() {
+  const list = !el('sections').hidden;
+  if (list) el('sections').before(nowBox);
+  else el('route').querySelector('.current').after(nowBox);
+  el('routeScroll').setAttribute('aria-label',t(list ? 'list' : 'routeScroll'));
+}
+function renderLevel() {
+  el('charLevel').textContent = `${t('level')} ${characterLevel}`;
+  el('levelDown').disabled = characterLevel <= 1 || !has('setLevel');
+  el('levelUp').disabled = characterLevel >= 100 || !has('setLevel');
+}
+function renderNow() {
+  const rows = el('nowRows'), control = el('levelControl');
+  rows.replaceChildren();
+  nowBox.hidden = control.hidden = !activeBuild || !Array.isArray(nowSteps);
+  if (nowBox.hidden) return;
+  const steps = nowSteps.slice(0,5), empty = !steps.length;
+  nowBox.classList.toggle('empty',empty);
+  el('nowHead').hidden = empty;
+  const host = el(empty ? 'progressRow' : 'nowHead');
+  if (control.parentElement !== host) host.append(control);
+  renderLevel();
+  if (empty) { rows.textContent = t('noSteps'); return; }
+  const pob = builds.find(b => b.id === activeBuild)?.source?.kind === 'pob';
+  el('nowTitle').textContent = t(pob ? 'buildSteps' : 'takeNow');
+  for (const {text,gems,supports} of steps) {
+    const row = node('article',text[lang] || text.en || text.ru);
+    const names = [gems,supports].filter(Array.isArray).flat().filter(n => typeof n === 'string' && n.trim());
+    if (names.length) {
+      const chips = node('div','');
+      chips.className = 'chips';
+      chips.append(...names.map(chip));
+      row.append(chips);
+    }
+    rows.append(row);
+  }
+}
+async function refreshNow() {
+  // Native hosts push steps after check/reset/setLevel. Only poll boot-only hosts.
+  if (!activeBuild || !Array.isArray(nowSteps) || Array.isArray(lastZone?.nowSteps)) return;
+  const revision = ++nowRevision;
+  try {
+    if (pendingBoot) await pendingBoot;
+    if (revision !== nowRevision) return;
+    const data = await snapshot();
+    if (revision !== nowRevision || data?.activeBuild !== activeBuild || !Array.isArray(data.nowSteps)) return;
+    nowSteps = data.nowSteps;
+    renderNow();
+  } catch { /* Keep the last available steps. */ }
+}
+async function changeLevel(delta) {
+  if (savingLevel) return;
+  const next = characterLevel + delta, build = activeBuild;
+  savingLevel = true;
+  el('levelError').hidden = true;
+  try {
+    const result = await call('setLevel', next);
+    if (build !== activeBuild) return;
+    if (result === false || result?.ok === false) throw new Error('level');
+    characterLevel = next;
+    renderLevel();
+    if (Array.isArray(result?.nowSteps)) {
+      nowRevision++;
+      nowSteps = result.nowSteps;
+      renderNow();
+    } else refreshNow();
+  } catch { el('levelError').hidden = false; }
+  finally { savingLevel = false; }
+}
+el('levelDown').onclick = () => changeLevel(-1);
+el('levelUp').onclick = () => changeLevel(1);
+
+let lastZone, lastField;
+function routeZone(z) {
+  if (!z?.town) {
+    if (z?.zone) lastField = z;
+    return z;
+  }
+  const name = z.lastFieldZone;
+  if (!name) return z;
+  if (lastField?.zone === name) return lastField;
+  // Cold start in town: only the field name persists, not its live tips or level.
+  const index = acts.findIndex(stops => stops.some(([stop]) => stop === name || nextStops.get(stop)?.includes(name)));
+  return {zone:name, known:index >= 0, act:index >= 0 ? index + 1 : null};
+}
 function currentCard(z, stop) {
   const card = node('section','');
   card.className = 'current';
   card.setAttribute('aria-current','step');
   const tag = node('div', !z?.zone ? t('waiting') : !z.known ? t('unknown') : z.town ? t('town') : t('here'));
   tag.className = 'tag';
+  if (lastZone?.town && lastZone.lastFieldZone) tag.textContent = t('lastArea');
   const title = node('h1',z?.zone || t('wait'));
   title.id = 'zonename';
   card.append(tag,title);
   if (z?.zone) {
-    const meta = node('div',[z.act && `${t('act')} ${z.act}${z.known ? '' : t('estimate')}`, z.level && `${t('level')} ${z.level}`,z.code].filter(Boolean).join('   ·   '));
+    const meta = node('div',[z.act && `${t('act')} ${z.act}${z.known ? '' : t('estimate')}`, z.level && `${t('areaLevel')} ${z.level}`,z.code].filter(Boolean).join('   ·   '));
     meta.className = 'meta';
     card.append(meta);
   }
@@ -1059,7 +1223,7 @@ function currentCard(z, stop) {
       card.append(label);
     }
   }
-  if (activeBuild && z?.zone && z.buildTips?.length) {
+  if (activeBuild && !Array.isArray(nowSteps) && z?.zone && z.buildTips?.length) {
     const step = node('div','');
     step.className = 'buildStep';
     const heading = node('div', t('buildStep'));
@@ -1079,23 +1243,29 @@ function currentCard(z, stop) {
 
 function locate() {
   const pane = el('routeScroll'), card = pane.querySelector('.current');
-  if (!pane.clientHeight || !card) return;
+  if (!pane.clientHeight || !card || el('route').hidden) return;
   const prev = card.previousElementSibling;
   const room = pane.clientHeight - card.offsetHeight;
-  const anchor = prev && room > 200 ? prev : card;
+  const anchor = nowBox.hidden && prev && room > 200 ? prev : card;
   pane.scrollTop += anchor.getBoundingClientRect().top - pane.getBoundingClientRect().top - 7;
 }
 el('switchView').onclick = () => {
   const list = el('sections').hidden;
   el('sections').hidden = !list;
-  el('routeScroll').hidden = list;
+  el('route').hidden = list;
+  placeNow();
+  el('routeScroll').scrollTop = 0;
   el('switchView').setAttribute('aria-expanded',list);
   el('switchLabel').textContent = list ? t('back') : t('forward');
   if (!list) locate();
 };
 
-function applyZone(z) {
-  lastZone = z;
+function applyZone(actual) {
+  lastZone = actual;
+  const z = routeZone(actual), line = el('townLine');
+  line.hidden = !actual?.town || !actual.lastFieldZone;
+  line.textContent = line.hidden ? '' : `${t('inTown')} ${z.zone}`;
+  line.title = actual?.town ? actual.zone : '';
   const waiting = !z?.zone;
   const act = waiting ? null : z.act;
   activeSec = ACT_SEC[act] || null;
@@ -1131,6 +1301,7 @@ function applyZone(z) {
       route.append(station);
     });
   });
+  placeNow();
   if (plan) refreshCounts();
   locate();
 }
@@ -1147,6 +1318,7 @@ el('reset').addEventListener('click', () => {
   call('resetChecks');
   document.querySelectorAll('.item input').forEach(cb => { cb.checked = false; });
   refreshCounts();
+  refreshNow();
 });
 
 // tabs
@@ -1243,7 +1415,17 @@ function pinned(value) {
   el('pin').classList.toggle('on', !!value);
   el('pin').setAttribute('aria-pressed', !!value);
 }
-call('onZone', applyZone);
+call('onZone', z => {
+  // boot() also replays the zone. Do not recenter or request another boot on replay.
+  const changed = z?.zone !== lastZone?.zone || z?.lastFieldZone !== lastZone?.lastFieldZone || z?.act !== lastZone?.act;
+  if (changed || !lastZone || !Array.isArray(nowSteps)) applyZone(z);
+  else lastZone = z;
+  if (Array.isArray(z?.nowSteps)) {
+    nowRevision++;
+    nowSteps = z.nowSteps;
+    renderNow();
+  } else if (changed) refreshNow();
+});
 call('onPrice', renderPrice);
 call('onPinned', pinned);
 
@@ -1307,7 +1489,7 @@ call('onMissedRewards', rewards => {
   renderMissed();
 });
 async function init() {
-  const boot = await call('boot');
+  const boot = await snapshot();
   showSettings(boot?.settings);
   if (Array.isArray(boot?.missedRewards)) {
     missedRewards = boot.missedRewards;
@@ -1334,6 +1516,11 @@ function loadPlan(boot) {
   plan = boot.plan;
   builds = Array.isArray(boot.builds) ? boot.builds : null;
   activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
+  nowRevision++;
+  nowSteps = boot.nowSteps;
+  characterLevel = boot.level ?? 1;
+  el('levelError').hidden = true;
+  renderNow();
   el('profile').hidden = !builds;
   el('profile').disabled = !has('setBuild');
   el('profileName').textContent = currentName();
@@ -1360,6 +1547,7 @@ function localize() {
   if (!plan) el('sections').textContent = t(planStatus);
   else {
     el('profileName').textContent = currentName();
+    renderNow();
     renderPlan();
   }
   applyZone(lastZone);

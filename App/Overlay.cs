@@ -288,10 +288,18 @@ internal sealed class Overlay : Form
             {
                 case "importBuild":
                 case "deleteBuild":
+                case "setLevel":
                     var reply = args[0].GetString();
                     if (reply == null || !reply.StartsWith("profile:", StringComparison.Ordinal)) break;
                     try
                     {
+                        if (method == "setLevel")
+                        {
+                            campaign.SetLevel(args[1].GetInt32());
+                            Send(reply, new { ok = true, campaign.Level, nowSteps = campaign.NowSteps(area) });
+                            Zone(area);
+                            break;
+                        }
                         var value = args[1].ValueKind == JsonValueKind.String ? args[1].GetString()! : "";
                         if (method == "importBuild")
                         {
@@ -316,6 +324,7 @@ internal sealed class Overlay : Form
                     var firstBoot = !ready;
                     ready = true;
                     Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
+                        campaign.Level, campaign.LastFieldZone, nowSteps = campaign.NowSteps(area),
                         state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
                         version = Updater.VersionText, autoUpdate = updates.Auto, campaign.MissedRewards, settings });
                     Zone(area);
@@ -323,7 +332,7 @@ internal sealed class Overlay : Form
                     break;
                 case "setSettings": ChangeSettings(args[0].Deserialize<SettingsPatch>(Store.Json) ?? new()); break;
                 case "updateStatus": updates.Replay(); break;
-                case "checkForUpdates": _ = updates.CheckAsync(); break;
+                case "checkForUpdates": _ = updates.CheckAsync(force: true); break;
                 case "setAutoUpdate": updates.SetAuto(args[0].GetBoolean()); break;
                 case "applyUpdate": _ = updates.InstallAsync(() => Dispatch(Close)); break;
 
