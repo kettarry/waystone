@@ -223,6 +223,27 @@
 
   main{flex:1;min-height:0;overflow-y:auto;padding:7px 10px 24px}
   main.hidden{display:none}
+  .tools{padding:10px 12px 24px;scroll-padding:8px}
+  .tools h1,.tools h2{margin:0;font-size:17px;line-height:1.35}
+  .tools h2{font-size:16px}
+  .tools p{margin:4px 0;color:#b9c3cf;font-size:13px}
+  .tools article{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:8px}
+  .tools .toolRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+  .tools .action,.tools input,.tools summary{font:inherit;margin:0;min-height:44px;min-width:44px}
+  .tools .action{padding:6px 10px;font-weight:600;flex:auto;margin-top:5px;border-color:#485363}
+  .tools .action:only-child{width:100%}
+  .tools .toolRow h1 + button{flex:none;margin:0}
+  .tools .primary{color:var(--bg);background:var(--accent);border-color:transparent}
+  .tools .primary:focus-visible{outline-color:var(--bg);outline-offset:-4px}
+  .tools .primary:hover{background:#f4bd7c}
+  .tools .action:disabled{background:var(--panel-2);color:var(--dim);cursor:default}
+  .tools summary{cursor:pointer;padding:11px 0;color:var(--accent);font-weight:600}
+  .tools details{margin-top:7px;border-top:1px solid var(--line)}
+  .tools label{display:block;color:#c5cfdb;margin:8px 0}
+  .tools input{display:block;width:100%;margin-top:3px;padding:7px;color:var(--text);background:var(--panel);border:1px solid #738095;border-radius:6px;user-select:text}
+  .tools [role=alert],.tools .danger{color:#ffa799}
+  .tools .signal{color:#93e5b3;font-weight:600}
+  .tools [role=status]:empty{display:none}
 
   /* progress */
   .prog{display:flex;align-items:center;gap:10px;padding:0 14px;font:inherit;font-size:12px;color:var(--dim);background:none;border:none;cursor:pointer}
@@ -343,7 +364,7 @@
   <nav id="tradeNav" data-label="trade" hidden>
     <button class="tab" data-page="trade" aria-controls="tab-trade" data-text="whispers"></button>
     <button class="tab" data-page="price" aria-controls="tab-price" data-text="price"></button>
-    <!-- Watchlist: add a data-page button and main only with a working bridge. -->
+    <button class="tab" data-page="watchlist" aria-controls="tab-watchlist" data-text="watchlist"></button>
   </nav>
 
   <main id="tab-plan">
@@ -407,11 +428,13 @@
     </dialog>
   </main>
 
+  <main id="tab-watchlist" class="hidden tools" tabindex="-1" data-label="watchlist"></main>
+  <main id="tab-filters" class="hidden tools" tabindex="-1" data-label="filters"></main>
   <main id="tab-more" class="hidden" tabindex="-1" data-label="more">
     <h1 data-text="more"></h1>
     <button class="action" data-page="info" data-text="info"></button>
     <button class="action" data-page="info" data-jump="updateHeading" data-text="updates"></button>
-    <!-- Filters: add a data-page action here once the catalog is connected. -->
+    <button class="action" data-page="filters" data-text="filters"></button>
   </main>
 
   <main id="tab-info" class="hidden" tabindex="-1" data-label="info">
@@ -472,6 +495,8 @@
 <script>
 // [Russian, English]. Bridge content is matched exactly to preserve custom plans.
 const strings = {
+  watchlist: ['Избранное','Watchlist'],
+  filters: ['Фильтры добычи','Loot filters'],
   missed: ["Пропущено наград", "Missed rewards"],
   markClaimed: ["Отметить полученной", "Mark as claimed"],
   windowTitle: ["Окно", "Window"],
@@ -1609,9 +1634,310 @@ clearDialog.onclose = async () => {
   } catch { whisperNotice('clearFailed', 'error'); }
 };
 
-// tabs
-// Secondary page -> bottom section. Register watchlist:trade, filters:more, tree:plan here.
-const parentSection = {price:'trade', info:'more'};
+// Local tools. The bridge owns storage, medians, alert transitions and external destinations.
+const tools = (() => {
+  const watch = el('tab-watchlist'), loot = el('tab-filters');
+  const tr = (ru,en) => lang === 'ru' ? ru : en;
+  const errors = {
+    invalidRequest:['Проверь формат и длину полей.','Check field format and length.'],
+    unknownCommand:['Недоступно в этой версии.','Unavailable in this version.'],
+    clickRequired:['Нажми кнопку ещё раз.','Click the button again.'],
+    busy:['Очередь занята. Повтори позже.','Busy. Try again shortly.'],
+    invalidData:['Проверь данные, дубликаты и лимит 20 поисков.','Check values, duplicates and the 20-search limit.'],
+    notFound:['Поиск не найден. Обнови список.','Search not found. Reload the list.'],
+    notBound:['Сначала привяжи ссылку.','Link a search first.'],
+    noTarget:['Сначала задай цель.','Set a target first.'],
+    unknownFilter:['Неизвестный фильтр.','Unknown filter.'],
+    alreadyExported:['Комплект уже есть. Перезаписи нет.','Bundle already exists. Nothing overwritten.'],
+    notExported:['Комплект не найден или неполон.','Bundle missing or incomplete.'],
+    integrity:['Файл не прошёл проверку.','File verification failed.'],
+    network:['Ошибка сети. Проверь подключение.','Network error. Check your connection.'],
+    cancelled:['Отменено или вышло время.','Cancelled or timed out.'],
+    storage:['Нет доступа к файлам.','Cannot access files.'],
+    openFailed:['Не удалось открыть.','Could not open.'],
+    internal:['Не получилось. Повтори позже.','Something went wrong. Try again later.']
+  };
+  const errorText = code => tr(...(Object.hasOwn(errors,code) ? errors[code] : errors.internal));
+  let booted = false, items = [], editor, lastCatalog;
+  function row(...children) {
+    const r = node('div',''); r.className = 'toolRow'; r.append(...children); return r;
+  }
+  function button(key, title, action, style = '') {
+    const b = node('button',title);
+    b.type = 'button'; b.className = 'action ' + style; b.dataset.tool = key;
+    b.onclick = e => {
+      if (e.isTrusted && !b.closest('[aria-busy=true]')) action(b);
+    };
+    return b;
+  }
+  function focus(target) {
+    if (!target?.getClientRects().length || document.querySelector('dialog[open]')) return;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  }
+  function message(text, failure = false) {
+    const p = node('p',text); p.setAttribute('role',failure ? 'alert' : 'status'); p.tabIndex = -1; return p;
+  }
+  // No await or deferred dispatch before call: external commands need the live click.
+  async function request(key, arg) {
+    try { return await call(key,arg) ?? {ok:false,error:'unknownCommand'}; }
+    catch { return {ok:false,error:'internal'}; }
+  }
+  async function run(b, key, arg, done, onError) {
+    const page = b.closest('main');
+    const notice = message(key === 'lootExport' ? tr('Скачивание и проверка…','Downloading and verifying…') : tr('Подожди…','Working…'));
+    page.querySelector('.feedback')?.remove();
+    notice.className = 'feedback';
+    b.parentNode.after(notice);
+    page.ariaBusy = 'true';
+    const inputs = page.querySelectorAll('input');
+    for (const input of inputs) input.readOnly = true;
+    const result = await request(key,arg);
+    for (const input of inputs) input.readOnly = false;
+    page.ariaBusy = 'false';
+    notice.remove();
+    if (result.ok) done?.(result.value);
+    else {
+      const error = message(errorText(result.error),true);
+      error.className = 'feedback';
+      const anchor = b.isConnected ? b : page.querySelector(`[data-tool="${b.dataset.tool}"]`);
+      anchor.parentNode.after(error);
+      onError?.(error);
+      focus(error);
+    }
+  }
+  async function show(page, folderId) {
+    if (page.ariaBusy === 'true' || (page === watch && editor)) return;
+    page.replaceChildren(message(tr('Загрузка…','Loading…')));
+    if (!booted) return;
+    page.ariaBusy = 'true';
+    const result = await request(page === watch ? 'watchList' : 'lootInfo');
+    page.ariaBusy = 'false';
+    if (!result.ok || !Array.isArray(page === watch ? result.value : result.value?.filters)) {
+      const broken = page === watch && result.error === 'invalidData';
+      page.replaceChildren(message(broken ? tr('Список повреждён или другой версии. Проверь резервную копию перед ручным восстановлением.','Damaged or incompatible list. Check the backup before manual recovery.') : errorText(result.error),true),
+        row(button('retry',tr('Повторить','Retry'),()=>{ focus(page); show(page); })));
+      if (broken) page.append(row(button('backup',tr('Проверить копию','Check backup'),b=>run(b,'watchBackup',undefined,copy=>{
+        page.querySelector('.backup')?.remove();
+        const info = message(tr('В копии поисков: ','Searches in backup: ') + copy.length);
+        info.className = 'backup'; page.append(info); focus(info);
+      }))));
+    } else if (page === watch) {
+      items = result.value; list();
+    } else catalog(result.value,folderId);
+  }
+  function release() {
+    return button('release',tr('Открыть релиз ↗','View release ↗'),b=>run(b,'lootRelease'));
+  }
+  function catalog(data, folderId) {
+    lastCatalog = data;
+    loot.replaceChildren(node('h1',t('filters')),node('p',`${data.author} · ${data.version} · ` + tr('снимок, не обязательно последняя версия','snapshot, may not be latest')),
+      node('p',tr('Подпишись через Follow на сайте или скачай комплект с проверкой SHA-256 и LICENSE (MIT).','Select Follow on the site or download the SHA-256 checked bundle with LICENSE (MIT).')));
+    if (!data.filters.length) loot.append(message(tr('Нет фильтров.','No filters.')));
+    for (const {id,name,exported} of data.filters) {
+      const card = node('article','');
+      const follow = button('follow','Follow ↗',b=>run(b,'lootFollow',{id}));
+      const action = exported ? button('folder',tr('Открыть папку','Open folder'),b=>run(b,'lootOpenFolder',{id})) :
+        button('download',tr('Скачать','Download'),b=>run(b,'lootExport',{id},()=>show(loot,id),error=>{
+          error.append(' ',tr('Можно открыть релиз ниже.','You can open the release below.'));
+          error.after(row(loot.querySelector('[data-tool=release]')));
+        }),'primary');
+      card.append(node('h2',name));
+      if (exported) card.append(node('p',tr('Скачано · установка вручную','Downloaded · install manually')));
+      card.append(row(follow,action)); loot.append(card);
+      if (exported && folderId === id) focus(action);
+    }
+    loot.append(node('p',tr('Установка: в настройках игры открой папку фильтров. Сам скопируй туда .filter, сохрани LICENSE и выбери фильтр в игре. Waystone не проверяет установку.','In game settings, open the filters folder. Copy the .filter there yourself, keep LICENSE and select the filter in game. Waystone does not check installation.')),
+      row(button('profile',tr('Автор ↗','Author ↗'),b=>run(b,'lootProfile')),release()));
+  }
+
+  const title = q => [q.name,q.base].filter(Boolean).join(' · ');
+  const date = at => new Date(at).toLocaleString(lang,{dateStyle:'short',timeStyle:'short'});
+  function about(item) {
+    const q = item.query;
+    return [node('h2',title(q)),node('p',`${q.league} · ${q.currency}`)];
+  }
+  function list(id, key, expanded = false) {
+    editor = null;
+    watch.onkeydown = null;
+    const add = button('add',tr('+ Добавить','+ Add'),()=>edit('add'),'primary');
+    add.disabled = items.length >= 20;
+    watch.replaceChildren(row(node('h1',`${t('watchlist')} · ${items.length}/20`),add));
+    if (!items.length) watch.append(node('p',tr('Нет поисков. Добавь ссылку с официального трейда PoE 2. Цены вводишь ты, запросов в фоне нет.','No searches. Add a link from the official PoE 2 trade site. Enter prices manually, no background requests.')));
+    if (add.disabled) watch.append(node('p',tr('Лимит 20. Удали поиск, чтобы добавить другой.','Limit reached. Remove a search to add another.')));
+    let target;
+    for (const item of items) {
+      const card = watchCard(item);
+      watch.append(card);
+      if (item.id === id) {
+        card.querySelector('details').open = expanded;
+        target = card.querySelector(`[data-tool="${key}"]`) || card.querySelector('summary');
+      }
+    }
+    if (key) {
+      if (target && !expanded) target.closest('article').scrollIntoView({block:'start'});
+      focus(target || add);
+    }
+  }
+  function update(item,key,expanded) {
+    const index = items.findIndex(x=>x.id === item.id);
+    if (index < 0) items.unshift(item); else items[index] = item;
+    list(item.id,key,expanded);
+  }
+  function watchCard(item) {
+    const {id,alert,query:q,history,paused,state,checkedAt} = item;
+    const card = node('article','');
+    card.append(...about(item));
+    const last = history.at(-1);
+    const status = {new:tr('Без проверок','Not checked'),empty:tr('Нет предложений','No listings'),thin:tr('Мало цен · нужно 3','Too few prices · need 3'),ok:tr('Медиана','Median')};
+    const price = n => `${n} ${q.currency}`;
+    card.append(node('strong',state === 'ok' && last ? `${status.ok}: ${price(last.price)}` : status[state]));
+    if (checkedAt) card.append(node('p',date(checkedAt) + (state === 'ok' && Date.now()-Date.parse(checkedAt)>3600000 ? tr(' · устарело',' · stale') : '')));
+    if (alert?.unread) {
+      const badge = message(tr('Цель достигнута: ≤ ','Target reached: ≤ ')+price(alert.target)); badge.className = 'signal';
+      card.append(badge,row(button('ack',tr('Прочитано','Dismiss'),b=>run(b,'watchAck',{id},x=>update(x,'mark')))));
+    }
+    const open = item.searchUrl ? button('open',tr('Открыть ↗','Open ↗'),b=>run(b,'watchOpen',{id})) : button('bind',tr('Привязать','Link'),()=>edit('bind',item));
+    card.append(row(open,button('mark',tr('Ввести цены','Enter prices'),()=>edit('mark',item),'primary')));
+    const details = node('details','');
+    details.append(node('summary',tr('История и цель','History & target') + (alert ? ` ≤ ${price(alert.target)}` : '') + (paused ? tr(' · пауза',' · paused') : alert && !alert.enabled ? tr(' · выкл.',' · off') : '')));
+    const summary = message('');
+    details.append(summary);
+    details.ontoggle = async () => {
+      if (!details.open || !details.isConnected || !last) return;
+      summary.textContent = tr('Загрузка…','Loading…');
+      const result = await request('watchSummary',{id});
+      if (!result.ok) { summary.textContent = errorText(result.error); return; }
+      const {current,deltaPercent} = result.value;
+      summary.textContent = current ? tr('За последний час: ','Within the last hour: ') + price(current.price) + (deltaPercent == null ? '' : ` · ${deltaPercent.toFixed(1)}%`) : tr('Нет свежей медианы','No recent median');
+    };
+    function change(key,label,method,args = {}) {
+      return button(key,label,b=>run(b,method,{id,...args},x=>update(x,key,true)));
+    }
+    const controls = row(button('target',tr('Задать цель','Set target'),()=>edit('target',item)));
+    if (alert) {
+      controls.append(change('toggle',alert.enabled ? tr('Выключить','Turn off') : tr('Включить','Turn on'),'watchTarget',{target:alert.target,enabled:!alert.enabled}));
+      if (alert.fired) controls.append(change('rearm',tr('Взвести снова','Rearm'),'watchRearm'));
+    }
+    if (alert || paused) controls.append(change('pause',paused ? tr('Продолжить','Resume') : tr('Пауза','Pause'),'watchPause',{paused:!paused}));
+    details.append(controls);
+    const manage = row();
+    if (item.searchUrl) manage.append(button('bind',tr('Перепривязать','Relink'),()=>edit('bind',item)));
+    manage.append(button('remove',tr('Удалить','Delete'),()=>edit('remove',item),'danger'));
+    details.append(manage,node('p',tr('История медиан · ','Median history · ')+history.length));
+    for (const point of [...history].reverse()) details.append(node('p',`${date(point.at)} · ${price(point.price)} · ${tr('продавцов','sellers')}: ${point.sellers}`));
+    card.append(details); return card;
+  }
+
+  function leagueFrom(url) {
+    const match = /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/((?:[A-Za-z0-9_-]|%[0-9A-Fa-f]{2})+)\/[A-Za-z0-9_-]+$/.exec(url);
+    if (!match || url.length > 2048) return '';
+    try {
+      const league = decodeURIComponent(match[1]);
+      return /[\/\\.?#%\x00-\x1f\x7f]/.test(league) || league.length > 160 ? '' : league;
+    } catch { return ''; }
+  }
+  function amount(text) {
+    if (!/^\d+(?:[.,]\d+)?$/.test(text)) return null;
+    const value = Number(text.replace(',','.'));
+    return value > 0 && value <= Number.MAX_SAFE_INTEGER && value >= 1e-28 ? value : null;
+  }
+  function edit(mode,item,draft) {
+    const id = item?.id;
+    const expanded = mode === 'remove' || mode === 'target' || (mode === 'bind' && !!item.searchUrl);
+    const cancel = button('cancel',tr('Отмена','Cancel'),()=>list(id,mode,expanded));
+    const labels = {add:tr('Добавить поиск','Add search'),bind:tr('Привязать поиск','Link search'),mark:tr('Записать цены','Record prices'),target:tr('Цель','Target'),remove:tr('Удалить вместе с историей?','Delete with history?')};
+    watch.replaceChildren(node('h1',labels[mode]));
+    watch.scrollTop = 0;
+    if (item) watch.append(...about(item));
+    const fields = {};
+    function field(name,label,value = '') {
+      const wrap = node('label',label);
+      const input = fields[name] = node('input','');
+      input.name = name; input.value = draft?.[name] ?? value; input.autocomplete = 'off';
+      wrap.append(input); watch.append(wrap); return input;
+    }
+    editor = () => edit(mode,item,Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])));
+    function invalid(input,text) {
+      const error = message(text,true); error.id = 'toolError';
+      input.parentNode.after(error); input.setAttribute('aria-describedby',error.id); input.ariaInvalid = 'true';
+      focus(input); error.scrollIntoView({block:'nearest'});
+    }
+    function save(b) {
+      watch.querySelectorAll('[role=alert]').forEach(n=>n.remove());
+      for (const input of Object.values(fields)) { input.removeAttribute('aria-describedby'); input.ariaInvalid = 'false'; }
+      if (mode === 'remove') return run(b,'watchRemove',{id},()=>{
+        items = items.filter(x=>x.id !== id); list(null,'add');
+      });
+      if (mode === 'mark') {
+        const prices = fields.prices.value.trim().split(/\s+/).map(amount);
+        if (prices.length > 5 || prices.includes(null)) return invalid(fields.prices,tr('От 1 до 5 положительных цен через пробел.','Enter 1–5 positive prices separated by spaces.'));
+        return run(b,'watchMark',{id,prices},x=>update(x,'mark'));
+      }
+      if (mode === 'target') {
+        const target = amount(fields.target.value.trim());
+        if (!target) return invalid(fields.target,tr('Укажи цену больше нуля.','Enter a price above zero.'));
+        return run(b,'watchTarget',{id,target,enabled:true},x=>update(x,'target',true));
+      }
+      const searchUrl = fields.searchUrl.value.trim();
+      const league = item?.query.league ?? fields.league.value.trim();
+      if (!league || leagueFrom(searchUrl) !== league) return invalid(fields.searchUrl,tr('Нужна ссылка на выдачу PoE 2 для указанной лиги.','Paste an official PoE 2 results link for this league.'));
+      if (mode === 'bind') return run(b,'watchBind',{id,searchUrl},x=>update(x,'open'));
+      for (const input of [fields.item,fields.league,fields.currency]) {
+        const value = input.value.trim();
+        if (!value || value.length > 160 || /[\x00-\x1f\x7f-\x9f]/.test(value)) return invalid(input,tr('Введи от 1 до 160 символов.','Enter 1 to 160 characters.'));
+      }
+      const query = {name:fields.item.value.trim(),league,currency:fields.currency.value.trim(),stats:[]};
+      run(b,'watchAdd',{query,searchUrl},x=>update(x,'open'));
+    }
+    const actions = row(cancel,mode === 'remove' ? button('confirm',tr('Удалить','Delete'),save,'danger') : button('save',tr('Сохранить','Save'),save,'primary'));
+    if (mode === 'add' || mode === 'bind') {
+      const url = field('searchUrl',tr('Ссылка на выдачу PoE 2','PoE 2 results link'),item?.searchUrl);
+      url.placeholder = 'www.pathofexile.com/trade2/…';
+      if (!item) {
+        field('item',tr('Предмет','Item'));
+        const league = field('league',tr('Лига из ссылки','League from link'));
+        url.oninput = () => league.value = leagueFrom(url.value.trim());
+        field('currency',tr('Валюта цен','Price currency'));
+      } else {
+        for (const stat of item.query.stats) watch.append(node('p',`${stat.id}: ${stat.min ?? '…'} — ${stat.max ?? '…'}`));
+      }
+      watch.append(node('p',tr('Сверь предмет, условия и валюту с выдачей перед сохранением.','Check item, conditions and currency against the results before saving.')));
+    } else if (mode === 'mark') {
+      const input = field('prices',tr('До 5 цен через пробел','Up to 5 prices, space separated'));
+      input.placeholder = '10 12 12.5';
+      watch.append(node('p',tr('По одной минимальной цене от разных продавцов. От 3 цен — медиана. В течение минуты запись заменяется.','One lowest price per distinct seller. 3+ prices give a median. Within a minute the point is replaced.')));
+      const empty = button('empty',tr('Нет предложений','No listings'),b=>run(b,'watchMark',{id,prices:[]},x=>update(x,'mark')));
+      input.oninput = () => empty.disabled = !!input.value.trim(); input.oninput(); actions.append(empty);
+    } else if (mode === 'target') {
+      field('target',tr('Медиана ≤','Median ≤'),item.alert?.target).inputMode = 'decimal';
+      watch.append(node('p',tr('Сигнал в карточке при новой ручной записи. Не чаще раза в 6 часов.','Card alert on a new manual entry. At most once every 6 hours.')));
+    }
+    watch.append(actions);
+    watch.onkeydown = e => {
+      if (e.isComposing || watch.ariaBusy === 'true') return;
+      if (e.key === 'Escape') list(id,mode,expanded);
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') save(actions.querySelector('[data-tool=save]'));
+    };
+    if (!draft) focus(Object.values(fields)[0] || cancel);
+  }
+  return {
+    show,
+    ready() { booted = true; const page = document.querySelector('.tools:not(.hidden)'); if (page) show(page); },
+    translate() {
+      if (editor) editor();
+      else if (booted && !watch.classList.contains('hidden') && watch.ariaBusy !== 'true') {
+        if (watch.querySelector('[data-tool=add]')) list(); else show(watch);
+      }
+      if (booted && !loot.classList.contains('hidden') && loot.ariaBusy !== 'true') {
+        if (loot.querySelector('[data-tool=release]')) catalog(lastCatalog); else show(loot);
+      }
+    }
+  };
+})();
+
+// Secondary page -> bottom section.
+const parentSection = {price:'trade', watchlist:'trade', info:'more', filters:'more'};
 function selectTab(name, jump) {
   const section = parentSection[name] || name;
   const page = el('tab-' + name);
@@ -1627,6 +1953,7 @@ function selectTab(name, jump) {
     if (!el('sections').hidden) el('switchView').click();
     else locate();
   } else if (changed) page.scrollTop = 0;
+  if (changed && page.classList.contains('tools')) tools.show(page);
   if (jump) {
     el(jump).scrollIntoView({block:'start'});
     el(jump).focus({preventScroll:true});
@@ -1794,6 +2121,7 @@ call('onMissedRewards', rewards => {
 });
 async function init() {
   const boot = await snapshot();
+  tools.ready();
   showSettings(boot?.settings);
   if (Array.isArray(boot?.missedRewards)) {
     missedRewards = boot.missedRewards;
@@ -1838,6 +2166,7 @@ function loadPlan(boot) {
 }
 function localize() {
   document.documentElement.lang = lang;
+  tools.translate();
   for (const n of document.querySelectorAll('[data-text]')) n.textContent = t(n.dataset.text);
   // Only static help copy from the dictionary contains markup.
   for (const n of document.querySelectorAll('[data-html]')) n.innerHTML = t(n.dataset.html);
