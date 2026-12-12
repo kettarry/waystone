@@ -55,7 +55,8 @@
   .bar:has(#profile:not([hidden])) .title{padding-left:10px}
   #profile{order:1;flex:0 0 100%;min-width:0;width:100%;display:flex;gap:10px;padding:0 14px;border-top:1px solid var(--line);font:inherit;font-weight:600;color:var(--text)}
   #profile{height:auto;min-height:44px;text-align:left}
-  #profile span:last-child{min-width:0;padding:4px 0}
+  #profile span:last-child,#character{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #profile span:last-child{padding:4px 0}
   @media(max-width:360px){#profile{padding:0 9px;gap:7px}}
   #profile:after{content:'';flex:none;margin-left:auto;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
   #picker{background:var(--bg);color:var(--text);border:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0}
@@ -133,7 +134,9 @@
   .current .item input:checked + span{color:#92d8ac;text-decoration:none}
   #tab-plan{display:flex;flex-direction:column;padding:0;overflow:hidden}
   #tab-plan.hidden{display:none}
-  #routeScroll{overflow:auto;padding:0 10px 18px;overflow-anchor:none}
+  #routeScroll{overflow:auto;padding:0 10px 18px;overflow-anchor:none;flex:1}
+  .nextStop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;color:var(--dim);font-size:13px;margin-top:6px}
+  .nextStop strong{color:var(--text)}
   #townLine{padding:4px 14px;color:#f2bb79;font-size:13px;background:var(--accent-soft)}
   #progressRow,#nowHead,#levelControl{display:flex;align-items:center}
   #switchView{flex:1;min-width:0}
@@ -178,14 +181,22 @@
   #copyStatus.error{color:#ff998b}
 
   /* tabs */
-  .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
+  .tabs,#tradeNav{flex:none;display:flex;background:var(--panel)}
+  .tabs{border-top:1px solid var(--line);padding-bottom:5px}
+  #tradeNav{border-bottom:1px solid var(--line)}
+  #tab-more{padding:14px}
+  #tab-more h1{font-size:20px;margin:0 0 10px}
+  #tab-more button{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 8px;font:inherit;font-weight:600}
+  #tab-more button:after{content:'›';font-size:21px;color:var(--accent)}
   .tab{
     flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);
     padding:9px 4px;min-height:44px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap
   }
   .tab.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent);background:var(--panel-2)}
   .tab:hover{color:var(--text)}
-  .tab[data-tab=trade]{flex:1.2;display:flex;align-items:center;justify-content:center;gap:4px}
+  .tabs .tab{border-bottom:0;border-top:2px solid transparent}
+  .tabs .on{border-top-color:var(--accent)}
+  .tab[data-tab=trade]{display:flex;align-items:center;justify-content:center;gap:4px}
   #whisperBadge{min-width:18px;padding:0 4px;border-radius:10px;font:700 12px/18px "Segoe UI",sans-serif;background:var(--accent);color:var(--bg)}
   #tab-trade:not(.hidden){display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
   #whisperList{flex:1;overflow-y:auto;list-style:none;padding:0;margin:0}
@@ -210,7 +221,7 @@
   #clearDialog button{flex:1}
   #clearDialog button:last-child,#whisperStatus.error{color:#ff998b}
 
-  main{flex:1;overflow-y:auto;padding:7px 10px 24px}
+  main{flex:1;min-height:0;overflow-y:auto;padding:7px 10px 24px}
   main.hidden{display:none}
 
   /* progress */
@@ -265,7 +276,9 @@
   .updates h3{margin:0}
   .updates{border-bottom:1px solid var(--line);padding-bottom:4px}
   .updates button{margin:0;flex:none}
-  #updateMessage{flex:1;min-width:0}
+  #updateRow{flex-wrap:wrap;padding:6px 0}
+  #updateMessage{flex:1 1 144px;min-width:0}
+  #updateRow:has(.error) #updateMessage{flex-basis:100%}
   #updateStatus.available{color:var(--accent);font-weight:600;font-size:14px}
   #updateStatus.error{color:var(--danger)}
   #applyUpdate{background:var(--accent);color:var(--bg);font-weight:600;padding-inline:16px}
@@ -289,6 +302,7 @@
   #missed summary{cursor:pointer;color:#f2bb79;padding:11px 12px;font-weight:600}
   #missed summary:focus-visible{outline-offset:-3px}
   #rewardList{max-height:34vh;overflow:auto;padding:0 12px}
+  @media(max-height:500px){#rewardList{max-height:22vh}}
   #rewardList article{border-top:1px solid #554331;padding:9px 0;font-size:13px}
   #rewardList strong{display:block;color:#f2bb79}
   #rewardList button{margin:6px 0 0;width:100%}
@@ -326,12 +340,11 @@
     </footer>
   </dialog>
 
-  <div class="tabs">
-    <button class="tab on" data-tab="plan" aria-pressed="true" data-text="plan"></button>
-    <button class="tab" data-tab="price" aria-pressed="false" data-text="price"></button>
-    <button class="tab" data-tab="trade" aria-pressed="false"><span data-text="trade"></span><span id="whisperBadge" aria-live="polite" hidden></span></button>
-    <button class="tab" data-tab="info" aria-pressed="false" data-text="info"></button>
-  </div>
+  <nav id="tradeNav" data-label="trade" hidden>
+    <button class="tab" data-page="trade" aria-controls="tab-trade" data-text="whispers"></button>
+    <button class="tab" data-page="price" aria-controls="tab-price" data-text="price"></button>
+    <!-- Watchlist: add a data-page button and main only with a working bridge. -->
+  </nav>
 
   <main id="tab-plan">
     <div id="townLine" role="status" hidden></div>
@@ -366,7 +379,7 @@
     </div>
   </main>
 
-  <main id="tab-price" class="hidden">
+  <main id="tab-price" class="hidden" tabindex="-1" data-label="price">
     <span data-text="hint"></span>
     <button class="action" id="priceCheck" data-text="priceCheck"></button>
     <h2 id="itemName"></h2>
@@ -378,9 +391,9 @@
     <div role="status" id="copyStatus"></div>
   </main>
 
-  <main id="tab-trade" class="hidden">
+  <main id="tab-trade" class="hidden" tabindex="-1" data-label="whispers">
     <p id="whisperEmpty" data-text="whisperEmpty"></p>
-    <ol id="whisperList" tabindex="0" data-label="trade" hidden></ol>
+    <ol id="whisperList" tabindex="0" data-label="whispers" hidden></ol>
     <footer id="whisperFooter" hidden>
       <span role="status" id="whisperStatus"></span>
       <button class="action" id="clearWhispers" data-text="clearWhispers" hidden></button>
@@ -394,7 +407,14 @@
     </dialog>
   </main>
 
-  <main id="tab-info" class="hidden">
+  <main id="tab-more" class="hidden" tabindex="-1" data-label="more">
+    <h1 data-text="more"></h1>
+    <button class="action" data-page="info" data-text="info"></button>
+    <button class="action" data-page="info" data-jump="updateHeading" data-text="updates"></button>
+    <!-- Filters: add a data-page action here once the catalog is connected. -->
+  </main>
+
+  <main id="tab-info" class="hidden" tabindex="-1" data-label="info">
     <div class="info">
       <p id="mode" data-text="mode" hidden></p>
       <section class="updates" id="playerInfo" hidden>
@@ -411,7 +431,7 @@
       </section>
       <section class="updates" aria-labelledby="updateHeading">
         <div class="update-row">
-          <h3 id="updateHeading" data-text="updates"></h3>
+          <h3 id="updateHeading" tabindex="-1" data-text="updates"></h3>
           <span><span data-text="version"></span> <span id="version">—</span></span>
         </div>
         <div class="update-row" id="updateRow" hidden>
@@ -442,6 +462,12 @@
       <button id="reset" data-text="reset"></button>
     </div>
   </main>
+
+  <nav class="tabs" data-label="navigation">
+    <button class="tab on" data-tab="plan" aria-pressed="true" data-text="plan"></button>
+    <button class="tab" data-tab="trade" aria-pressed="false"><span data-text="trade"></span><span id="whisperBadge" aria-live="polite" hidden></span></button>
+    <button class="tab" data-tab="more" aria-pressed="false" data-text="more"></button>
+  </nav>
 
 <script>
 // [Russian, English]. Bridge content is matched exactly to preserve custom plans.
@@ -495,7 +521,10 @@ const strings = {
   campaign: ["Кампания", "Campaign"],
   plan: ["Маршрут", "Route"],
   price: ["Цена", "Price"],
-  trade: ["Трейд", "Whispers"],
+  navigation: ["Разделы", "Sections"],
+  trade: ["Трейд", "Trade"],
+  whispers: ["Висперы", "Whispers"],
+  more: ["Ещё", "More"],
   whisperEmpty: ["Тут появятся сообщения по трейду", "Trade whispers will appear here"],
   whisperHint: ["Кнопки только копируют текст", "Buttons only copy text"],
   whisperCopied: ["Скопировано. Вставь в чат игры.", "Copied. Paste into game chat."],
@@ -562,7 +591,7 @@ const strings = {
   town: ["Ты здесь · Таун", "You are here · Town"],
   here: ["Ты здесь", "You are here"],
   wait: ["Жду зону из лога", "Waiting for an area in the log"],
-  move: ["Смени зону в игре или проверь путь в «Инфо».", "Change areas in the game or check the log path under Info."],
+  move: ["Смени зону в игре или проверь путь в «Ещё → Инфо».", "Change areas in the game or check the log path under More → Info."],
   quest: ["Следуй за текущим заданием.", "Follow your current quest."],
   back: ["← К зоне", "← Back to area"],
   forward: ["Чек-лист →", "Checklist →"],
@@ -580,6 +609,7 @@ const strings = {
   empty: ["Предложений нет. Попробуй другой предмет.", "No listings. Try another item."],
   unavailable: ["Проверка цены пока недоступна.", "Price checks are unavailable."],
   startFailed: ["Не удалось запустить проверку.", "Could not start the price check."],
+  unchecked: ["Не проверено", "Not checked"],
   idle: ["Обновлений нет", "Up to date"],
   checking: ["Проверяю…", "Checking…"],
   available: ["Доступна", "Available:"],
@@ -657,6 +687,8 @@ const strings = {
   Updater10: ["В релизе нет ZIP или контрольной суммы SHA-256.", "Release is missing the ZIP or SHA-256 checksum."],
   Updater11: ["SHA-256 не совпадает. Установка отменена.", "SHA-256 mismatch. Installation cancelled."],
   Updater12: ["Архив повреждён. Установка отменена.", "Damaged archive. Installation cancelled."],
+  Updater13: ["Некорректная контрольная сумма SHA-256.", "Invalid SHA-256 checksum."],
+  UpdateInstaller6: ["Перенеси Waystone из временной папки обновления в отдельную папку.", "Move Waystone out of the temporary update folder into a separate folder."],
   UpdateInstaller0: ["Архив неполный или версия Waystone не совпадает с релизом.", "Incomplete archive or version mismatch."],
   UpdateInstaller1: ["Не удалось запустить установщик. Waystone останется открыт.", "Could not start the installer. Waystone will stay open."],
   UpdateInstaller2: ["Неверная папка обновления.", "Invalid update folder."],
@@ -1287,7 +1319,7 @@ async function changeLevel(delta, reset = false) {
     characterLevel = result?.level ?? (reset ? character?.level : next) ?? characterLevel;
     renderLevel();
     if (trigger === el('manualLevel')) el(characterLevel === 100 ? 'levelDown' : 'levelUp').focus();
-    if (trigger === el('useLog')) document.querySelector('[data-tab="info"]').focus();
+    if (trigger === el('useLog')) el('tab-info').focus({preventScroll:true});
     if (Array.isArray(result?.nowSteps)) {
       nowRevision++;
       nowSteps = result.nowSteps;
@@ -1314,7 +1346,7 @@ function routeZone(z) {
   const index = acts.findIndex(stops => stops.some(([stop]) => stop === name || nextStops.get(stop)?.includes(name)));
   return {zone:name, known:index >= 0, act:index >= 0 ? index + 1 : null};
 }
-function currentCard(z, stop) {
+function currentCard(z, stop, nextStop) {
   const card = node('section','');
   card.className = 'current';
   card.setAttribute('aria-current','step');
@@ -1328,6 +1360,12 @@ function currentCard(z, stop) {
     const meta = node('div',[z.act && `${t('act')} ${z.act}${z.known ? '' : t('estimate')}`, z.level && `${t('areaLevel')} ${z.level}`,z.code].filter(Boolean).join('   ·   '));
     meta.className = 'meta';
     card.append(meta);
+  }
+  if (nextStop) {
+    const next = node('div', t('next'));
+    next.className = 'nextStop';
+    next.append(node('strong', nextStop[0] + ' →'));
+    card.append(next);
   }
   const stats = node('div','');
   stats.id = 'zoneDeaths';
@@ -1373,6 +1411,7 @@ function currentCard(z, stop) {
     });
     card.append(step);
   }
+  // PoB: append the real next passive here, before #now. applyZone rebuilds this card.
   return card;
 }
 
@@ -1420,7 +1459,7 @@ function applyZone(actual) {
     stops.forEach(([name,caption,reward],i) => {
       if (i === pos) {
         const exact = name === z.zone;
-        route.append(currentCard(z,exact ? stops[i] : null));
+        route.append(currentCard(z,exact ? stops[i] : null, stops[exact ? i+1 : i]));
         if (exact) return;
       }
       const station = node('div',name);
@@ -1571,20 +1610,33 @@ clearDialog.onclose = async () => {
 };
 
 // tabs
-function selectTab(name) {
-  document.querySelectorAll('.tab').forEach(t => {
-    const selected = t.dataset.tab === name;
-    t.classList.toggle('on', selected);
-    t.setAttribute('aria-pressed', selected);
-    el('tab-' + t.dataset.tab).classList.toggle('hidden', !selected);
-  });
+// Secondary page -> bottom section. Register watchlist:trade, filters:more, tree:plan here.
+const parentSection = {price:'trade', info:'more'};
+function selectTab(name, jump) {
+  const section = parentSection[name] || name;
+  const page = el('tab-' + name);
+  const changed = page.classList.contains('hidden');
+  el('tradeNav').hidden = section !== 'trade';
+  for (const button of document.querySelectorAll('.tab')) {
+    const selected = button.dataset.tab ? button.dataset.tab === section : button.dataset.page === name;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', selected);
+  }
+  for (const pane of document.querySelectorAll('body > main')) pane.classList.toggle('hidden', pane !== page);
   if (name === 'plan') {
     if (!el('sections').hidden) el('switchView').click();
     else locate();
+  } else if (changed) page.scrollTop = 0;
+  if (jump) {
+    el(jump).scrollIntoView({block:'start'});
+    el(jump).focus({preventScroll:true});
+  } else if (changed && !document.querySelector('dialog[open]')) {
+    const target = name === 'plan' ? el('routeScroll') : name === 'trade' ? el('tradeNav').querySelector('.on') : page;
+    target.focus({preventScroll:true});
   }
 }
-document.querySelectorAll('.tab').forEach(t => {
-  t.onclick = () => selectTab(t.dataset.tab);
+document.querySelectorAll('[data-tab],[data-page]').forEach(button => {
+  button.onclick = () => selectTab(button.dataset.tab || button.dataset.page, button.dataset.jump);
 });
 
 let lastPrice, lastUpdate, copyKey, planStatus = 'loadingPlan';
@@ -1685,13 +1737,14 @@ function renderUpdate(payload) {
   const percent = Math.max(0, Math.min(100, Math.round(Number(progress) || 0)));
   const message = String(error || '').split(/\r?\n\s*(?:at |в |---|--->)/)[0].trim();
   const text = {
-    idle: t('idle'), checking: t('checking'),
+    idle: t(version ? 'idle' : 'unchecked'), checking: t('checking'),
     available: version ? `${t('available')} v${String(version).replace(/^v/i, '')}` : t('newVersion'),
     downloading: `${t('downloading')} ${percent}%`, ready: t('ready'),
     error: localizedError(message, 'updateError')
   }[state];
   if (!text) return;
   const status = el('updateStatus');
+  const trigger = document.activeElement;
   el('updateRow').hidden = false;
   status.className = state;
   status.textContent = text;
@@ -1700,10 +1753,11 @@ function renderUpdate(payload) {
   el('updateProgress').value = percent;
   el('applyUpdate').hidden = state !== 'available' || !has('applyUpdate');
   el('checkUpdates').hidden = !has('checkForUpdates') || !['idle','error'].includes(state);
+  if ((trigger === el('checkUpdates') || trigger === el('applyUpdate')) && trigger.hidden)
+    el('updateHeading').focus({preventScroll:true});
 }
 if (has('checkForUpdates')) {
-  el('updateRow').hidden = false;
-  el('checkUpdates').hidden = false;
+  renderUpdate({state:'idle'});
 }
 window.sidekick?.onUpdate?.(renderUpdate);
 el('checkUpdates').onclick = () => window.sidekick?.checkForUpdates?.();
