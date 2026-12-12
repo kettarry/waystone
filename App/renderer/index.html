@@ -58,8 +58,27 @@
   #choices small{display:block;color:#bbc3cf;font-size:13px;font-weight:400;margin-top:3px}
   #picker footer{background:var(--panel);padding:12px 16px;border-top:1px solid var(--line)}
   #picker p{margin:0 0 10px;font-size:13px;color:#bbc3cf}
-  #picker #pickError{color:#ff998b}
-  #picker .action{width:48%;font-weight:600;margin:0}
+  #picker #pickError{color:#ff998b;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #picker .action{min-height:44px;font-weight:600;margin:0}
+  #picker footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #picker footer p,#picker #openImport{grid-column:1/-1;margin:0}
+  #picker #openImport{color:var(--accent)}
+  #picker .danger{color:#ff998b}
+  #picker #choose.danger{background:#ff998b;color:var(--bg)}
+  #choices .custom{display:flex;align-items:center;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  #choices .custom:has(:checked){background:var(--accent-soft);border-color:var(--accent)}
+  #choices .custom label{flex:1;min-width:0;margin:0;border:0;background:none}
+  #choices .custom button{margin-right:6px;padding:4px 7px;background:transparent;border-color:transparent}
+  #choices .custom button:hover{border-color:currentColor}
+  .pobBadge{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid currentColor;border-radius:4px;color:var(--accent);font-size:12px}
+  #importPane,#removePane{flex:1;overflow:auto;padding:16px}
+  #importPane{display:flex;flex-direction:column;gap:10px}
+  #importPane p{margin:0}
+  #importPane label{font-weight:600}
+  #pobCode{flex:1;min-height:74px;max-height:300px;width:100%;resize:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;user-select:text;background:var(--panel);color:var(--text);border:1px solid #737d8c;border-radius:6px;padding:10px;font:13px/1.5 Consolas,monospace}
+  #pobCode[aria-invalid=true]{border-color:#ff998b;outline-color:#ff998b}
+  #pasteRow{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bbc3cf;font-size:13px}
+  #removeName{display:block;margin-bottom:10px}
   #choose{background:var(--accent);color:var(--bg)}
   #choose:focus-visible{outline-color:var(--bg);outline-offset:-4px}
   .buildStep{border-top:1px solid #625344;margin-top:9px;padding-top:10px}
@@ -215,12 +234,20 @@
     <button class="btn" id="close" data-label="close"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
 
-  <dialog id="picker" aria-labelledby="pickTitle" aria-describedby="pickNote">
+  <dialog id="picker" aria-labelledby="pickTitle">
     <h2 id="pickTitle" data-text="pickTitle"></h2>
     <div id="choices" role="radiogroup" aria-labelledby="pickTitle"></div>
+    <div id="importPane" hidden>
+      <label for="pobCode" data-text="codeLabel"></label>
+      <p id="codeHint" data-text="codeHint"></p>
+      <textarea id="pobCode" aria-describedby="codeHint pickError" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="soft"></textarea>
+      <div id="pasteRow"><button class="action" id="pasteCode" data-text="pasteCode"></button><span id="codeCount"></span></div>
+    </div>
+    <div id="removePane" hidden><strong id="removeName"></strong><p id="removeNote" data-text="removeNote"></p></div>
     <footer>
+      <button class="action" id="openImport" data-text="openImport" hidden></button>
       <p id="pickNote" data-text="pickNote"></p>
-      <p id="pickError" role="alert" hidden data-text="pickError"></p>
+      <p id="pickError" role="alert" hidden></p>
       <button class="action" id="choose" data-text="choose"></button>
       <button class="action" id="cancel" data-text="cancel"></button>
     </footer>
@@ -299,6 +326,26 @@ const strings = {
   profileLabel: ["Профиль", "Profile"],
   savingBuild: ["Сохраняю…", "Saving…"],
   pickTitle: ["Выбор билда", "Choose a build"],
+  openImport: ["Импортировать из PoB", "Import from PoB"],
+  codeLabel: ["Код Path of Building", "Path of Building code"],
+  codeHint: ["Вставь код экспорта, а не ссылку. Новый профиль сразу станет активным.", "Paste the export code, not a link. The new profile will become active immediately."],
+  pasteCode: ["Вставить из буфера", "Paste from clipboard"],
+  characters: ["Символов", "Characters"],
+  pasteDenied: ["Нет доступа к буферу. Вставь код в поле через Ctrl+V.", "Clipboard unavailable. Press Ctrl+V to paste into the field."],
+  doImport: ["Импортировать", "Import"],
+  parsing: ["Разбираю…", "Parsing…"],
+  emptyCode: ["Вставь код экспорта из Path of Building.", "Paste an export code from Path of Building."],
+  brokenCode: ["Код повреждён или неполный. Скопируй его целиком.", "Invalid or incomplete code. Copy the entire code again."],
+  wrongRoot: ["Это не код Path of Building. Проверь источник.", "This is not a Path of Building code. Check the source."],
+  noSpec: ["В коде нет дерева пассивных умений. Добавь его в PoB и экспортируй заново.", "No passive tree in this code. Add a tree in PoB and export again."],
+  tooLarge: ["Код слишком большой. Экспортируй билд без лишних вариантов.", "Code too large. Export fewer build variants."],
+  importFailed: ["Не удалось импортировать билд. Попробуй ещё раз.", "Could not import the build. Try again."],
+  activationFailed: ["Билд импортирован. Выбери его в списке вручную.", "Build imported. Select it from the list manually."],
+  removeTitle: ["Удалить профиль?", "Delete profile?"],
+  removeNote: ["Профиль исчезнет из Waystone. Исходный билд в PoB останется.", "This removes the profile from Waystone, not the original build in PoB."],
+  removeBuild: ["Удалить", "Delete"],
+  removing: ["Удаляю…", "Deleting…"],
+  removeFailed: ["Не удалось удалить профиль. Попробуй ещё раз.", "Could not delete the profile. Try again."],
   pickNote: ["Отметки сохраняются отдельно для каждого билда. Награды кампании общие.", "Checks are saved separately for each build. Campaign rewards are shared."],
   pickError: ["Не удалось сменить билд. Попробуй ещё раз.", "Could not switch builds. Try again."],
   choose: ["Выбрать", "Select"],
@@ -609,11 +656,41 @@ let plan = null;
 let checked = {};
 let totalItems = 0;
 let builds = null, activeBuild = null;
-const profileName = build => build?.name?.[lang] || build?.id || t('noBuild');
+const profileName = build => (typeof build?.name === 'string' ? build.name : build?.name?.[lang]) || build?.id || t('noBuild');
 const currentName = () => profileName(builds?.find(b => b.id === activeBuild));
 const picker = el('picker');
-el('profile').onclick = () => {
-  el('pickError').hidden = true;
+const codeField = el('pobCode');
+let pickMode = 'list', removal = null;
+function pickMessage(key, invalid = false) {
+  const error = el('pickError');
+  error.hidden = !key;
+  error.title = error.textContent = key ? t(key) : '';
+  codeField.setAttribute('aria-invalid', String(invalid));
+}
+function codeChanged() {
+  pickMessage();
+  el('codeCount').textContent = `${t('characters')}: ${codeField.value.length.toLocaleString(lang)}`;
+}
+codeField.oninput = codeChanged;
+function showPicker(mode, build = null) {
+  pickMode = mode;
+  removal = build;
+  const list = mode === 'list', importing = mode === 'import';
+  el('choices').hidden = el('pickNote').hidden = !list;
+  el('openImport').hidden = !list || !has('importBuild');
+  el('importPane').hidden = !importing;
+  el('removePane').hidden = !build;
+  el('removeName').textContent = build ? profileName(build) : '';
+  el('pickTitle').textContent = t(list ? 'pickTitle' : importing ? 'openImport' : 'removeTitle');
+  picker.setAttribute('aria-describedby', list ? 'pickNote' : importing ? 'codeHint' : 'removePane');
+  el('choose').classList.toggle('danger', !!build);
+  el('choose').textContent = t(list ? 'choose' : importing ? 'doImport' : 'removeBuild');
+  codeField.value = '';
+  codeChanged();
+  if (!picker.open) picker.showModal();
+  (list ? picker.querySelector(':checked') : importing ? codeField : el('cancel'))?.focus();
+}
+function showProfiles() {
   el('choices').replaceChildren();
   for (const build of [null, ...builds]) {
     const label = node('label','');
@@ -626,36 +703,111 @@ el('profile').onclick = () => {
     const info = build ? [build.className, build.ascendancy,
       build.verifiedFor ? `${t('verified')} ${build.verifiedFor}` : t('unverified')
     ].filter(Boolean).join(' · ') : t('routeOnly');
+    const pob = build?.source?.kind === 'pob';
+    if (pob) {
+      const badge = node('span','PoB');
+      badge.className = 'pobBadge';
+      name.append(badge);
+    }
     name.append(node('small',info));
     label.append(radio,name);
-    el('choices').append(label);
+    if (pob && has('deleteBuild')) {
+      const row = node('div',''), remove = node('button',t('removeBuild'));
+      row.className = 'custom';
+      remove.className = 'action danger';
+      remove.setAttribute('aria-label', `${t('removeBuild')}: ${profileName(build)}`);
+      remove.onclick = () => showPicker('remove',build);
+      row.append(label,remove);
+      el('choices').append(row);
+    } else el('choices').append(label);
   }
-  picker.showModal();
-  picker.querySelector(':checked')?.focus();
+  showPicker('list');
+}
+el('profile').onclick = showProfiles;
+el('openImport').onclick = () => showPicker('import');
+el('cancel').onclick = () => pickMode === 'list' ? picker.close() : showPicker('list');
+picker.oncancel = e => {
+  if (el('choose').disabled || pickMode !== 'list') {
+    e.preventDefault();
+    if (!el('choose').disabled) showPicker('list');
+  }
 };
-el('cancel').onclick = () => picker.close();
-picker.oncancel = e => { if (el('choose').disabled) e.preventDefault(); };
+el('pasteCode').onclick = async () => {
+  const before = codeField.value;
+  el('pasteCode').disabled = true;
+  try {
+    const text = await navigator.clipboard.readText();
+    if (pickMode !== 'import' || codeField.readOnly || before !== codeField.value) return;
+    if (!text.trim()) return pickMessage('emptyCode');
+    codeField.value = text;
+    codeChanged();
+  } catch {
+    if (pickMode === 'import' && !codeField.readOnly) pickMessage('pasteDenied');
+  } finally {
+    el('pasteCode').disabled = codeField.readOnly;
+    if (pickMode === 'import') codeField.focus();
+  }
+};
+function codeError(error) {
+  const reason = String(error || '').split(/[\r\n]/)[0];
+  if (/empty|пуст/i.test(reason)) return 'emptyCode';
+  if (/нет.*(?:spec|спек|дерев)|(?:missing|no).*?(?:tree|spec)|^spec$/i.test(reason)) return 'noSpec';
+  if (/root|корень|path\s*of\s*building|not.?pob|не PoB/i.test(reason)) return 'wrongRoot';
+  if (/превышает|too.large/i.test(reason)) return 'tooLarge';
+  if (/save|write|сохран|запис|доступ/i.test(reason)) return 'importFailed';
+  return 'brokenCode';
+}
+async function selectBuild(id, timeout) {
+  const result = await Promise.race([call('setBuild', id), timeout]);
+  const snapshot = result?.plan ? result : await Promise.race([call('boot'), timeout]);
+  if (snapshot?.activeBuild !== id || !snapshot.plan?.sections) throw new Error('build');
+  loadPlan(snapshot);
+}
 el('choose').onclick = async () => {
+  const mode = pickMode, code = codeField.value.trim();
   const id = picker.querySelector(':checked')?.value || null;
-  if (id === activeBuild) return picker.close();
+  if (mode === 'list' && id === activeBuild) return picker.close();
+  if (mode === 'import' && !code) {
+    pickMessage('emptyCode',true);
+    return codeField.focus();
+  }
+  const button = el('choose'), caption = button.textContent;
+  el('openImport').disabled = el('pasteCode').disabled = codeField.readOnly = true;
   el('choose').disabled = el('cancel').disabled = el('choices').inert = true;
-  el('choose').textContent = t('savingBuild');
-  el('pickError').hidden = true;
+  button.textContent = t(mode === 'list' ? 'savingBuild' : mode === 'import' ? 'parsing' : 'removing');
+  pickMessage();
+  let failure = mode === 'list' ? 'pickError' : mode === 'import' ? 'importFailed' : 'removeFailed';
   let timer;
   try {
-    // The WebView command is one-way. Read back the host's merged plan and checks.
     const timeout = new Promise((_, reject) => { timer = setTimeout(reject, 8000); });
-    const result = await Promise.race([call('setBuild', id), timeout]);
-    const snapshot = result?.plan ? result : await Promise.race([call('boot'), timeout]);
-    if (snapshot?.activeBuild !== id || !snapshot.plan?.sections) throw new Error('build');
+    if (mode === 'list') {
+      await selectBuild(id, timeout);
+      return picker.close();
+    }
+    const importing = mode === 'import';
+    const result = await Promise.race([importing ? call('importBuild',code) : call('deleteBuild',removal.id), timeout]);
+    if (!result?.ok) {
+      const key = importing && result?.error ? codeError(result.error) : failure;
+      return pickMessage(key, importing && key !== 'importFailed');
+    }
+    // Read back the host's profile list, merged plan and per-build checks.
+    const snapshot = await Promise.race([call('boot'), timeout]);
+    if (!snapshot?.plan?.sections || !Array.isArray(snapshot.builds)) throw new Error('snapshot');
     loadPlan(snapshot);
-    picker.close();
+    if (importing && activeBuild !== result.id) {
+      failure = 'activationFailed';
+      await selectBuild(result.id, timeout);
+    } else if (!importing && snapshot.activeBuild === removal.id) await selectBuild(null, timeout);
+    showProfiles();
   } catch {
-    el('pickError').hidden = false;
+    if (failure === 'activationFailed') showProfiles();
+    pickMessage(failure);
   } finally {
     clearTimeout(timer);
-    el('choose').textContent = t('choose');
+    if (mode === pickMode) button.textContent = caption;
+    el('openImport').disabled = el('pasteCode').disabled = codeField.readOnly = false;
     el('choose').disabled = el('cancel').disabled = el('choices').inert = false;
+    if (picker.open) (pickMode === 'list' ? picker.querySelector(':checked') : pickMode === 'import' ? codeField : el('cancel'))?.focus();
   }
 };
 
