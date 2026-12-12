@@ -5,7 +5,9 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)]()
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 
-Waystone is a small Windows overlay for the Path of Exile 2 campaign. Follow the Minion Army Infernalist route, tick off objectives and look up an item without leaving the game. The interface and the bundled guide notes ship in **English and Russian** — switch with `RU | EN` in the header.
+Waystone is a small Windows overlay for the Path of Exile 2 campaign. It follows your chosen leveling build through the acts, ticks off objectives and looks up an item without leaving the game. The interface and the bundled guide notes ship in **English and Russian** — switch with `RU | EN` in the header.
+
+> **Status:** the bundled plan currently covers one build (Minion Army Infernalist). Build selection — several bundled profiles plus Path of Building import — is the next feature; the campaign route itself is already build-agnostic.
 
 ![Waystone showing the campaign route](docs/screenshot-en.png)
 
