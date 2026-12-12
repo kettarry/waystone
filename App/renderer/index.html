@@ -181,10 +181,34 @@
   .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
   .tab{
     flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);
-    padding:9px 6px;font:inherit;font-weight:600;cursor:pointer
+    padding:9px 4px;min-height:44px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap
   }
   .tab.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent);background:var(--panel-2)}
   .tab:hover{color:var(--text)}
+  .tab[data-tab=trade]{flex:1.2;display:flex;align-items:center;justify-content:center;gap:4px}
+  #whisperBadge{min-width:18px;padding:0 4px;border-radius:10px;font:700 12px/18px "Segoe UI",sans-serif;background:var(--accent);color:var(--bg)}
+  #tab-trade:not(.hidden){display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+  #whisperList{flex:1;overflow-y:auto;list-style:none;padding:0;margin:0}
+  #whisperEmpty{margin:auto;padding:16px;text-align:center;color:var(--muted)}
+  #whisperList li{border-bottom:1px solid var(--line);padding:11px 14px}
+  #whisperList .unread{box-shadow:inset 3px 0 var(--accent);background:var(--accent-soft)}
+  #whisperList .out{color:var(--muted);background:var(--panel)}
+  #whisperList header,.whisperActions,#tab-trade footer,#clearDialog form{display:flex;align-items:center;gap:8px}
+  #whisperList b,.whisperActions button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #whisperList time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+  #whisperList p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:3px 0 0;user-select:text}
+  .whisperActions{margin-top:9px}
+  #tab-trade button{margin:0;min-height:44px;min-width:44px;font-weight:600}
+  .whisperActions button:first-child{color:var(--accent);flex:1;text-align:left}
+  .whisperActions button:last-child{flex:none;min-width:90px}
+  #tab-trade footer{padding:7px 14px;border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px}
+  #whisperStatus{flex:1}
+  #whisperStatus.success{color:var(--ok)}
+  #clearDialog{padding:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+  #clearDialog::backdrop{background:#0009}
+  #clearDialog p{margin:0 0 14px}
+  #clearDialog button{flex:1}
+  #clearDialog button:last-child,#whisperStatus.error{color:#ff998b}
 
   main{flex:1;overflow-y:auto;padding:7px 10px 24px}
   main.hidden{display:none}
@@ -305,6 +329,7 @@
   <div class="tabs">
     <button class="tab on" data-tab="plan" aria-pressed="true" data-text="plan"></button>
     <button class="tab" data-tab="price" aria-pressed="false" data-text="price"></button>
+    <button class="tab" data-tab="trade" aria-pressed="false"><span data-text="trade"></span><span id="whisperBadge" aria-live="polite" hidden></span></button>
     <button class="tab" data-tab="info" aria-pressed="false" data-text="info"></button>
   </div>
 
@@ -351,6 +376,22 @@
       <tbody id="rows"></tbody>
     </table>
     <div role="status" id="copyStatus"></div>
+  </main>
+
+  <main id="tab-trade" class="hidden">
+    <p id="whisperEmpty" data-text="whisperEmpty"></p>
+    <ol id="whisperList" tabindex="0" data-label="trade" hidden></ol>
+    <footer id="whisperFooter" hidden>
+      <span role="status" id="whisperStatus"></span>
+      <button class="action" id="clearWhispers" data-text="clearWhispers" hidden></button>
+    </footer>
+    <dialog id="clearDialog" aria-labelledby="clearQuestion">
+      <p id="clearQuestion" data-text="clearQuestion"></p>
+      <form method="dialog">
+        <button class="action" value="cancel" data-text="cancel" autofocus></button>
+        <button class="action" value="clear" data-text="clearWhispers"></button>
+      </form>
+    </dialog>
   </main>
 
   <main id="tab-info" class="hidden">
@@ -454,6 +495,14 @@ const strings = {
   campaign: ["Кампания", "Campaign"],
   plan: ["Маршрут", "Route"],
   price: ["Цена", "Price"],
+  trade: ["Трейд", "Whispers"],
+  whisperEmpty: ["Тут появятся сообщения по трейду", "Trade whispers will appear here"],
+  whisperHint: ["Кнопки только копируют текст", "Buttons only copy text"],
+  whisperCopied: ["Скопировано. Вставь в чат игры.", "Copied. Paste into game chat."],
+  whisperTo: ["Кому:", "To:"],
+  clearWhispers: ["Очистить", "Clear"],
+  clearQuestion: ["Удалить все сообщения по трейду?", "Delete all trade whispers?"],
+  clearFailed: ["Не удалось очистить список", "Could not clear whispers"],
   info: ["Инфо", "Info"],
   seller: ["Продавец", "Seller"],
   whisper: ["Сообщение", "Whisper"],
@@ -1108,6 +1157,7 @@ let nowSteps, characterLevel, savingLevel = false, nowRevision = 0;
 let character, deaths, resistances, levelManual = false;
 function updatePlayer(data, boot = false) {
   if (!data) return;
+  updateWhispers(data);
   if (boot || 'character' in data) character = data.character;
   if (boot || 'deaths' in data) deaths = data.deaths;
   if (boot || 'resistances' in data) resistances = data.resistances;
@@ -1406,6 +1456,120 @@ el('reset').addEventListener('click', () => {
   refreshNow();
 });
 
+// Trade inbox. Keep bridge indices independent of display order.
+const inbox = el('whisperList');
+let whispers = [], unread = 0, whisperTimer;
+function showUnread(count) {
+  unread = Math.max(0, count);
+  el('whisperBadge').hidden = !unread;
+  el('whisperBadge').textContent = unread || '';
+}
+function whisperNotice(key = 'whisperHint', style = '') {
+  clearTimeout(whisperTimer);
+  el('whisperStatus').className = style;
+  el('whisperStatus').textContent = t(key);
+  if (style) whisperTimer = setTimeout(() => whisperNotice(), 3000);
+}
+function whisperButton(label, value) {
+  const button = node('button', label);
+  button.className = 'action';
+  button.disabled = !has('copyText');
+  button.title = `${t('copy')}: ${value}`;
+  button.setAttribute('aria-label', button.title);
+  button.onclick = async () => {
+    let ok;
+    try { ok = await call('copyText', value) !== false; } catch { ok = false; }
+    whisperNotice(ok ? 'whisperCopied' : 'copyFailed', ok ? 'success' : 'error');
+  };
+  return button;
+}
+const visibleWhispers = new IntersectionObserver(entries => {
+  if (!has('markWhisperRead') || el('tab-trade').classList.contains('hidden')) return;
+  for (const {target, intersectionRatio} of entries) {
+    const row = target.parentElement;
+    if (!target.isConnected || intersectionRatio < .95 || !row.classList.contains('unread')) continue;
+    const index = Number(row.dataset.index);
+    const message = whispers[index];
+    row.classList.remove('unread');
+    message.read = true;
+    showUnread(unread - 1);
+    Promise.resolve().then(() => call('markWhisperRead', index)).then(result => {
+      if (result === false) throw new Error();
+    }).catch(() => {
+      if (whispers[index] !== message) return;
+      message.read = false;
+      row.classList.add('unread');
+      showUnread(unread + 1);
+    });
+  }
+}, {root: inbox, threshold: .95});
+function whisperRow({message, index, date}) {
+  const {name, text, direction, replyPrefix, inviteCommand} = message;
+  const out = direction === 'out';
+  const row = node('li', '');
+  row.dataset.index = index;
+  row.classList.toggle('out', out);
+  const header = node('header', '');
+  const sender = node('b', out ? `${t('whisperTo')} ${name}` : name);
+  sender.title = name;
+  const time = isNaN(date) ? '—' : date.toTimeString().slice(0,5);
+  header.append(sender, node('time', time));
+  const body = node('p', text);
+  body.title = text;
+  row.append(header, body);
+  if (!out) {
+    const actions = node('div', '');
+    actions.className = 'whisperActions';
+    actions.append(whisperButton(`@${name}`, replyPrefix ?? `@${name} `),
+                   whisperButton('Invite', inviteCommand ?? `/invite ${name}`));
+    row.append(actions);
+    visibleWhispers.observe(body);
+  }
+  return row;
+}
+function renderWhispers() {
+  visibleWhispers.disconnect();
+  const rows = whispers.map((message, index) => ({message, index, date:new Date(message.at)}));
+  rows.sort((a,b) => b.date - a.date || b.index - a.index);
+  inbox.replaceChildren(...rows.map(whisperRow));
+  inbox.hidden = el('whisperFooter').hidden = !rows.length;
+  el('whisperEmpty').hidden = !!rows.length;
+  el('clearWhispers').hidden = !has('clearWhispers');
+  whisperNotice();
+  paintReadState();
+}
+function paintReadState() {
+  for (const row of inbox.children) {
+    const message = whispers[row.dataset.index];
+    row.classList.toggle('unread', message.direction !== 'out' && !message.read);
+  }
+}
+function updateWhispers(data) {
+  if (!Array.isArray(data?.whispers)) return;
+  // Read acknowledgements shouldn't replace focused buttons or move the scroll position.
+  const changed = data.whispers.length !== whispers.length || data.whispers.some((m,i) =>
+    ['at','name','text','direction','replyPrefix','inviteCommand'].some(k => m[k] !== whispers[i][k]));
+  whispers = data.whispers.map(m => ({...m}));
+  showUnread(data.whisperUnread ?? whispers.filter(m => !m.read && m.direction !== 'out').length);
+  if (changed) renderWhispers();
+  else paintReadState();
+}
+call('onWhispers', updateWhispers);
+const clearDialog = el('clearDialog');
+el('clearWhispers').onclick = () => {
+  clearDialog.returnValue = 'cancel';
+  clearDialog.showModal();
+};
+clearDialog.onclose = async () => {
+  if (clearDialog.returnValue !== 'clear' || !has('clearWhispers')) return;
+  const previous = whispers;
+  try {
+    if (await call('clearWhispers') === false) throw new Error();
+    if (previous === whispers) updateWhispers({whispers:[], whisperUnread:0});
+    document.querySelector('[data-tab=trade]').focus();
+  } catch { whisperNotice('clearFailed', 'error'); }
+};
+
 // tabs
 function selectTab(name) {
   document.querySelectorAll('.tab').forEach(t => {
@@ -1642,6 +1806,7 @@ function localize() {
   renderLevel();
   renderDeaths();
   if (lastPrice) renderPrice(lastPrice, true);
+  renderWhispers();
   if (lastUpdate) renderUpdate(lastUpdate);
 }
 el('language').onclick = () => {

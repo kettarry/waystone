@@ -42,6 +42,8 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
     public Area Current { get; private set; } = new();
     public event Action<string[]>? Visited;
     internal event Action<PlayerBatch>? Players;
+    internal event Action<Whisper[], bool>? Whispers;
+    private readonly Queue<Whisper> inbox = new();
     private int deathIndex;
 
     public async Task WatchAsync(CancellationToken token, int interval = 350)
@@ -93,6 +95,7 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
         previous = info;
         var before = Current;
         var batch = new PlayerBatch(reset);
+        inbox.Clear();
         List<string> visits = [];
         // Elect once across the entire initial log, not just its first or last chunk.
         while (offset < info.Length)
@@ -102,6 +105,7 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
             if (!reset) break;
         }
         if (batch.HasEvents || reset) Players?.Invoke(batch);
+        if (inbox.Count > 0) Whispers?.Invoke(inbox.ToArray(), reset);
         if (visits.Count > 0) Visited?.Invoke([.. visits]);
         return reset || before != Current || visits.Count > 0 || batch.HasEvents;
     }
@@ -121,6 +125,21 @@ public sealed partial class ZoneTracker(string path, Action<Area> changed)
         for (int i = 0; i < lines.Length - 1; i++)
         {
             var line = lines[i];
+            if (line.Contains("] @", StringComparison.Ordinal))
+            {
+                if (Whispers != null && Whisper.Parse(line) is { } message)
+                {
+                    if (inbox.Count == Whisper.Limit) inbox.Dequeue();
+                    inbox.Enqueue(message);
+                }
+                else
+                {
+                    // The whisper format is only documented, not verified against this client:
+                    // keep an unmatched sample so a wrong regex is diagnosable, not silent.
+                    Whisper.NoteUnparsed(line);
+                }
+                continue; // Chat text must not trigger player or zone events.
+            }
             if (Players != null && batch.Parse(line, Current, ref deathIndex)) continue;
             var m = Level().Match(line);
             if (m.Success && int.TryParse(m.Groups[1].Value, out var level))

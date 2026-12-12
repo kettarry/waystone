@@ -17,6 +17,9 @@
   api.clearLevelOverride = () => profileRequest('clearLevelOverride', null);
   api.setSettings = patch => send('setSettings', patch);
   api.onMissedRewards = callback => listeners.set('missedRewards', callback);
+  api.onWhispers = callback => listeners.set('whispers', callback);
+  api.markWhisperRead = index => send('markWhisperRead', index);
+  api.clearWhispers = () => send('clearWhispers');
   api.importBuild = code => profileRequest('importBuild', code);
   api.deleteBuild = id => profileRequest('deleteBuild', id);
   for (const method of ['check','resetChecks','hide','quit','pin','openLogFolder','priceCheck','copyText'])
