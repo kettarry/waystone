@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "maxroll.minion-army-infernalist-build-guide",
+  "build": "Minion Army Infernalist Build Guide",
+  "league": "Conquerors of Wraeclast 1.0",
+  "source": {
+    "url": "https://maxroll.gg/poe2/build-guides/minion-army-infernalist-build-guide",
+    "date": "2026-12-12",
+    "mode": "snapshot",
+    "plannerId": "pufby0g9",
+    "variant": "Campaign",
+    "headings": ["Introduction", "Equipment", "Skills", "Gem Engraving Priority", "Passive Skill Tree", "Ascendancy", "Story Rewards", "FAQ", "Video Showcase", "Summary", "Changelog"]
+  },
+  "notes": "Частичная исследовательская выборка, не для поставки. build из JSON-LD, league из title, headings из h2 без подписки, plannerId из HTML, variant из profiles[0]. evidence — термины из текста. Формулировки и порядок вручную; mapping относится к акту и зоне. Временное предупреждение проверить перед игрой. Уровни персонажа не извлекались.",
+  "sections": [
+    {"id":"a1","act":1,"title":"Акт 1 · старт и приоритеты","items":[
+      {"id":"a1.warrior","kind":"gear","t":"С Rattling Sceptre потрать свободный Spirit на ещё одного Skeletal Warrior.","ref":"Skills → Act 1","origin":"html","mapping":"explicit","evidence":["Rattling Sceptre","Skeletal Warrior","Spirit"]},
+      {"id":"a1.warning","kind":"note","t":"По предупреждению автора, пока у Volcano проблема со временем каста, используй Flame Wall не выше 5 уровня гема.","ref":"Skills → Skill Progression → WARNING","origin":"html","mapping":"manual","evidence":["Volcano","Flame Wall","level 5"]},
+      {"id":"a1.sniper","kind":"gem","t":"Сначала для Skeletal Sniper: Multishot I и Fire Attunement.","ref":"Gem Engraving Priority","origin":"html","mapping":"manual","evidence":["Multishot I","Fire Attunement","Skeletal Sniper"]},
+      {"id":"a1.contagion","kind":"gem","t":"Добавь Unleash к Contagion.","ref":"Gem Engraving Priority","origin":"html","mapping":"manual","evidence":["Unleash","Contagion"]}
+    ]},
+    {"id":"a2","act":2,"title":"Акт 2 · первый триал","items":[
+      {"id":"a2.demon","kind":"ascendancy","zone":"Trial of the Sekhemas","t":"Первым возьми Demon Magus. В гайде Loyal Hellhound идёт следом.","ref":"Ascendancy → Ascendancy Order","origin":"html","mapping":"manual","evidence":["Demon Magus","Loyal Hellhound"]}
+    ]},
+    {"id":"general","act":null,"title":"По мере получения ресурсов","items":[
+      {"id":"support.tier2","kind":"gem","t":"Первые Uncut Support Gems второго уровня: Minion Splash I и Infernal Legion I.","ref":"Gem Engraving Priority","origin":"html","mapping":"explicit","evidence":["Minion Splash I","Infernal Legion I","Uncut Support Gems (Level 2)"]}
+    ]}
+  ]
+}
