@@ -9,7 +9,7 @@ Waystone is a small Windows overlay for the Path of Exile 2 campaign. It follows
 
 > **Status:** the bundled plan currently covers one build (Minion Army Infernalist). Build selection — several bundled profiles plus Path of Building import — is the next feature; the campaign route itself is already build-agnostic.
 
-![Waystone showing the campaign route](docs/screenshot-en.png)
+<img src="docs/screenshot-en.png" width="360" alt="Waystone showing the campaign route">
 
 <sub>English UI. The route, tips and checklist are local data, not scraped from guide sites. <a href="docs/screenshot.png">Russian UI screenshot</a>.</sub>
 
