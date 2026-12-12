@@ -994,6 +994,7 @@ el('choose').onclick = async () => {
     return codeField.focus();
   }
   const button = el('choose'), caption = button.textContent;
+  passiveTree.reset();
   el('openImport').disabled = el('pasteCode').disabled = codeField.readOnly = true;
   el('choose').disabled = el('cancel').disabled = el('choices').inert = true;
   button.textContent = t(mode === 'list' ? 'savingBuild' : mode === 'import' ? 'parsing' : 'removing');
@@ -1421,6 +1422,7 @@ function currentCard(z, stop, nextStop) {
       card.append(label);
     }
   }
+  passiveTree.mount(card);
   if (activeBuild && !Array.isArray(nowSteps) && z?.zone && z.buildTips?.length) {
     const step = node('div','');
     step.className = 'buildStep';
@@ -1436,7 +1438,7 @@ function currentCard(z, stop, nextStop) {
     });
     card.append(step);
   }
-  // PoB: append the real next passive here, before #now. applyZone rebuilds this card.
+
   return card;
 }
 
@@ -2149,6 +2151,7 @@ function loadPlan(boot) {
   plan = boot.plan;
   builds = Array.isArray(boot.builds) ? boot.builds : null;
   activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
+  passiveTree.reset();
   nowRevision++;
   nowSteps = boot.nowSteps;
   updatePlayer(boot,true);
@@ -2197,6 +2200,220 @@ el('language').onclick = () => {
   try { localStorage.setItem('waystone.lang', lang); } catch { /* Session only. */ }
   localize();
 };
+</script>
+<style>
+  #passives{border-top:1px solid #62523f;margin-top:8px;padding-top:6px;font-size:14px}
+  #passives :is(button,select){min-height:44px;min-width:44px;max-width:100%;margin:0;padding:6px 10px;font:inherit;color:var(--text);background:var(--panel-2);border:1px solid #687485;border-radius:6px;cursor:pointer;white-space:normal}
+  #passives button{font-weight:600;flex:auto}
+  #passives button:hover{border-color:var(--accent)}
+  #passives :disabled{opacity:.65;cursor:wait}
+  #passives #passiveToggle{width:100%;text-align:left;color:var(--accent);background:transparent;border:0;padding:4px 0}
+  #passiveToggle:after{content:'+';float:right}
+  #passiveToggle[aria-expanded=true]:after{content:'−'}
+  #passives .passiveRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+  #passives article{border-left:2px solid var(--accent);padding-left:10px;margin:10px 0}
+  #passives article button{width:100%;margin-top:5px}
+  #passives small{display:block;color:#cad1db;font-size:13px;margin:3px 0}
+  #passives [role=alert]{color:#ffcb98;font-weight:600}
+  #passives [role=status]{color:#b0e8c1}
+</style>
+<script>
+const passiveTree = (() => {
+  const tr = (ru,en) => lang === 'ru' ? ru : en;
+  const messages = {
+    SelectSlot:['Подтверди слот персонажа.','Confirm your character slot.'],
+    Reimport:['Старый профиль. Импортируй билд PoB2 заново. Отметки не переносятся.','Old profile. Import the PoB2 build again. Marks do not transfer.'],
+    Version:['Несовместимое дерево. Нужна версия 1_0.','Incompatible tree. Version 1_0 required.'],
+    Root:['Нужен формат PathOfBuilding2.','PathOfBuilding2 format required.'],
+    Profile:['Неверный профиль.','Invalid profile.'],
+    MissingGraph:['Дерево GGG ещё не скачано.','GGG tree not downloaded yet.'],
+    InvalidGraph:['Кэш не прошёл проверку. Скачай заново.','Invalid cached tree. Download again.'],
+    InvalidMarks:['Отметки не читаются. Не сбрасывай их.','Cannot read marks. Do not reset them.'],
+    UnknownSkill:['Неизвестный узел.','Unknown node.'],
+    ClassConflict:['Конфликт класса.','Class conflict.'],
+    AscendancyConflict:['Конфликт восхождения.','Ascendancy conflict.'],
+    Override:['Неизвестная замена.','Unknown override.'],
+    Unsupported:['Неподдерживаемая механика.','Unsupported mechanic.'],
+    Disconnected:['План разорван.','Disconnected plan.'],
+    Stale:['Данные изменились. Проверь отметки.','Data changed. Check your marks.'],
+    IllegalSkill:['Узел недоступен.','Node unavailable.'],
+    Dependent:['Сначала сними зависимые отметки.','Remove dependent marks first.'],
+    WriteFailed:['Не удалось сохранить.','Could not save.'],
+    clickRequired:['Нажми кнопку ещё раз.','Press the button again.'],
+    busy:['Дождись ответа.','Wait for the response.'],
+    invalidRequest:['Неверный запрос.','Invalid request.'],
+    unknownCommand:['Неизвестная команда.','Unknown command.'],
+    integrity:['Размер или SHA-256 не совпали.','Size or SHA-256 mismatch.'],
+    network:['Ошибка скачивания.','Download failed.'],
+    cancelled:['Отмена или таймаут.','Cancelled or timed out.'],
+    storage:['Проверь доступ и свободное место.','Check permissions and free space.'],
+    internal:['Внутренняя ошибка.','Internal error.']
+  };
+  const message = code => tr(...(Object.hasOwn(messages,code) ? messages[code] : messages.internal));
+  const root = node('div',''), toggle = node('button',''), body = node('div','');
+  const alert = node('div',''), status = node('div','');
+  root.id = 'passives';
+  toggle.id = 'passiveToggle';
+  body.id = 'passiveBody';
+  toggle.setAttribute('aria-controls',body.id);
+  alert.setAttribute('role','alert');
+  status.setAttribute('role','status');
+  root.append(toggle,alert,status,body);
+  let generation = 0, pending = '', expanded = false, value, offset, draft, error;
+
+  function reset() {
+    generation++;
+    expanded = false;
+    value = draft = error = null;
+    offset = 0;
+    render();
+  }
+  function mount(card) {
+    if (!activeBuild || builds?.find(b => b.id === activeBuild)?.source?.kind !== 'pob') return;
+    if (!['passiveSnapshot','passiveSelectSlot','passiveDownload','passiveSetTaken'].every(has)) return;
+    card.append(root);
+    render();
+  }
+  function button(id,label,action) {
+    const b = node('button',label);
+    if (id) b.id = id;
+    b.onclick = e => { if (e.isTrusted && !pending && root.contains(b)) action(); };
+    return b;
+  }
+  function row(...children) {
+    const line = node('div','');
+    line.className = 'passiveRow';
+    line.append(...children);
+    body.append(line);
+  }
+  function select(id,label,ids,current) {
+    const list = node('select','');
+    list.id = id;
+    list.setAttribute('aria-label',label);
+    for (const id of ids) {
+      const option = node('option',`${label} ${id}`);
+      option.value = id;
+      list.append(option);
+    }
+    list.value = current;
+    return list;
+  }
+  function lock() {
+    for (const control of root.querySelectorAll('button,select')) control.disabled = !!pending;
+    body.setAttribute('aria-busy',String(!!pending));
+    if (pending && expanded) status.textContent += (status.textContent ? ' · ' : '') + (pending === 'passiveDownload'
+      ? tr('Скачиваю и проверяю… до 30 с','Downloading and checking… up to 30 s')
+      : tr('Жду ответа…','Waiting for reply…'));
+  }
+  // Keep the lock across profile changes, but never publish the old reply.
+  async function request(method,...args) {
+    if (pending) return;
+    const ticket = generation;
+    pending = method;
+    error = null;
+    lock();
+    try {
+      const reply = await call(method,...args);
+      if (ticket !== generation) return;
+      if (!reply?.ok || !reply.value?.snapshot) error = reply?.error || 'internal';
+      else {
+        value = reply.value;
+        draft = value.slot ?? 1;
+        const start = args[0]?.offset ?? 0;
+        offset = start < value.snapshot.available ? start : 0;
+      }
+    } catch {
+      if (ticket === generation) error = 'internal';
+    } finally {
+      pending = '';
+      render();
+      if (ticket === generation && (document.activeElement === document.body || root.contains(document.activeElement))) {
+        toggle.focus({preventScroll:true});
+        toggle.scrollIntoView({block:'start'});
+      }
+    }
+  }
+  const read = start => request('passiveSnapshot',{offset:start});
+  toggle.onclick = e => {
+    if (!e.isTrusted || pending) return;
+    expanded = !expanded;
+    draft = value?.slot ?? 1;
+    error = null;
+    render();
+    if (expanded) read(0);
+  };
+  function mark(skill,desiredState) {
+    const {key,revision} = value.snapshot;
+    request('passiveSetTaken',{key,revision,skill,desiredState});
+  }
+  function showOption(option) {
+    const {skill,anchorSkill,name,stat,manualChoice} = option;
+    const item = node('article','');
+    item.append(node('strong',name),node('div',stat),node('small',
+      `ID ${skill} ← ${anchorSkill} · ` + tr('1 обычное очко','1 ordinary point')));
+    if (manualChoice) item.append(node('strong',tr('Атрибут, выбери вручную','Attribute: choose manually')));
+    if (expanded) {
+      const take = button('',tr('Уже взял в игре','Already taken in game'),() => mark(skill,true));
+      take.dataset.skill = skill;
+      take.setAttribute('aria-label',`${take.textContent} · ID ${skill}`);
+      item.append(take);
+    }
+    body.append(item);
+  }
+  function render() {
+    const s = value?.snapshot;
+    body.replaceChildren();
+    toggle.textContent = tr('Пассивки PoB · 1.0','PoB passives · 1.0');
+    toggle.setAttribute('aria-expanded',String(expanded));
+    status.textContent = '';
+    const switching = value?.confirmed && draft !== value.slot;
+    const reason = s?.reason && !switching ? message(s.reason) + (s.offendingIds?.length ? ` ID: ${s.offendingIds.join(', ')}` : '') : '';
+    alert.textContent = [error && message(error),reason].filter(Boolean).join(' ');
+    if (expanded && error) row(button('passiveRetry',tr('Обновить','Refresh'),() => read(0)));
+    if (s && expanded && !['Reimport','Root','Version','Profile'].includes(s.reason)) {
+      const slot = select('passiveSlot',tr('Слот','Slot'),Array.from({length:16},(_,i) => i+1),draft);
+      slot.onchange = () => {
+        if (pending || !root.contains(slot)) return;
+        draft = Number(slot.value);
+        error = null;
+        render();
+        el('passiveSlot').focus();
+      };
+      if (!value.confirmed || draft !== value.slot) {
+        body.append(node('small',tr('Постоянный местный слот. Для нового героя выбери свободный номер. Повторный импорт не переносит отметки.',
+          'Permanent local slot. Use a free number for a new character. Reimport does not transfer marks.')));
+        row(slot,button('passiveConfirm',tr('Подтвердить слот','Confirm slot'),() => request('passiveSelectSlot',{slot:draft})));
+      } else row(slot,node('small',tr('Подтверждён','Confirmed')));
+      if (['MissingGraph','InvalidGraph'].includes(s.reason) && value.confirmed && !switching) {
+        row(button('passiveDownload',tr('Скачать проверенное дерево GGG · 5,33 МБ','Download verified GGG tree · 5.33 MB'),() => request('passiveDownload')));
+      }
+    }
+    if (value?.confirmed && draft === value.slot && s.status !== 'Unavailable') {
+      const progress = `${s.taken.length} / ${s.total}`;
+      status.textContent = `${tr('Слот','Slot')} ${value.slot} · ${tr('Отмечено','Marked')} ${progress}`;
+      if (expanded) {
+        body.append(node('small',tr('Исключено узлов восхождения: ','Ascendancy nodes excluded: ') + s.excluded));
+        if (s.taken.length) {
+          const taken = select('passiveTaken','ID',s.taken,s.taken.at(-1));
+          row(taken,button('passiveUndo',tr('Снять отметку','Remove mark'),() => mark(Number(taken.value),false)));
+        }
+      }
+      if (s.status === 'Ready') {
+        body.append(node('small',tr('Соседние узлы плана. Не порядок автора. Проверь очки в игре.',
+          'Adjacent plan nodes, not author order. Check points in game.')));
+        if (expanded) {
+          const range = node('strong',`${offset+1}–${offset+s.options.length} / ${s.available}`);
+          const prev = button('passivePrev',tr('Назад','Back'),() => read(offset-5));
+          const next = button('passiveNext',tr('Далее','Next'),() => read(offset+5));
+          row(...(offset ? [prev] : []),range,...(offset+5 < s.available ? [next] : []));
+        }
+        for (const option of s.options.slice(0,expanded ? 5 : 1)) showOption(option);
+      } else body.append(node('strong',s.status === 'Complete' ? tr('Все узлы отмечены','All nodes marked') : tr('Нет обычных целей','No ordinary targets')));
+    }
+    lock();
+  }
+  return {mount,reset};
+})();
 localize();
 init().catch(() => { el('sections').textContent = t(planStatus = 'failed'); });
 </script>
