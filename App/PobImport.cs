@@ -16,7 +16,10 @@ public sealed record PobBuild(string RootName, int? Level, string? ClassName, st
 public sealed record PobSpec(string? Title, string TreeVersion, IReadOnlySet<int> Nodes,
     string? ClassInternalId, string? AscendancyInternalId, int? ClassId, int? AscendClassId,
     IReadOnlyList<PobWeaponSet> WeaponSets, IReadOnlyList<PobVariantOverride> Overrides,
-    IReadOnlyList<PobSocket> Sockets);
+    IReadOnlyList<PobSocket> Sockets)
+{
+    internal bool Unsupported { get; init; }
+}
 public sealed record PobWeaponSet(int Number, IReadOnlySet<int> Nodes);
 public sealed record PobVariantOverride(int NodeId, string EffectId);
 public sealed record PobSocket(int NodeId, int? ItemId);
@@ -54,6 +57,9 @@ public static class PobImport
         if (specs.Length == 0) throw new FormatException("В дереве нет Spec.");
         int active = Number(tree, "activeSpec") ?? 1;
         if (active < 1 || active > specs.Length) throw new FormatException("Неверный индекс activeSpec.");
+        if (root.Elements("Build").Skip(1).Any() || root.Elements("Tree").Count() != 1 || tree!.Elements().Any(e => e.Name != "Spec") ||
+            tree.Attributes().Any(a => a.Name != "activeSpec"))
+            specs[active - 1] = specs[active - 1] with { Unsupported = true };
         var gems = root.Elements("Skills").Elements("SkillSet").Elements("Skill").Elements("Gem")
             .Select(g => new PobGem((string?)g.Attribute("gemId"), (string?)g.Attribute("skillId"),
                 (string?)g.Attribute("nameSpec"), Number(g, "level"), Number(g, "quality"),
@@ -125,7 +131,8 @@ public static class PobImport
         if (version is not ("1_0" or "0_5")) throw new FormatException("Неизвестная версия дерева treeVersion.");
         var sets = spec.Elements().Where(e => e.Name.Namespace == XNamespace.None &&
             e.Name.LocalName.StartsWith("WeaponSet", StringComparison.Ordinal))
-            .Select(e => new PobWeaponSet(ParseId(e.Name.LocalName[9..], "WeaponSet"), Nodes(e))).ToArray();
+            .Select(e => new PobWeaponSet(ParseId(e.Name.LocalName[9..], "WeaponSet"),
+                string.IsNullOrEmpty((string?)e.Attribute("nodes")) ? new HashSet<int>() : Nodes(e))).ToArray();
         var overrides = spec.Elements("Overrides").Elements("VariantOverride")
             .Select(e => new PobVariantOverride(ParseId((string?)e.Attribute("nodeId"), "nodeId"),
                 (string?)e.Attribute("effectId") ?? throw new FormatException("Нет effectId в VariantOverride."))).ToArray();
@@ -133,7 +140,34 @@ public static class PobImport
             .Select(e => new PobSocket(ParseId((string?)e.Attribute("nodeId"), "nodeId"), Number(e, "itemId"))).ToArray();
         return new((string?)spec.Attribute("title"), version, Nodes(spec), (string?)spec.Attribute("classInternalId"),
             (string?)spec.Attribute("ascendancyInternalId"), Number(spec, "classId"), Number(spec, "ascendClassId"),
-            sets, overrides, sockets);
+            sets, overrides, sockets) { Unsupported = !PlainSpec(spec) };
+    }
+
+    // Whitelist before discarding XML. URL is redundant and never followed.
+    private static bool PlainSpec(XElement spec)
+    {
+        if (spec.Nodes().OfType<XText>().Any(t => !string.IsNullOrWhiteSpace(t.Value))) return false;
+        if (spec.Attributes().Any(a => a.Name.Namespace != XNamespace.None || a.Name.LocalName switch
+        {
+            "title" or "treeVersion" or "nodes" or "classId" or "classInternalId" or "ascendClassId" or "ascendancyInternalId" => false,
+            "masteryEffects" => a.Value != "",
+            "secondaryAscendClassId" => a.Value is not ("nil" or ""),
+            _ => true
+        })) return false;
+        foreach (var e in spec.Elements())
+        {
+            if (e.Name == "URL" && !e.HasElements && !e.HasAttributes) continue;
+            if (!string.IsNullOrWhiteSpace(e.Value)) return false;
+            if (e.Name == "Overrides" && !e.HasAttributes && e.Elements().All(x =>
+                x.Name == "AttributeOverride" && !x.HasElements && x.Attributes().All(a =>
+                    (a.Name == "strNodes" || a.Name == "dexNodes" || a.Name == "intNodes") && a.Value == ""))) continue;
+            if (e.Name == "Sockets" && !e.HasAttributes && e.Elements().All(x => x.Name == "Socket" &&
+                !x.HasElements && x.Attributes().All(a => a.Name == "nodeId"))) continue;
+            if (e.Name.Namespace == XNamespace.None && e.Name.LocalName.StartsWith("WeaponSet", StringComparison.Ordinal) &&
+                !e.HasElements && e.Attributes().All(a => a.Name == "nodes" && a.Value == "")) continue;
+            return false;
+        }
+        return true;
     }
 
     private static IReadOnlySet<int> Nodes(XElement element)

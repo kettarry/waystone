@@ -97,7 +97,8 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
     private sealed record Tree(string Version, int[] Nodes, int[]? Order = null, string? SpecTitle = null);
     private sealed record Gem(string? GemId = null, string? SkillId = null, string? NameSpec = null,
         int? Level = null, int? Quality = null, bool? Enabled = null);
-    private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null);
+    private sealed record Pob(int SpecIndex, int ItemCount, string? TargetVersion = null, int? Level = null,
+        PassiveContext? Context = null);
     private sealed record BuildProfile(int SchemaVersion, int Revision, string Id, Localized Name, string Class,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Ascendancy,
         string Origin, Step[] Steps, string? SourceUrl = null, string? VerifiedFor = null,
@@ -165,7 +166,11 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
             if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
                 route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
         }
-        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps);
+        return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps)
+        {
+            PassivePlan = p.Source != null && p.Pob?.Context is { } context && p.Tree is { } plan
+                ? new(context, p.Pob.SpecIndex, plan.SpecTitle, plan.Version, plan.Nodes) : null
+        };
     }
 }
 
