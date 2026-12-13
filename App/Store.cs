@@ -94,7 +94,8 @@ internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ActStart = false, string? AfterStep = null);
 internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act, string? SocketInto,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Zone = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinLevel = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinLevel = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WaitingFor = null);
 internal sealed record BuildSource(string Kind, DateTimeOffset ImportedAt, string TreeVersion, int NodeCount);
 internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor, BuildSource? Source);
 internal sealed partial record Build(BuildInfo Info, Step[] Steps)

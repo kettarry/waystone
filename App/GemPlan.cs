@@ -61,7 +61,8 @@ internal sealed partial class Campaign
             if (anchor.Level is int minimum && (gate == null || minimum > gate)) gate = minimum;
             if (gate > Level) continue;
             var zone = anchor.Zones is [var key] && route.Zones[key].Act == act ? key : null;
-            var item = new NowStep(step.Id, step.Kind, step.Text, step.Gems ?? [], step.Supports ?? [], act, step.SocketInto, zone, gate);
+            var waitingFor = step.AfterStep is string parent && !checks.GetValueOrDefault(parent) ? parent : null;
+            var item = new NowStep(step.Id, step.Kind, step.Text, step.Gems ?? [], step.Supports ?? [], act, step.SocketInto, zone, gate, waitingFor);
             if (current == null || zone == null || positions.GetValueOrDefault(zone) is not int rank ||
                 (rank == current && zone != field)) untimed.Add(item);
             else if (zone == field) now.Add(item);

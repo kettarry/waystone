@@ -37,14 +37,41 @@ public sealed class GemPlanTests : IDisposable
         Assert.Equal(["a1.multishot", "a1.frostbomb", "a1.contagion"], Ids(plan.GetProperty("untimed")));
         Assert.Equal("ready", plan.GetProperty("status").GetString());
         Assert.Equal(["status", "now", "next", "earlier", "untimed"], plan.EnumerateObject().Select(p => p.Name));
-        Assert.All(next.EnumerateArray(), s =>
-        {
-            Assert.Equal(["id", "kind", "text", "gems", "supports", "act", "socketInto", "zone"], s.EnumerateObject().Select(p => p.Name));
-            Assert.Equal("Freythorn", s.GetProperty("zone").GetString());
-        });
+        string[] fields = ["id", "kind", "text", "gems", "supports", "act", "socketInto", "zone"];
+        Assert.Equal(fields, next[0].EnumerateObject().Select(p => p.Name));
+        Assert.Equal([.. fields, "waitingFor"], next[1].EnumerateObject().Select(p => p.Name));
+        Assert.All(next.EnumerateArray(), s => Assert.Equal("Freythorn", s.GetProperty("zone").GetString()));
         Assert.Equal("Raging Spirits", next[1].GetProperty("socketInto").GetString());
         Assert.Equal(5, legacy.GetArrayLength());
         Assert.Empty(c.Checks);
+    }
+
+    [Fact]
+    public void FreythornZonePayloadUnlocksSupportOnlyUntilParentCheckIsUndone()
+    {
+        var c = Open();
+        Area area = new("Freythorn");
+        JsonElement Now()
+        {
+            var payload = Payload(c, area);
+            Assert.All(payload.GetProperty("nowSteps").EnumerateArray(), s => Assert.False(s.TryGetProperty("waitingFor", out _)));
+            return payload.GetProperty("gemPlan").GetProperty("now");
+        }
+
+        var before = Now();
+        Assert.Equal(["a1.spirits", "a1.lastgasp"], Ids(before));
+        Assert.False(before[0].TryGetProperty("waitingFor", out _));
+        var support = JsonNode.Parse(before[1].GetRawText())!.AsObject();
+        Assert.Equal("a1.spirits", support["waitingFor"]?.GetValue<string>());
+        support.Remove("waitingFor");
+
+        c.Check("a1.spirits", true);
+        var after = Now();
+        Assert.Equal(["a1.lastgasp"], Ids(after));
+        Assert.Equal(support.ToJsonString(Store.Json), after[0].GetRawText());
+
+        c.Check("a1.spirits", false);
+        Assert.Equal(before.GetRawText(), Now().GetRawText());
     }
 
     [Fact]
