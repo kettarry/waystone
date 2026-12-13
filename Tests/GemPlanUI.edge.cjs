@@ -90,6 +90,13 @@ async function assertMark(row,label,title,checkpoint=false) {
 }
 for (const lang of ['ru','en']) {
   const ru = lang === 'ru';
+  test(`${lang}: route rail shows landmarks without unverified rewards`,async t => {
+    const p = await open(t,'plan',lang);
+    await p.evaluate(() => emit(base));
+    const caption = zone => p.locator('#route .station:visible').filter({hasText:zone}).locator('p').innerText();
+    assert.deepEqual(await Promise.all(['The Lost City','Sandswept Marsh'].map(caption)),
+      ru ? ['Поищи Golden Tomb','Загляни к Orok Campfire'] : ['Look for the Golden Tomb','Stop by the Orok Campfire']);
+  });
   const confirm = ru ? 'Подтвердить' : 'Confirm';
   const taken = ru ? 'Уже взял' : 'Got it';
   const step = id => {

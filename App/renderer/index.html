@@ -662,12 +662,12 @@ const strings = {
   stop7: ["Дальше Mawdun Quarry", "Next: Mawdun Quarry"],
   stop8: ["Balbala → Trial of the Sekhemas", "Balbala → Trial of the Sekhemas"],
   stop9: ["Kabala → +2 пассивки", "Kabala → +2 passive points"],
-  stop10: ["Golden Tomb → Spirit Gem", "Golden Tomb → Spirit Gem"],
+  stop10: ["Поищи Golden Tomb", "Look for the Golden Tomb"],
   stop11: ["Алтарь → +10% lightning res", "Altar → +10% lightning res"],
   stop12: ["Final Letter → +2 пассивки", "Final Letter → +2 passive points"],
   stop13: ["Sisters of Garukhan → +10% lightning res", "Sisters of Garukhan → +10% lightning res"],
   stop14: ["Jamanra, the Abomination", "Jamanra, the Abomination"],
-  stop15: ["Orok Campfire → Lesser Jeweller's Orb", "Orok Campfire → Lesser Jeweller's Orb"],
+  stop15: ["Загляни к Orok Campfire", "Stop by the Orok Campfire"],
   stop16: ["Mighty Silverfist → +2 пассивки", "Mighty Silverfist → +2 passive points"],
   stop17: ["Venom Vial → Servi", "Venom Vial → Servi"],
   stop18: ["Blackjaw → +10% fire res", "Blackjaw → +10% fire res"],
@@ -721,8 +721,16 @@ try { if (localStorage.getItem('waystone.lang') === 'en') lang = 'en'; } catch {
 const t = key => strings[key]?.[lang === 'en' ? 1 : 0];
 const english = new Map(Object.values(strings));
 const translate = text => lang === 'en' ? english.get(text) ?? text : text;
-// Store.Payload sends only tips. For this file:// WebView, match the shipped
-// originals exactly until the native bridge forwards tipsEn from zones.json.
+// Store sends both languages from route.json. Match obsolete zone tips exactly
+// so older hosts display the current wording even if they supply an old tipsEn.
+const legacyZoneTips = new Map([
+  ["Таун на колёсах. Чек вендоров каждые 2–3 уровня.", "Город на колёсах. Если нужна экипировка, загляни к торговцам."],
+  ["Golden Tomb: Spirit Gem выше уровнем → апни Raging Spirits.", "Поищи здесь Golden Tomb."],
+  ["Golden Tomb: забери Spirit Gem.", "Поищи здесь Golden Tomb."],
+  ["Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb.", "По пути загляни к костру Orok Campfire."],
+  ["Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem.", "После победы над Ignagduk, the Bog Witch используй Gemrot Skull, чтобы получить +30 Spirit."],
+  ["Таун Ориата. Резисты к этому моменту — цель 75%.", "Ориат. Сравни сопротивления огню, холоду и молнии до и после смены экипировки."],
+]);
 const nativeTips = new Map([
   ["Старт. Держи Skeletal Sniper + Volcano с первых гемов.", "Start with Skeletal Sniper and Volcano as your first two gems."],
   ["Beira of the Rotten Pack → +10% cold resistance.", "Beira of the Rotten Pack → +10% cold resistance."],
@@ -744,7 +752,7 @@ const nativeTips = new Map([
   ["Candlemass в маноре: кликни Psalm of Madness → +20 жизни.", "Candlemass in the manor: click the Psalm of Madness → +20 maximum life."],
   ["Count Geonor. Фаза с туманом — ролл, не бег.", "Count Geonor. Dodge roll through the mist phase instead of running."],
   ["Candlemass: кликни Psalm of Madness → +20 max life.", "Candlemass: click the Psalm of Madness → +20 maximum life."],
-  ["Таун на колёсах. Чек вендоров каждые 2–3 уровня.", "Mobile town. Check vendors every 2–3 levels."],
+  ["Город на колёсах. Если нужна экипировка, загляни к торговцам.", "Mobile town. Check the vendors if you need gear."],
   ["Пора взять Frost Bomb + Elemental Weakness в ротацию.", "Start using Frost Bomb and Elemental Weakness."],
   ["Дальше Mawdun Quarry → Traitor's Passage: там первый триал.", "Next: Mawdun Quarry → Traitor's Passage for your first trial."],
   ["Mawdun Mine рядом.", "Mawdun Mine is nearby."],
@@ -755,7 +763,7 @@ const nativeTips = new Map([
   ["Не гонись за реликвиями — цель только пройти.", "Focus on finishing the trial, not collecting relics."],
   ["Jamanra, the Risen King.", "Jamanra, the Risen King."],
   ["Kabala, Constrictor Queen → +2 пассивки.", "Kabala, Constrictor Queen → +2 passive points."],
-  ["Golden Tomb: Spirit Gem выше уровнем → апни Raging Spirits.", "Golden Tomb: use the higher-level Spirit Gem to upgrade Raging Spirits."],
+  ["Поищи здесь Golden Tomb.", "Look for the Golden Tomb here."],
   ["Azarian, the Forsaken Son.", "Azarian, the Forsaken Son."],
   ["Веди в The Bone Pits: там Sun Clan Relic.", "Head to The Bone Pits for the Sun Clan Relic."],
   ["Ekbab, Ancient Steed. Sun Clan Relic для алтаря.", "Ekbab, Ancient Steed. Get the Sun Clan Relic for the altar."],
@@ -767,14 +775,14 @@ const nativeTips = new Map([
   ["Jamanra, the Abomination. Перед боссом: фляги и резисты в порядок.", "Jamanra, the Abomination. Check flasks and resistances before the fight."],
   ["Venom Vial отдаёшь Servi здесь — выбор НАВСЕГДА.", "Give the Venom Vial to Servi here. Your choice is permanent."],
   ["Второй триал — Temple of Chaos (ур. 38).", "Second trial: Temple of Chaos (level 38)."],
-  ["Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb.", "Orok Campfire: open the Basket for a guaranteed Lesser Jeweller's Orb."],
+  ["По пути загляни к костру Orok Campfire.", "Stop by the Orok Campfire on your way through."],
   ["Mighty Silverfist → +2 пассивки.", "Mighty Silverfist → +2 passive points."],
   ["Venom Vial → Servi: бери 30% Elemental Ailment Threshold (или mana regen, если душит мана). Отменить нельзя.", "Venom Vial → Servi: take 30% increased Elemental Ailment Threshold, or mana regeneration if you run low. This choice is permanent."],
   ["Держи Skeletal Clerics, если уже можешь.", "Use Skeletal Clerics if available."],
   ["Xyclucian, the Chimera.", "Xyclucian, the Chimera."],
   ["Blackjaw, the Remnant → +10% fire res. Small Soul Core в алтарь, чтобы открыть вход.", "Blackjaw, the Remnant → +10% fire resistance. Place a Small Soul Core in the altar to open the entrance."],
   ["Zicoatl, Warden of the Core.", "Zicoatl, Warden of the Core."],
-  ["Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem.", "Ignagduk, the Bog Witch → +30 Spirit and a Spirit Gem."],
+  ["После победы над Ignagduk, the Bog Witch используй Gemrot Skull, чтобы получить +30 Spirit.", "After defeating Ignagduk, the Bog Witch, use the Gemrot Skull for +30 Spirit."],
   ["По воде — к Drowned City.", "Follow the water to The Drowned City."],
   ["Дальше Molten Vault.", "Next: The Molten Vault."],
   ["Mektul, the Forgemaster → Oswald, откроет Reforging Bench.", "Defeat Mektul, the Forgemaster, then talk to Oswald to unlock the Reforging Bench."],
@@ -801,7 +809,7 @@ const nativeTips = new Map([
   ["Benedictus, First Herald of Utopia.", "Benedictus, First Herald of Utopia."],
   ["Дорога к Heart of the Tribe.", "Head to Heart of the Tribe."],
   ["Tavakai, the Chieftain — последний босс акта.", "Tavakai, the Chieftain is the final boss of this act."],
-  ["Таун Ориата. Резисты к этому моменту — цель 75%.", "Oriath town. Aim for 75% resistances by now."],
+  ["Ориат. Сравни сопротивления огню, холоду и молнии до и после смены экипировки.", "Oriath town. Compare fire, cold and lightning resistance before and after a gear swap."],
   ["Odyg, the Watch Sergeant.", "Odyg, the Watch Sergeant."],
   ["Ursea, Matron of the Slumborn.", "Ursea, Matron of the Slumborn."],
   ["The Vermin Lord.", "The Vermin Lord."],
@@ -1516,7 +1524,9 @@ function currentCard(z, stop, nextStop) {
   if (z?.zone && z.tips?.length) {
     z.tips.forEach((text, i) => {
       const line = node('p', '');
-      guideLine(line, text, z.tipsEn?.[i] ?? nativeTips.get(text));
+      const replacement = legacyZoneTips.get(text);
+      if (replacement) guideLine(line, replacement, nativeTips.get(replacement));
+      else guideLine(line, text, z.tipsEn?.[i] ?? nativeTips.get(text));
       tips.append(line);
     });
   } else {
