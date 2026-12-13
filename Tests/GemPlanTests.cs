@@ -134,18 +134,31 @@ public sealed class GemPlanTests : IDisposable
         CheckEmpty();
     }
 
+    private Campaign IntervalPlan(string otherZone)
+    {
+        var barrens = Step("barrens", "gem", "Infested Barrens");
+        barrens["acts"] = new JsonArray(3, 4);
+        var other = Step("other", "gem", otherZone);
+        other["acts"] = new JsonArray(3);
+        return Synthetic(other, barrens); // Put the potentially farther target first.
+    }
+
     [Fact]
     public void OnlyNearestIntervalAndNoOrderWithinNextFromOrAcrossActs()
     {
-        var c = Open();
-        Assert.Equal("a34.clerics", Assert.Single(c.GemsFor(new("Jungle Ruins")).Next).Id);
+        var c = IntervalPlan("Utzaal");
+        Assert.Equal("barrens", Assert.Single(c.GemsFor(new("Jungle Ruins")).Next).Id);
         var plan = c.GemsFor(new("Chimeral Wetlands"));
-        Assert.Contains(plan.Untimed, s => s.Id == "a34.clerics");
-        Assert.Equal("a34.spectres", Assert.Single(plan.Next).Id);
-        Assert.Equal("a34.clerics", Assert.Single(c.GemsFor(new("Infested Barrens")).Now).Id);
+        Assert.Equal("barrens", Assert.Single(plan.Untimed).Id);
+        Assert.Empty(plan.Now.Concat(plan.Earlier));
+        Assert.Equal("other", Assert.Single(plan.Next).Id);
+        Assert.Equal("barrens", Assert.Single(c.GemsFor(new("Infested Barrens")).Now).Id);
         var fourth = c.GemsFor(new("Journey's End"));
         Assert.Equal("noTimedSteps", fourth.Status);
-        Assert.Contains(fourth.Untimed, s => s.Id == "a34.clerics" && s.Zone == null);
+        Assert.Empty(fourth.Now.Concat(fourth.Next).Concat(fourth.Earlier));
+        var untimed = Assert.Single(fourth.Untimed);
+        Assert.Equal("barrens", untimed.Id);
+        Assert.Null(untimed.Zone);
     }
 
     private Campaign ModifiedData(Action<JsonNode, JsonNode> edit)
@@ -283,11 +296,14 @@ public sealed class GemPlanTests : IDisposable
     [Fact]
     public void DifferentTargetsInSameIntervalAreNotOneConfirmedStage()
     {
-        var c = ModifiedData((_, steps) => steps.AsArray().Single(s => s!["id"]!.GetValue<string>() == "a34.spectres")!["zones"]![0] = "Chimeral Wetlands");
+        var c = IntervalPlan("Chimeral Wetlands");
         var plan = c.GemsFor(new("Jungle Ruins"));
+        Assert.Equal("noTimedSteps", plan.Status);
         Assert.Empty(plan.Next);
-        Assert.Contains(plan.Untimed, s => s.Id == "a34.clerics");
-        Assert.Contains(plan.Untimed, s => s.Id == "a34.spectres");
+        Assert.Contains(plan.Untimed, s => s.Id == "barrens" && s.Zone == "Infested Barrens");
+        Assert.Contains(plan.Untimed, s => s.Id == "other" && s.Zone == "Chimeral Wetlands");
+        c.Check("other", true);
+        Assert.Equal("barrens", Assert.Single(c.GemsFor(new("Jungle Ruins")).Next).Id);
     }
 
     [Fact]
