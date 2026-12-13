@@ -94,57 +94,78 @@
       }
     },
     {
+      "id": "a2.sceptre",
+      "acts": [2],
+      "zones": ["Vastiri Outskirts"],
+      "kind": "gear",
+      "text": {
+        "ru": "Нашёл скипетр? Сравни Spirit и встроенный навык. Теряешь нужный призыв — оставь старый.",
+        "en": "Found a sceptre? Compare Spirit and the granted skill. Keep the old one if you’d lose a core summon."
+      }
+    },
+    {
       "id": "a2.supports",
-      "supports": ["Minion Splash I", "Infernal Legion I"],
-      "acts": [
-        2
-      ],
+      "supports": ["Minion Splash I"],
+      "socketInto": "Raging Spirits",
+      "acts": [2],
+      "zones": ["Keth"],
       "kind": "gem",
       "text": {
-        "ru": "Minion Splash I и Infernal Legion I",
-        "en": "Minion Splash I and Infernal Legion I"
-      }
-    },
-    {
-      "id": "a2.ew",
-      "gems": ["Elemental Weakness"],
-      "acts": [
-        2
-      ],
-      "zones": [
-        "The Ardura Caravan"
-      ],
-      "kind": "gem",
-      "text": {
-        "ru": "Elemental Weakness на редких врагах и боссах",
-        "en": "Elemental Weakness on rares and bosses"
-      }
-    },
-    {
-      "id": "a2.arsonists",
-      "gems": ["Skeletal Arsonists"],
-      "acts": [
-        2
-      ],
-      "kind": "gem",
-      "text": {
-        "ru": "Замени Sniper на Skeletal Arsonists только с Enfolding Dawn и 4–6 миньонами",
-        "en": "Switch Sniper to Skeletal Arsonists only with Enfolding Dawn and 4–6 minions"
+        "ru": "Если Raging Spirits активны и есть свободное гнездо, попробуй Minion Splash I. Занятые поддержки оставь.",
+        "en": "Try Minion Splash I if Raging Spirits is active and has an open socket. Keep your existing supports."
       }
     },
     {
       "id": "a2.golden",
       "gems": ["Raging Spirits"],
-      "acts": [
-        2
-      ],
-      "zones": [
-        "The Lost City"
-      ],
+      "acts": [2],
+      "zones": ["The Lost City"],
       "kind": "gem",
       "text": {
-        "ru": "Потрать Spirit Gem из Golden Tomb на Raging Spirits",
-        "en": "Use the Golden Tomb Spirit Gem to upgrade Raging Spirits"
+        "ru": "Если есть подходящий Uncut Spirit Gem и Raging Spirits включены, улучши их. Иначе прибереги камень.",
+        "en": "If you have a suitable Uncut Spirit Gem and Raging Spirits is active, upgrade it. Otherwise save the gem."
+      }
+    },
+    {
+      "id": "a2.armycheck",
+      "acts": [2],
+      "zones": ["Valley of the Titans"],
+      "kind": "gear",
+      "text": {
+        "ru": "Отметь, только если Skeletal Arsonist доступен, Spirit хватает на весь новый состав и ты хочешь перейти. Иначе иди дальше со Sniper.",
+        "en": "Mark only if you can use Skeletal Arsonist, have enough Spirit for the full new lineup and want to switch. Otherwise keep going with Sniper."
+      }
+    },
+    {
+      "id": "a2.arsonists",
+      "afterStep": "a2.armycheck",
+      "gems": ["Skeletal Arsonist"],
+      "acts": [2],
+      "kind": "gem",
+      "text": {
+        "ru": "Если выбрал бомбы и хватает Spirit, замени Skeletal Sniper на Skeletal Arsonist. Иначе оставь Sniper.",
+        "en": "If you prefer bombs and have enough Spirit, swap Skeletal Sniper for Skeletal Arsonist. Otherwise keep Sniper."
+      }
+    },
+    {
+      "id": "a2.ew",
+      "gems": ["Elemental Weakness"],
+      "acts": [2],
+      "zones": ["Deshar"],
+      "kind": "gem",
+      "text": {
+        "ru": "Если доступна Elemental Weakness, проклинай редких врагов и боссов под стихийный урон.",
+        "en": "If available, use Elemental Weakness on rares and bosses to boost elemental damage."
+      }
+    },
+    {
+      "id": "a2.lightning",
+      "acts": [2],
+      "zones": ["The Spires of Deshar"],
+      "kind": "defence",
+      "text": {
+        "ru": "Перед сменой вещей сравни сопротивление молнии. Бонус Sisters of Garukhan учитывай только после получения.",
+        "en": "Compare lightning resistance before swapping gear. Count the Sisters of Garukhan bonus only if you’ve claimed it."
       }
     },
     {
@@ -155,53 +176,103 @@
       ],
       "kind": "gem",
       "text": {
-        "ru": "Первый Lesser Jeweller's Orb в Sniper",
-        "en": "Use the first Lesser Jeweller's Orb on Sniper"
+        "ru": "Остаёшься со Sniper? Используй Lesser Jeweller's Orb, только если нужно третье гнездо поддержки и камень подходит.",
+        "en": "Staying with Sniper? Use a Lesser Jeweller's Orb only if the gem is eligible and you need a third support socket."
       }
     },
     {
       "id": "a34.jeweller2",
       "gems": ["Raging Spirits"],
-      "acts": [
-        3,
-        4
-      ],
+      "acts": [3],
+      "zones": ["Sandswept Marsh"],
       "kind": "gem",
       "text": {
-        "ru": "Второй Lesser Jeweller's Orb в Raging Spirits",
-        "en": "Use the second Lesser Jeweller's Orb on Raging Spirits"
+        "ru": "Активным Raging Spirits нужно третье гнездо поддержки? Если игра разрешает, примени Lesser Jeweller's Orb.",
+        "en": "Need a third support socket on active Raging Spirits? Use a Lesser Jeweller's Orb if the gem is eligible."
+      }
+    },
+    {
+      "id": "a3.gemrot",
+      "acts": [3],
+      "zones": ["The Azak Bog"],
+      "kind": "gear",
+      "text": {
+        "ru": "Если получил Gemrot Skull с Ignagduk, используй его и пересчитай резерв армии с учётом +30 Spirit.",
+        "en": "If you got Ignagduk’s Gemrot Skull, use it and recheck your army’s reservation with the extra 30 Spirit."
       }
     },
     {
       "id": "a34.spectres",
       "gems": ["Bind Spectre"],
-      "acts": [
-        3,
-        4
-      ],
+      "acts": [3],
       "zones": [
         "Utzaal"
       ],
       "kind": "gem",
       "text": {
-        "ru": "Если позволяет FPS, возьми Vaal Guard (Bombers) через Bind Spectre",
-        "en": "Vaal Guard (Bombers) via Bind Spectre if FPS allows"
+        "ru": "По желанию: если есть свободный Spirit, попробуй Bind Spectre на подходящем павшем Vaal Guard.",
+        "en": "Optional: if you have spare Spirit, try Bind Spectre on an eligible fallen Vaal Guard."
+      }
+    },
+    {
+      "id": "a4.resists",
+      "acts": [4],
+      "zones": ["Journey's End"],
+      "kind": "defence",
+      "text": {
+        "ru": "Сравни самое низкое стихийное сопротивление до и после замены вещи. Стало ниже — верни прежнюю.",
+        "en": "Compare your lowest elemental resistance before and after a gear swap. Switch back if it drops."
       }
     },
     {
       "id": "a34.clerics",
-      "gems": ["Skeletal Clerics"],
-      "acts": [
-        3,
-        4
-      ],
-      "zones": [
-        "Infested Barrens"
-      ],
+      "gems": ["Skeletal Cleric"],
+      "acts": [4],
+      "zones": ["Heart of the Tribe"],
       "kind": "gem",
       "text": {
-        "ru": "Добавь 1–2 Skeletal Clerics",
-        "en": "Add 1–2 Skeletal Clerics"
+        "ru": "Скелеты часто гибнут? Попробуй Skeletal Cleric, если он доступен и Spirit хватает без потери основных миньонов.",
+        "en": "Skeletons dying often? Try Skeletal Cleric if available and you can reserve it without losing core summons."
+      }
+    },
+    {
+      "id": "a5.sceptre",
+      "acts": [5],
+      "zones": ["Oriath Harbour"],
+      "kind": "gear",
+      "text": {
+        "ru": "С новым скипетром не хватает Spirit на армию? Верни прежний, пока не хватит резерва.",
+        "en": "Not enough Spirit for your army with the new sceptre? Keep the old one until the lineup fits."
+      }
+    },
+    {
+      "id": "a5.gemcrust",
+      "acts": [5],
+      "zones": ["Blighted Crypt"],
+      "kind": "gear",
+      "text": {
+        "ru": "The Blighted — необязательный квест. Если получил Gemcrust Skull, используй его и пересчитай резерв с учётом +40 Spirit.",
+        "en": "The Blighted is optional. If you got the Gemcrust Skull, use it and recheck your reservation with the extra 40 Spirit."
+      }
+    },
+    {
+      "id": "a6.reserve",
+      "acts": [6],
+      "zones": ["Domain of the Beast"],
+      "kind": "gear",
+      "text": {
+        "ru": "Проверь призывы на боевом наборе оружия. Если после замены пропали миньоны, верни прежнее снаряжение.",
+        "en": "Check your summons on your combat weapon set. If a swap disabled any, restore your previous gear."
+      }
+    },
+    {
+      "id": "a6.final",
+      "acts": [6],
+      "zones": ["Nexus of Nightmare"],
+      "kind": "defence",
+      "text": {
+        "ru": "Перед финалом проверь сопротивления огню, холоду и молнии. Нет безопасной замены — оставь текущий комплект.",
+        "en": "Check fire, cold and lightning resistance before the finale. Keep your gear if there’s no safe upgrade."
       }
     },
     {
@@ -233,8 +304,6 @@
     },
     {
       "id": "asc.1",
-      "supports": ["Loyalty"],
-      "socketInto": "Loyal Hellhound",
       "acts": [
         2
       ],
@@ -244,8 +313,8 @@
       ],
       "kind": "ascendancy",
       "text": {
-        "ru": "Сначала Loyal Hellhound и поддержка Loyalty",
-        "en": "First: Loyal Hellhound with Loyalty support"
+        "ru": "Если выбрал Loyal Hellhound, проверь навык Summon Infernal Hound.",
+        "en": "If you chose Loyal Hellhound, check for Summon Infernal Hound."
       }
     },
     {
@@ -325,8 +394,8 @@
       "acts": [],
       "kind": "gear",
       "text": {
-        "ru": "Купи Enfolding Dawn",
-        "en": "Buy Enfolding Dawn"
+        "ru": "Enfolding Dawn — вариант, не обязательная покупка. Сравни Spirit и сопротивления с текущей бронёй.",
+        "en": "Enfolding Dawn is optional. Compare Spirit and resistances with your current armour."
       }
     },
     {
@@ -334,8 +403,8 @@
       "acts": [],
       "kind": "gear",
       "text": {
-        "ru": "Soul Mantle на 36 уровне",
-        "en": "Soul Mantle at level 36"
+        "ru": "Примеряешь Soul Mantle? Оставь прежнюю броню, если теряешь защиту или нужных миньонов.",
+        "en": "Considering Soul Mantle? Keep your armour if you’d lose defences or core summons."
       }
     },
     {
@@ -343,8 +412,8 @@
       "acts": [],
       "kind": "defence",
       "text": {
-        "ru": "В кампании держи хотя бы 30–40% резистов",
-        "en": "At least 30–40% resistances during the campaign"
+        "ru": "В кампании подбирай вещи на самое слабое стихийное сопротивление.",
+        "en": "During the campaign, look for gear that improves your weakest elemental resistance."
       }
     },
     {
@@ -352,8 +421,8 @@
       "acts": [],
       "kind": "defence",
       "text": {
-        "ru": "К картам доведи резисты до 75%",
-        "en": "75% resistances by maps"
+        "ru": "Перед картами проверь, какие стихийные сопротивления ещё можно поднять до предела.",
+        "en": "Before maps, check which elemental resistances are still below their caps."
       }
     },
     {
@@ -370,8 +439,8 @@
       "acts": [],
       "kind": "defence",
       "text": {
-        "ru": "Каждые 2–3 уровня проверяй скипетр и шлем у торговцев",
-        "en": "Check vendors for sceptres and helmets every 2–3 levels"
+        "ru": "Нужна замена скипетра или шлема? Сравни варианты у торговцев.",
+        "en": "Need a new sceptre or helmet? Compare what the vendors offer."
       }
     }
   ],
