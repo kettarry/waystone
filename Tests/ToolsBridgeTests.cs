@@ -6,19 +6,12 @@ public sealed class ToolsBridgeTests : IDisposable
 {
     private readonly string root = Path.Combine(Environment.GetEnvironmentVariable("TMPDIR") ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"));
     private readonly List<Uri> urls = [];
-    private readonly List<string> folders = [];
     private readonly ToolsBridge bridge;
     private const string Url = "https://www.pathofexile.com/trade2/search/poe2/Standard/abc";
     private readonly object query = new { league = "Standard", currency = "ex", stats = new[] { new { id = "a", min = 1 } }, name = "Ring" };
     public ToolsBridgeTests()
     {
-        bridge = new(new Watchlist(root, TimeProvider.System), root, urls.Add, folders.Add, (id, _) =>
-        {
-            if (id == "ns2-semi") throw new HttpRequestException("private secret " + root);
-            var dir = Directory.CreateDirectory(Path.Combine(root, "Waystone", "Exports", id, "478915313"));
-            foreach (var name in new[] { "LICENSE", "SHA256SUMS", "Waystone-NS2-Regular.filter" }) File.WriteAllText(Path.Combine(dir.FullName, name), "test");
-            return Task.FromResult(dir.FullName);
-        });
+        bridge = new(new Watchlist(root, TimeProvider.System), urls.Add);
     }
     public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
     private Task<JsonElement> Call(string method, object input) => bridge.RunAsync(method, JsonSerializer.SerializeToElement(input), default);
@@ -33,6 +26,23 @@ public sealed class ToolsBridgeTests : IDisposable
         var r = await Call(method, input);
         Assert.Equal(JsonSerializer.Serialize(new { ok = false, error = code }), r.GetRawText());
     }
+    [Fact]
+    public async Task RemovedCommandsHaveNoSideEffects()
+    {
+        foreach (var command in new[] { "lootInfo", "lootFollow", "lootExport", "lootOpenFolder", "lootProfile", "lootRelease" })
+        {
+            object input = command is "lootInfo" or "lootProfile" or "lootRelease" ? new { } : new { id = "ns2-regular" };
+            foreach (var key in new[] { "", bridge.ClickKey })
+            {
+                var message = JsonSerializer.SerializeToElement(new { method = "tools", args = new object[] { "tools:1", command, input, key } });
+                var result = await bridge.RequestAsync(message, message.GetRawText().Length, default);
+                Assert.Equal("{\"ok\":false,\"error\":\"unknownCommand\"}", result.GetRawText());
+            }
+        }
+        Assert.Empty(urls);
+        Assert.False(Directory.Exists(root));
+    }
+
     [Fact]
     public async Task AtomicBoundCardAndManualLifecycle()
     {
@@ -61,20 +71,18 @@ public sealed class ToolsBridgeTests : IDisposable
         Assert.Equal(0, (await Ok("watchList", new { })).GetArrayLength());
         await Error("watchSummary", new { id }, "notFound");
     }
-    [Theory]
-    [InlineData("lootProfile")]
-    [InlineData("tradeOpen")]
-    public async Task EnvelopeLimitsAndClickProof(string command)
+    [Fact]
+    public async Task EnvelopeLimitsAndClickProof()
     {
         Task<JsonElement> Request(string key, int length) => bridge.RequestAsync(JsonSerializer.SerializeToElement(new
         {
-            method = "tools", args = new object[] { "tools:1", command, new { }, key }
+            method = "tools", args = new object[] { "tools:1", "tradeOpen", new { }, key }
         }), length, default);
         Assert.Equal("clickRequired", (await Request("", 80)).GetProperty("error").GetString());
         Assert.Equal("invalidRequest", (await Request(bridge.ClickKey, 32769)).GetProperty("error").GetString());
         Assert.Empty(urls);
         Assert.True((await Request(bridge.ClickKey, 120)).GetProperty("ok").GetBoolean());
-        Assert.Equal(command == "tradeOpen" ? "https://www.pathofexile.com/trade2" : LootCatalog.Profile.AbsoluteUri, Assert.Single(urls).AbsoluteUri);
+        Assert.Equal("https://www.pathofexile.com/trade2", Assert.Single(urls).AbsoluteUri);
     }
 
     [Fact]
@@ -96,32 +104,13 @@ public sealed class ToolsBridgeTests : IDisposable
     }
 
     [Fact]
-    public async Task StrictInputsAndPinnedDestinations()
+    public async Task StrictTradeInputs()
     {
-        var id = "ns2-regular";
-        await Error("open", new { id }, "unknownCommand");
+        await Error("open", new { id = Guid.NewGuid() }, "unknownCommand");
         await Error("tradeOpen", new { url = "https://example.org/" }, "invalidRequest");
         await Error("tradeOpen", new { query }, "invalidRequest");
-        await Error("lootFollow", new { id, url = Url }, "invalidRequest");
-        await Error("lootExport", new { id = "../" }, "unknownFilter");
-        await Error("lootOpenFolder", new { id, path = root }, "invalidRequest");
-        await Error("lootOpenFolder", new { id }, "notExported");
         await Error("watchAdd", new { query, SearchUrl = Url }, "invalidRequest");
         await Error("watchTarget", new { id = Guid.NewGuid(), target = "1", enabled = true }, "invalidRequest");
-        Assert.Empty(urls); Assert.Empty(folders);
-        await Ok("lootFollow", new { id }); await Ok("lootRelease", new { }); await Ok("lootProfile", new { });
-        Assert.Equal(new[] { LootCatalog.Follow(id), LootCatalog.Release, LootCatalog.Profile }, urls);
-        await Error("lootExport", new { id = "ns2-semi" }, "network");
-        Assert.Equal("{\"ok\":true}", (await Call("lootExport", new { id })).GetRawText());
-        Assert.Empty(folders);
-        await Error("lootExport", new { id }, "alreadyExported");
-        var restarted = new ToolsBridge(new Watchlist(root, TimeProvider.System), root, urls.Add, folders.Add, (_, _) => throw new Exception());
-        Assert.True((await restarted.RunAsync("lootOpenFolder", JsonSerializer.SerializeToElement(new { id }), default)).GetProperty("ok").GetBoolean());
-        Assert.Equal(Path.Combine(root, "Waystone", "Exports", id, "478915313"), Assert.Single(folders));
-        var info = await Ok("lootInfo", new { });
-        Assert.True(info.GetProperty("filters")[0].GetProperty("exported").GetBoolean());
-        File.Delete(Path.Combine(folders[0], "LICENSE"));
-        await Error("lootOpenFolder", new { id }, "notExported");
-        Assert.Single(folders);
+        Assert.Empty(urls);
     }
 }

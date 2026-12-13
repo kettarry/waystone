@@ -442,12 +442,10 @@
   </main>
 
   <main id="tab-watchlist" class="hidden tools" tabindex="-1" data-label="watchlist"></main>
-  <main id="tab-filters" class="hidden tools" tabindex="-1" data-label="filters"></main>
   <main id="tab-more" class="hidden" tabindex="-1" data-label="more">
     <h1 data-text="more"></h1>
     <button class="action" data-page="info" data-text="info"></button>
     <button class="action" data-page="info" data-jump="updateHeading" data-text="updates"></button>
-    <button class="action" data-page="filters" data-text="filters"></button>
   </main>
 
   <main id="tab-info" class="hidden" tabindex="-1" data-label="info">
@@ -509,7 +507,6 @@
 // [Russian, English]. Bridge content is matched exactly to preserve custom plans.
 const strings = {
   watchlist: ['Избранное','Watchlist'],
-  filters: ['Фильтры добычи','Loot filters'],
   missed: ["Пропущено наград", "Missed rewards"],
   markClaimed: ["Отметить полученной", "Mark as claimed"],
   windowTitle: ["Окно", "Window"],
@@ -1752,7 +1749,7 @@ clearDialog.onclose = async () => {
 
 // Local tools. The bridge owns storage, medians, alert transitions and external destinations.
 const tools = (() => {
-  const watch = el('tab-watchlist'), loot = el('tab-filters');
+  const watch = el('tab-watchlist');
   const tr = (ru,en) => lang === 'ru' ? ru : en;
   const errors = {
     invalidRequest:['Проверь формат и длину полей.','Check field format and length.'],
@@ -1764,18 +1761,13 @@ const tools = (() => {
     notFound:['Поиск не найден. Обнови список.','Search not found. Reload the list.'],
     notBound:['Сначала привяжи ссылку.','Link a search first.'],
     noTarget:['Сначала задай цель.','Set a target first.'],
-    unknownFilter:['Неизвестный фильтр.','Unknown filter.'],
-    alreadyExported:['Комплект уже есть. Перезаписи нет.','Bundle already exists. Nothing overwritten.'],
-    notExported:['Комплект не найден или неполон.','Bundle missing or incomplete.'],
-    integrity:['Файл не прошёл проверку.','File verification failed.'],
-    network:['Ошибка сети. Проверь подключение.','Network error. Check your connection.'],
     cancelled:['Отменено или вышло время.','Cancelled or timed out.'],
     storage:['Нет доступа к файлам.','Cannot access files.'],
     openFailed:['Не удалось открыть.','Could not open.'],
     internal:['Не получилось. Повтори позже.','Something went wrong. Try again later.']
   };
   const errorText = code => tr(...(Object.hasOwn(errors,code) ? errors[code] : errors.internal));
-  let booted = false, items = [], editor, lastCatalog;
+  let booted = false, items = [], editor;
   function row(...children) {
     const r = node('div',''); r.className = 'toolRow'; r.append(...children); return r;
   }
@@ -1800,9 +1792,9 @@ const tools = (() => {
     try { return await call(key,arg) ?? {ok:false,error:'unknownCommand'}; }
     catch { return {ok:false,error:'internal'}; }
   }
-  async function run(b, key, arg, done, onError) {
+  async function run(b, key, arg, done) {
     const page = b.closest('main');
-    const notice = message(key === 'lootExport' ? tr('Скачивание и проверка…','Downloading and verifying…') : tr('Подожди…','Working…'));
+    const notice = message(tr('Подожди…','Working…'));
     page.querySelector('.feedback')?.remove();
     notice.className = 'feedback';
     b.parentNode.after(notice);
@@ -1819,19 +1811,18 @@ const tools = (() => {
       error.className = 'feedback';
       const anchor = b.isConnected ? b : page.querySelector(`[data-tool="${b.dataset.tool}"]`);
       anchor.parentNode.after(error);
-      onError?.(error);
       focus(error);
     }
   }
-  async function show(page, folderId) {
-    if (page.ariaBusy === 'true' || (page === watch && editor)) return;
+  async function show(page) {
+    if (page.ariaBusy === 'true' || editor) return;
     page.replaceChildren(message(tr('Загрузка…','Loading…')));
     if (!booted) return;
     page.ariaBusy = 'true';
-    const result = await request(page === watch ? 'watchList' : 'lootInfo');
+    const result = await request('watchList');
     page.ariaBusy = 'false';
-    if (!result.ok || !Array.isArray(page === watch ? result.value : result.value?.filters)) {
-      const broken = page === watch && result.error === 'invalidData';
+    if (!result.ok || !Array.isArray(result.value)) {
+      const broken = result.error === 'invalidData';
       page.replaceChildren(message(broken ? tr('Список повреждён или другой версии. Проверь резервную копию перед ручным восстановлением.','Damaged or incompatible list. Check the backup before manual recovery.') : errorText(result.error),true),
         row(button('retry',tr('Повторить','Retry'),()=>{ focus(page); show(page); })));
       if (broken) page.append(row(button('backup',tr('Проверить копию','Check backup'),b=>run(b,'watchBackup',undefined,copy=>{
@@ -1839,33 +1830,9 @@ const tools = (() => {
         const info = message(tr('В копии поисков: ','Searches in backup: ') + copy.length);
         info.className = 'backup'; page.append(info); focus(info);
       }))));
-    } else if (page === watch) {
+    } else {
       items = result.value; list();
-    } else catalog(result.value,folderId);
-  }
-  function release() {
-    return button('release',tr('Открыть релиз ↗','View release ↗'),b=>run(b,'lootRelease'));
-  }
-  function catalog(data, folderId) {
-    lastCatalog = data;
-    loot.replaceChildren(node('h1',t('filters')),node('p',`${data.author} · ${data.version} · ` + tr('снимок, не обязательно последняя версия','snapshot, may not be latest')),
-      node('p',tr('Подпишись через Follow на сайте или скачай комплект с проверкой SHA-256 и LICENSE (MIT).','Select Follow on the site or download the SHA-256 checked bundle with LICENSE (MIT).')));
-    if (!data.filters.length) loot.append(message(tr('Нет фильтров.','No filters.')));
-    for (const {id,name,exported} of data.filters) {
-      const card = node('article','');
-      const follow = button('follow','Follow ↗',b=>run(b,'lootFollow',{id}));
-      const action = exported ? button('folder',tr('Открыть папку','Open folder'),b=>run(b,'lootOpenFolder',{id})) :
-        button('download',tr('Скачать','Download'),b=>run(b,'lootExport',{id},()=>show(loot,id),error=>{
-          error.append(' ',tr('Можно открыть релиз ниже.','You can open the release below.'));
-          error.after(row(loot.querySelector('[data-tool=release]')));
-        }),'primary');
-      card.append(node('h2',name));
-      if (exported) card.append(node('p',tr('Скачано · установка вручную','Downloaded · install manually')));
-      card.append(row(follow,action)); loot.append(card);
-      if (exported && folderId === id) focus(action);
     }
-    loot.append(node('p',tr('Установка: в настройках игры открой папку фильтров. Сам скопируй туда .filter, сохрани LICENSE и выбери фильтр в игре. Waystone не проверяет установку.','In game settings, open the filters folder. Copy the .filter there yourself, keep LICENSE and select the filter in game. Waystone does not check installation.')),
-      row(button('profile',tr('Автор ↗','Author ↗'),b=>run(b,'lootProfile')),release()));
   }
 
   const title = q => [q.name,q.base].filter(Boolean).join(' · ');
@@ -2046,15 +2013,12 @@ const tools = (() => {
       else if (booted && !watch.classList.contains('hidden') && watch.ariaBusy !== 'true') {
         if (watch.querySelector('[data-tool=add]')) list(); else show(watch);
       }
-      if (booted && !loot.classList.contains('hidden') && loot.ariaBusy !== 'true') {
-        if (loot.querySelector('[data-tool=release]')) catalog(lastCatalog); else show(loot);
-      }
     }
   };
 })();
 
 // Secondary page -> bottom section.
-const parentSection = {price:'trade', watchlist:'trade', info:'more', filters:'more'};
+const parentSection = {price:'trade', watchlist:'trade', info:'more'};
 function selectTab(name, jump) {
   const section = parentSection[name] || name;
   const page = el('tab-' + name);
