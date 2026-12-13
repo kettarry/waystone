@@ -13,6 +13,7 @@
   "steps": [
     {
       "id": "a1.sniper",
+      "actStart": true,
       "gems": ["Skeletal Sniper", "Volcano"],
       "acts": [
         1
@@ -80,6 +81,7 @@
     },
     {
       "id": "a1.lastgasp",
+      "afterStep": "a1.spirits",
       "supports": ["Last Gasp", "Fire Attunement"],
       "socketInto": "Raging Spirits",
       "acts": [

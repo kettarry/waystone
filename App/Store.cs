@@ -90,8 +90,11 @@ internal sealed record ZoneInfo(int Act, int? Level, string? Boss, string[] Tips
 internal sealed record Route(int SchemaVersion, string League, JsonElement Stations,
     Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
 internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null,
-    string[]? Gems = null, string[]? Supports = null, int? Level = null, string? SocketInto = null);
-internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act, string? SocketInto);
+    string[]? Gems = null, string[]? Supports = null, int? Level = null, string? SocketInto = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ActStart = false, string? AfterStep = null);
+internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act, string? SocketInto,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Zone = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinLevel = null);
 internal sealed record BuildSource(string Kind, DateTimeOffset ImportedAt, string TreeVersion, int NodeCount);
 internal sealed record BuildInfo(string Id, Localized Name, string ClassName, string? Ascendancy, string? VerifiedFor, BuildSource? Source);
 internal sealed partial record Build(BuildInfo Info, Step[] Steps)
@@ -156,6 +159,7 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
         }
         var acts = route.Zones.Values.Select(z => z.Act).ToHashSet();
         var ids = new HashSet<string>();
+        Dictionary<string, Step> anchors = [];
         Require(p.Steps.Length <= 500, "steps");
         foreach (var s in p.Steps)
         {
@@ -167,6 +171,11 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
                 (s.Supports?.All(Text) ?? true), "step.level/gems/supports");
             if (s.Zones != null) Require(s.Zones.Distinct().Count() == s.Zones.Length && s.Zones.All(n => Text(n) &&
                 route.Zones.TryGetValue(n, out var z) && (s.Acts.Length == 0 || s.Acts.Contains(z.Act))), "zones");
+            if (s.ActStart) Require(s.Kind == "gem" && s.Zones is [var start] && !route.Zones[start].IsTown(start), "actStart");
+            if (s.AfterStep != null)
+                Require(s.Kind == "gem" && s.Zones == null && anchors.TryGetValue(s.AfterStep, out var anchor) &&
+                    s.Acts.SequenceEqual(anchor.Acts), "afterStep");
+            else if (s.Kind == "gem" && s.Zones is [_]) anchors.Add(s.Id, s);
         }
         return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps)
         {
@@ -294,7 +303,9 @@ internal sealed partial class Campaign
     }
     public void Visit(string zone)
     {
-        if (!route.Zones.TryGetValue(zone, out var info)) return;
+        if (ZoneKey(zone) is not { } key) return;
+        zone = key;
+        var info = route.Zones[zone];
         if (!info.IsTown(zone)) LastFieldZone = zone;
         visits.RemoveAll(v => v.Id == zone);
         if (visits.Count == 500) visits.RemoveAt(0);
@@ -477,7 +488,7 @@ internal sealed partial class Campaign
         var tip = available.FirstOrDefault(s => area.Zone != null && s.Zones?.Contains(area.Zone) == true)
             ?? available.FirstOrDefault(s => s.Zones is not { Length: > 0 } && act is int a && s.Acts.Contains(a));
         return new { area.Zone, area.Code, level = area.Level ?? z?.Level, act, town = z?.IsTown(area.Zone!) ?? false, known = z != null,
-            LastFieldZone, nowSteps = NowSteps(area), Character, LevelManual, playerLevel = Level, deaths = DeathsFor(area),
+            LastFieldZone, nowSteps = NowSteps(area), gemPlan = GemsFor(area), Character, LevelManual, playerLevel = Level, deaths = DeathsFor(area),
             boss = z?.Boss, choice = z?.Choice, rewardIds = z?.RewardIds ?? [], tips = z?.Tips ?? [], tipsEn = z?.TipsEn ?? [],
             buildTips = tip == null ? Array.Empty<string>() : [tip.Text.Ru], buildTipsEn = tip == null ? Array.Empty<string>() : [tip.Text.En],
             activeBuild = ActiveBuild, logFile = Store.Log, MissedRewards };
