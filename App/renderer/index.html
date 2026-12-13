@@ -154,6 +154,26 @@
   #now.empty{font-size:13px;color:#bbc3cf;text-align:center}
   #now article{border-top:1px solid var(--line);padding:8px 0;line-height:20px}
   #now article:first-child{margin-top:7px}
+  #now.gemPlan{overflow-wrap:anywhere}
+  #now.gemPlan #nowTitle{font-size:14px}
+  #now.gemPlan article:first-child{margin-top:0}
+  #now.gemPlan b{color:#f2bb79;font-size:13px}
+  #now.gemPlan h3{margin:3px 0;font-size:18px;line-height:22px}
+  #now.gemPlan p{margin:4px 0;color:#c5cfdb;font-size:13px}
+  #now.gemPlan summary{border-top:1px solid var(--line);cursor:pointer;padding:11px 0;min-height:44px;line-height:21px;font-weight:600}
+  #now.gemPlan button{min-height:44px}
+  #now .gemMark,#gemUndo{color:#9cddba;border-color:#487464;margin:0;font-weight:600}
+  #now .gemMark:after{display:none}
+  #now[aria-busy=true] :is(.gemMark,#gemUndo){opacity:.65;cursor:progress}
+  #gemError{color:#ff998b;padding:6px 0}
+  #gemUndo{max-width:100%;overflow-wrap:anywhere;margin-bottom:8px}
+  @media(max-height:500px){
+    #now.gemPlan #nowHead{float:right;margin-left:4px}
+    #now.gemPlan #nowTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #now.gemPlan #nowRows>article{border:0;padding-top:0}
+    #now.gemPlan h3{font-size:16px;margin:0}
+    #now.gemPlan p,#now.gemPlan summary{clear:both}
+  }
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .chips button{margin:0;display:flex;align-items:center;gap:8px;max-width:100%;min-width:44px;border-color:#536175;font-weight:600;overflow-wrap:anywhere}
   .chips button:after{content:'';flex:none;width:8px;height:10px;border:1px solid currentColor;border-radius:2px;box-shadow:-3px -3px 0 -1px var(--panel-2),-3px -3px 0 currentColor;margin:3px 0 0 3px;color:#bbc3cf}
@@ -386,6 +406,8 @@
             <button class="btn" id="levelUp" data-label="levelUp">+</button>
           </div>
         </div>
+        <div id="gemError" role="alert" hidden></div>
+        <button id="gemUndo" class="action" hidden></button>
         <div id="nowRows" aria-live="polite"></div>
       </section>
       <div id="sections" hidden></div>
@@ -1051,6 +1073,11 @@ function renderPlan() {
       cb.value = item.id;
       cb.checked = !!checked[item.id];
       cb.addEventListener('change', () => {
+        if (gemPlan && sec.kind === 'build') {
+          const value = cb.checked;
+          cb.checked = !!checked[item.id];
+          return saveGemCheck(item.id,value);
+        }
         if (cb.checked) checked[item.id] = true;
         else delete checked[item.id];
         call('check', item.id, cb.checked);
@@ -1185,6 +1212,51 @@ const nextStops = new Map([
 
 const nowBox = el('now');
 let nowSteps, characterLevel, savingLevel = false, nowRevision = 0;
+let gemPlan, gemSignature, gemUndo, gemSaving = false, profileEpoch = 0;
+const gemText = (ru,en) => lang === 'ru' ? ru : en;
+function receiveSteps(data) {
+  nowRevision++;
+  nowSteps = data.nowSteps;
+  const pob = builds?.find(b => b.id === activeBuild)?.source?.kind === 'pob';
+  gemPlan = activeBuild && !pob ? data.gemPlan : null;
+  renderNow();
+}
+
+// check/reset are fire-and-forget on WebView2. Only boot contains the checked map.
+async function saveGemCheck(id,value,label) {
+  if (gemSaving) return;
+  const epoch = profileEpoch;
+  gemSaving = true;
+  el('gemError').hidden = true;
+  nowBox.setAttribute('aria-busy','true');
+  try {
+    const result = await (id ? call('check',id,value) : call('resetChecks'));
+    if (epoch !== profileEpoch) return;
+    if (result === false || result?.ok === false) throw new Error('check');
+    if (pendingBoot) await pendingBoot;
+    if (epoch !== profileEpoch) return;
+    const data = await snapshot();
+    if (epoch !== profileEpoch) return;
+    const confirmed = data?.state?.checked;
+    if (data?.activeBuild !== activeBuild || !confirmed || !data.gemPlan ||
+        (id ? !!confirmed[id] !== value : Object.values(confirmed).some(Boolean))) throw new Error('snapshot');
+    checked = {...confirmed};
+    for (const cb of el('sections').querySelectorAll('input')) cb.checked = !!checked[cb.value];
+    refreshCounts();
+    gemUndo = label && value ? {id,label} : null;
+    receiveSteps(data);
+  } catch {
+    if (epoch !== profileEpoch) return;
+    el('gemError').textContent = gemText('Не удалось подтвердить отметку. Повтори попытку.','Could not confirm the change. Try again.');
+    el('gemError').hidden = false;
+  } finally {
+    if (epoch === profileEpoch) {
+      gemSaving = false;
+      nowBox.removeAttribute('aria-busy');
+    }
+  }
+}
+el('gemUndo').onclick = () => saveGemCheck(gemUndo.id,false);
 let character, deaths, resistances, levelManual = false;
 function updatePlayer(data, boot = false) {
   if (!data) return;
@@ -1216,9 +1288,9 @@ function renderDeaths() {
   }
   box.hidden = !box.childElementCount;
 }
-function chip(name, target) {
+function chip(name, target, caption = name) {
   const button = node('button',name);
-  const label = node('span',name);
+  const label = node('span',caption);
   if (target) {
     const into = node('span',` → ${target}`);
     into.className = 'socketTarget';
@@ -1265,17 +1337,88 @@ function renderLevel() {
   el('levelDown').disabled = characterLevel <= 1 || !has('setLevel');
   el('levelUp').disabled = characterLevel >= 100 || !has('setLevel');
 }
+function gemArticle(step,heading,hero) {
+  const row = node('article','');
+  const names = [...(step.gems || []),...(step.supports || [])].filter(n => n?.trim());
+  const text = step.text[lang] || step.text.en || step.text.ru;
+  const title = names.join(' + ') || text;
+  if (heading) row.append(node('b',heading));
+  if (hero) row.append(node('h3',title));
+  if (!hero || text !== title) row.append(node('p',text));
+  const actions = node('div','');
+  actions.className = 'chips';
+  for (const name of names) actions.append(chip(name,step.socketInto?.trim(),
+    hero && names.length === 1 ? gemText('Копировать','Copy') : name));
+  if (has('check')) {
+    const mark = node('button',hero ? gemText('Уже взял','Got it') : gemText('Отметить','Mark'));
+    mark.className = 'action gemMark';
+    mark.setAttribute('aria-label',`${mark.textContent}: ${title}`);
+    mark.onclick = () => saveGemCheck(step.id,true,title);
+    actions.append(mark);
+  }
+  row.append(actions);
+  return row;
+}
+function renderGemPlan(rows) {
+  const expanded = new Set([...rows.querySelectorAll('details[open]')].map(d => d.dataset.group));
+  const focused = nowBox.contains(document.activeElement) ? document.activeElement : null;
+  rows.replaceChildren();
+  el('nowTitle').textContent = gemText('Гемы по маршруту','Route gems');
+  const ready = gemPlan.status === 'ready';
+  const available = key => gemPlan[key].filter(s => s.waitingFor == null && !checked[s.id]);
+  const now = ready ? available('now') : [], next = ready ? available('next') : [];
+  const immediate = now.length > 0;
+  const main = immediate ? now.shift() : next.shift();
+  const here = gemText('Сейчас','Now'), later = gemText('Дальше','Next');
+  const at = (label,step) => [label,step.zone].filter(Boolean).join(' · ');
+  if (main) rows.append(gemArticle(main,immediate ? here : at(later,main),true));
+  else {
+    const message = gemPlan.status === 'unknownPosition'
+      ? gemText('Место неизвестно. Для подсказок нужна зона маршрута.','Unknown location. Route tips need a known zone.')
+      : ready ? gemText('В плане нет новых шагов','No new steps planned')
+      : gemText('Нет новых шагов с привязкой к зоне','No new zone-specific steps');
+    rows.append(node('article',message));
+  }
+  const undo = el('gemUndo');
+  undo.hidden = !gemUndo;
+  if (gemUndo) undo.textContent = `✓ ${gemUndo.label} · ${gemText('Снять отметку','Unmark')}`;
+  function fold(key,title,steps) {
+    if (!steps.length) return;
+    const det = node('details','');
+    det.dataset.group = key;
+    det.open = expanded.has(key);
+    det.append(node('summary',`${title} · ${steps.length}`));
+    for (const step of steps) det.append(gemArticle(step,step.zone));
+    rows.append(det);
+  }
+  fold('now',gemText('Ещё сейчас','More now'),now);
+  fold('next',later,next);
+  fold('earlier',gemText('Раньше по маршруту','Earlier on the route'),available('earlier'));
+  fold('untimed',gemText('Общее для акта','Act tips'),available('untimed'));
+  if (focused && (!focused.isConnected || focused.hidden)) {
+    rows.tabIndex = -1;
+    (gemUndo ? undo : rows).focus({preventScroll:true});
+  }
+}
 function renderNow() {
   const rows = el('nowRows'), control = el('levelControl');
-  rows.replaceChildren();
-  nowBox.hidden = control.hidden = !activeBuild || !Array.isArray(nowSteps);
+  const signature = gemPlan && JSON.stringify([lang,gemPlan,gemUndo]);
+  if (signature && gemSignature === signature) return;
+  gemSignature = signature;
+  nowBox.classList.toggle('gemPlan',!!gemPlan);
+  if (!gemPlan) {
+    rows.replaceChildren();
+    el('gemUndo').hidden = el('gemError').hidden = true;
+  }
+  nowBox.hidden = control.hidden = !activeBuild || (!gemPlan && !Array.isArray(nowSteps));
   if (nowBox.hidden) return;
-  const steps = nowSteps.slice(0,5), empty = !steps.length;
+  const steps = nowSteps?.slice(0,5), empty = !gemPlan && !steps.length;
   nowBox.classList.toggle('empty',empty);
   el('nowHead').hidden = empty;
   const host = el(empty ? 'progressRow' : 'nowHead');
   if (control.parentElement !== host) host.append(control);
   renderLevel();
+  if (gemPlan) return renderGemPlan(rows);
   if (empty) { rows.textContent = t('noSteps'); return; }
   const pob = builds.find(b => b.id === activeBuild)?.source?.kind === 'pob';
   el('nowTitle').textContent = t(pob ? 'buildSteps' : 'takeNow');
@@ -1300,19 +1443,18 @@ async function refreshNow() {
     if (revision !== nowRevision) return;
     const data = await snapshot();
     if (revision !== nowRevision || data?.activeBuild !== activeBuild || !Array.isArray(data.nowSteps)) return;
-    nowSteps = data.nowSteps;
-    renderNow();
+    receiveSteps(data);
   } catch { /* Keep the last available steps. */ }
 }
 async function changeLevel(delta, reset = false) {
-  if (savingLevel) return;
-  const next = characterLevel + delta, build = activeBuild;
+  if (savingLevel || gemSaving) return;
+  const next = characterLevel + delta, epoch = profileEpoch, revision = nowRevision;
   savingLevel = true;
   el('levelError').hidden = el('resetError').hidden = true;
   const trigger = document.activeElement;
   try {
     const result = reset ? await call('clearLevelOverride') : await call('setLevel', next);
-    if (build !== activeBuild) return;
+    if (epoch !== profileEpoch || revision !== nowRevision || gemSaving) return;
     if (result === false || result?.ok === false) throw new Error('level');
     levelManual = !reset;
     characterLevel = result?.level ?? (reset ? character?.level : next) ?? characterLevel;
@@ -1320,12 +1462,10 @@ async function changeLevel(delta, reset = false) {
     if (trigger === el('manualLevel')) el(characterLevel === 100 ? 'levelDown' : 'levelUp').focus();
     if (trigger === el('useLog')) el('tab-info').focus({preventScroll:true});
     if (Array.isArray(result?.nowSteps)) {
-      nowRevision++;
-      nowSteps = result.nowSteps;
-      renderNow();
+      receiveSteps(result);
     } else refreshNow();
-  } catch { el(reset ? 'resetError' : 'levelError').hidden = false; }
-  finally { savingLevel = false; }
+  } catch { if (epoch === profileEpoch) el(reset ? 'resetError' : 'levelError').hidden = false; }
+  finally { if (epoch === profileEpoch) savingLevel = false; }
 }
 el('levelDown').onclick = () => changeLevel(-1);
 el('levelUp').onclick = () => changeLevel(1);
@@ -1488,6 +1628,7 @@ for (const [id, method] of Object.entries({ min: 'hide', close: 'quit', pin: 'pi
 el('reset').disabled = !has('resetChecks');
 el('reset').addEventListener('click', () => {
   if (!plan) return;
+  if (gemPlan) return saveGemCheck();
   checked = {};
   call('resetChecks');
   document.querySelectorAll('.item input').forEach(cb => { cb.checked = false; });
@@ -1978,15 +2119,14 @@ function pinned(value) {
   el('pin').setAttribute('aria-pressed', !!value);
 }
 call('onZone', z => {
+  if (plan && z && 'activeBuild' in z && z.activeBuild !== activeBuild) return;
   // boot() also replays the zone. Do not recenter or request another boot on replay.
   const changed = z?.zone !== lastZone?.zone || z?.lastFieldZone !== lastZone?.lastFieldZone || z?.act !== lastZone?.act;
   if (changed || !lastZone || !Array.isArray(nowSteps)) applyZone(z);
   else lastZone = z;
   updatePlayer(z);
   if (Array.isArray(z?.nowSteps)) {
-    nowRevision++;
-    nowSteps = z.nowSteps;
-    renderNow();
+    if (!gemSaving) receiveSteps(z);
   } else if (changed) refreshNow();
 });
 call('onPrice', renderPrice);
@@ -2084,17 +2224,21 @@ function loadPlan(boot) {
   builds = Array.isArray(boot.builds) ? boot.builds : null;
   activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
   passiveTree.reset();
-  nowRevision++;
-  nowSteps = boot.nowSteps;
+  profileEpoch++;
+  gemSaving = savingLevel = false;
+  gemSignature = gemUndo = null;
+  nowBox.removeAttribute('aria-busy');
+  el('gemError').hidden = true;
+  el('nowRows').replaceChildren();
+  checked = { ...boot.state?.checked };
   updatePlayer(boot,true);
   el('levelError').hidden = true;
-  renderNow();
+  receiveSteps(boot);
   el('profile').hidden = !builds;
   el('profile').disabled = !has('setBuild');
   el('profileName').textContent = currentName();
   el('build').hidden = !!builds;
   if (!builds && plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
-  checked = { ...boot.state?.checked };
   renderPlan();
   applyZone(lastZone);
   renderDeaths();
