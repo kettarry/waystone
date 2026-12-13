@@ -1577,6 +1577,7 @@ function locate() {
 }
 el('switchView').onclick = () => {
   const list = el('sections').hidden;
+  if (list) passiveTree.closeDiagram();
   el('sections').hidden = !list;
   el('route').hidden = list;
   placeNow();
@@ -2035,6 +2036,7 @@ const tools = (() => {
 // Secondary page -> bottom section.
 const parentSection = {price:'trade', watchlist:'trade', info:'more'};
 function selectTab(name, jump) {
+  if (name !== 'plan') passiveTree.closeDiagram();
   const section = parentSection[name] || name;
   const page = el('tab-' + name);
   const changed = page.classList.contains('hidden');
@@ -2542,7 +2544,7 @@ const passiveTree = (() => {
     }
     lock();
   }
-  return {mount,reset};
+  return {mount,reset,closeDiagram:() => closeStep?.()};
 })();
 localize();
 init().catch(() => { el('sections').textContent = t(planStatus = 'failed'); });

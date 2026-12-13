@@ -15,6 +15,7 @@ function fixture(lang) {
   const boot = {activeBuild:null,builds:[],settings:{scale:1,opacity:1},character:{name:'Alice'},
     plan:{sections:[{id:'act1',title:'Act 1',items:[{id:'rw.beira',t:'Beira',tEn:'Beira'}]}]}};
   const api = window.sidekick = {boot:() => boot, onZone:f => window.zone = f};
+  api.onPrice = f => window.showPrice = f;
   api.importBuild = () => {
     boot.builds = ['a','b'].map(id => ({id,name:id,source:{kind:'pob'}}));
     return {ok:true,id:'a'};
@@ -129,6 +130,37 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     assert.deepEqual(await p.evaluate(() => logCalls.at(-1)),['passiveSetTaken',{key,revision:0,skill:59779,desiredState:true}]);
     assert.match(await p.innerText('#passives'),/выбери вручную|choose manually/);
     await checkStep(p,second);
+    const calls = await p.evaluate(() => logCalls);
+    for (const [leave,focus,subpage] of [
+      ['[data-tab=trade]','[data-page=trade]','[data-page=watchlist]'],
+      ['#switchView','#switchView'],
+      ['[data-tab=more]','#tab-more','[data-page=info]:not([data-jump])'],
+      [null,'#tab-price']
+    ]) {
+      const state = await p.evaluate(([leave,focus]) => {
+        const control = document.querySelector('#passives [data-step]');
+        const panel = document.getElementById(control.getAttribute('aria-controls'));
+        if (leave) {
+          const button = document.querySelector(leave);
+          button.focus();
+          button.click();
+        } else showPrice({status:'error'});
+        return [control.ariaExpanded,panel.hidden,panel.childElementCount,document.activeElement.matches(focus)];
+      },[leave,focus]);
+      assert.deepEqual(state,['false',true,0,true],`synchronous close: ${focus}`);
+      await closed(p);
+      if (subpage) await click(subpage);
+      await click(leave==='#switchView' ? leave : '[data-tab=plan]');
+      await closed(p);
+      await p.evaluate(() => zone({zone:'Clearfell',known:true,act:1}));
+      await closed(p);
+      assert.equal(await p.getAttribute('#passiveToggle','aria-expanded'),'true');
+      assert.equal(await p.inputValue('#passiveSlot'),'1');
+      assert.equal(await p.inputValue('#passiveTaken'),String(first.skill));
+      assert.match(await p.getAttribute(pick(second.skill),'aria-label'),lang==='ru'?/Схема \+$/:/Map \+$/);
+      assert.deepEqual(await p.evaluate(() => logCalls),calls);
+      await checkStep(p,second);
+    }
     await click('#passiveUndo'); await closed(p);
     assert.deepEqual(await p.evaluate(() => logCalls.at(-1)),['passiveSetTaken',{key,revision:1,skill:59779,desiredState:false}]);
     assert.equal(await p.evaluate(() => lastReply.value.snapshot.revision),2);
@@ -206,7 +238,10 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     await click(pick(10));
     await p.evaluate(() => window.delayReply=true);
     await click('#passiveNext'); await closed(p,true);
+    await click('[data-tab=more]');
     await p.evaluate(() => { window.delayReply=false; finish(); }); await closed(p);
+    assert.equal(await p.evaluate(() => document.activeElement.id),'tab-more');
+    await click('[data-tab=plan]'); await closed(p);
     assert.deepEqual((await calls()).at(-1),['passiveSnapshot',{offset:5}]);
     assert.equal(await tree.locator('[data-skill]').count(),1);
     await p.evaluate(() => window.delayReply = true);
