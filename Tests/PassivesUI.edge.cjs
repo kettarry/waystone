@@ -44,19 +44,123 @@ function fixture(lang) {
       }
       const reason = window.block || (!confirmed ? 'SelectSlot' : graph);
       const blocked = reason && reason !== 'Dependent';
-      const skills = (window.emptyTree ? [] : [10,11,12,13,14,15]).filter(x => !record.taken.includes(x));
+      const plan = window.planRows || [10,11,12,13,14,15].map(skill => ({skill,anchorSkill:7,manualChoice:skill===10,
+        cost:1,name:'<img src=x onerror=alert(1)>',stat:'+5 Power',step:{dx:skill,dy:0}}));
+      const skills = (window.emptyTree ? [] : plan).filter(x => !record.taken.includes(x.skill) &&
+        (!window.chain || x === plan[0] || record.taken.includes(x.anchorSkill)));
       const offset = input.offset || 0;
-      const options = skills.slice(offset,offset+5).map(skill => ({skill,anchorSkill:7,manualChoice:skill===10,
-        cost:1,name:'<img src=x onerror=alert(1)>',stat:'+5 Power'}));
-      const snapshot = {key,...record,reason,offendingIds:window.block?[71,72]:[],excluded:3,total:window.emptyTree?0:6,
+      const options = skills.slice(offset,offset+5);
+      const snapshot = {key,...record,reason,offendingIds:window.block?[71,72]:[],excluded:3,total:window.emptyTree?0:plan.length,
         status:blocked?'Unavailable':window.emptyTree?'NoOrdinaryTargets':skills.length?'Ready':'Complete',options,available:skills.length};
-      const reply = structuredClone({ok:true,value:{snapshot,slot,confirmed}});
+      const reply = window.lastReply = structuredClone({ok:true,value:{snapshot,slot,confirmed}});
       if (window.delayReply) return new Promise(resolve => window.finish = () => resolve(reply));
       return reply;
     };
   }
 }
+const pick = id => `[data-step="${id}"]`;
+async function closed(p, unavailable=false) {
+  assert.equal(await p.locator('#passives svg, #passives article [aria-expanded=true]').count(),0);
+  if (unavailable) assert.equal(await p.locator('[data-step]:enabled').count(),0);
+}
+async function checkStep(p,{skill,anchorSkill,step:{dx,dy}},key='Enter') {
+  const state = () => p.evaluate(() => [logCalls,lastReply,{...localStorage}]);
+  const before = await state();
+  const control = p.locator(pick(skill));
+  assert.equal(await control.count(),1);
+  assert.equal(await control.getAttribute('aria-expanded'),'false');
+  await control.press(key);
+  assert.deepEqual(await state(),before);
+  assert.equal(await control.getAttribute('aria-expanded'),'true');
+  assert.equal(await control.evaluate(n => n===document.activeElement),true);
+  assert.equal(await p.locator('#passives svg').count(),1);
+  const diagram = p.locator(`#${await control.getAttribute('aria-controls')}`);
+  assert.equal(await diagram.isVisible(),true);
+  assert.ok(await diagram.evaluate(n => {
+    const box=n.getBoundingClientRect(), pane=document.querySelector('#routeScroll').getBoundingClientRect();
+    return box.top>=pane.top-1 && box.bottom<=pane.bottom+1;
+  }),'diagram fits in the visible route pane');
+  assert.equal(await diagram.evaluate(n => n.nextElementSibling.dataset.skill),String(skill));
+  for (const id of [skill,anchorSkill]) assert.ok((await diagram.innerText()).includes(String(id)));
+  const svg = diagram.locator('svg');
+  assert.equal(await svg.locator('line').count(),1);
+  assert.ok(await svg.evaluate(n => {
+    const [line,anchor,target] = n.children;
+    const a=anchor.getCTM(), b=target.getCTM(), m=line.getCTM();
+    const from=new DOMPoint(line.x1.baseVal.value,line.y1.baseVal.value).matrixTransform(m);
+    const to=new DOMPoint(line.x2.baseVal.value,line.y2.baseVal.value).matrixTransform(m);
+    return m.a===m.d && Math.hypot(a.e-from.x,a.f-from.y,b.e-to.x,b.f-to.y)<0.01;
+  }));
+  const [x,y] = await svg.locator('line').evaluate(l => [l.x2.baseVal.value-l.x1.baseVal.value,l.y2.baseVal.value-l.y1.baseVal.value]);
+  assert.ok(Math.hypot(x,y)>30 && x*dx+y*dy>0 && Math.abs(x*dy-y*dx)<0.01);
+  assert.ok(await p.evaluate(() => ['#passives','#routeScroll'].every(sel => {
+    const n = document.querySelector(sel);
+    return n.scrollWidth<=n.clientWidth;
+  }) && [...document.querySelectorAll('#passives button,#passives select')].every(b => b.offsetHeight>=44 && b.offsetWidth>=44)));
+}
+
 for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en']) {
+  test(`${lang} ${width}x${height}: inline step 2715, equal names and fallback`,async t => {
+    const p = await browser.newPage({viewport:{width,height}});
+    t.after(() => p.context().close());
+    p.setDefaultTimeout(2500);
+    const errors = [];
+    p.on('pageerror',e => errors.push(e.message));
+    p.on('request',r => { if (!r.isNavigationRequest()) errors.push(r.url()); });
+    await p.addInitScript(fixture,lang);
+    await p.goto(pathToFileURL(require.resolve('../App/renderer/index.html')).href);
+    const first = {skill:59779,anchorSkill:50986,name:'Armour and Evasion',stat:'+10 to [Armour]\n+8 to [Evasion] Rating',cost:1,manualChoice:false,step:{dx:-135.1,dy:220.59000000000015}};
+    const second = {skill:42350,anchorSkill:59779,name:'Attribute',stat:'+5 to any [Attributes|Attribute]',cost:1,manualChoice:true,step:{dx:-483.64700000000005,dy:705.6400000000001}};
+    await p.evaluate(rows => {
+      zone({zone:'Clearfell',known:true,act:1});
+      window.graph = null; window.chain = true; window.planRows = rows;
+    },[first,second]);
+    const click = s => p.click(s), open = '#passiveToggle';
+    await click('#profile'); await click('#openImport'); await p.fill('#pobCode','fixture');
+    await click('#choose'); await click('#cancel'); await click(open);
+    await p.selectOption('#passiveSlot','1'); await click('#passiveConfirm');
+    await closed(p);
+    await checkStep(p,first);
+    assert.match(await p.innerText('#passives article'),lang==='ru'?/Опора/:/Anchor/);
+    await p.press(pick(first.skill),'Space'); await closed(p);
+    await checkStep(p,first,'Space');
+    const key = 'a'.repeat(63)+'1';
+    await click('[data-skill="59779"]'); await closed(p);
+    assert.deepEqual(await p.evaluate(() => logCalls.at(-1)),['passiveSetTaken',{key,revision:0,skill:59779,desiredState:true}]);
+    assert.match(await p.innerText('#passives'),/выбери вручную|choose manually/);
+    await checkStep(p,second);
+    await click('#passiveUndo'); await closed(p);
+    assert.deepEqual(await p.evaluate(() => logCalls.at(-1)),['passiveSetTaken',{key,revision:1,skill:59779,desiredState:false}]);
+    assert.equal(await p.evaluate(() => lastReply.value.snapshot.revision),2);
+    await checkStep(p,first);
+    await click(open); await closed(p,true);
+    const twins = [14254,52442].map((skill,i) => ({...first,name:'Attack Speed',anchorSkill:97,skill,step:{dx:i?-142.028:142.028,dy:82}}));
+    await p.evaluate(rows => { window.chain=false; window.planRows=rows; },twins);
+    await click(open); await closed(p);
+    for (const option of twins) await checkStep(p,option);
+    await p.evaluate(() => window.failure='cancelled');
+    await click('[data-skill="52442"]'); await closed(p,true);
+    assert.equal(await p.locator('[data-skill]').count(),2);
+    await p.evaluate(() => window.failure=null);
+    await click('#passiveRetry'); await closed(p);
+    await checkStep(p,twins[0]);
+    await p.selectOption('#passiveSlot','3'); await closed(p,true);
+    await p.selectOption('#passiveSlot','1'); await closed(p,true);
+    await p.selectOption('#passiveSlot','3');
+    await p.evaluate(() => {
+      const {step,...base}=planRows[0];
+      window.planRows=[{}, {step:null},{step:{dx:'1',dy:2}},{step:{dx:0,dy:0}},{step:{dx:Infinity,dy:2}},
+        {step:{dx:0,dy:-4}},{step:{dx:3,dy:0}},{step:{dx:NaN,dy:1}},{step:{dx:1}},{step:[]}]
+        .map((fields,i) => ({...base,...fields,skill:i+1}));
+    });
+    await click('#passiveConfirm'); await closed(p,true);
+    assert.equal(await p.locator('[data-skill]').count(),5);
+    assert.match(await p.innerText('#passives'),lang==='ru'?/координат/:/coordinates/);
+    await click('#passiveNext');
+    assert.equal(await p.locator('[data-step]').count(),2);
+    for (const option of await p.evaluate(() => planRows.slice(5,7))) await checkStep(p,option);
+    assert.deepEqual(errors,[]);
+  });
   test(`${lang} ${width}x${height}: PoB, slot, graph, alternatives, ledger and stale replies`,async t => {
     const p = await browser.newPage({viewport:{width,height}});
     t.after(() => p.context().close());
@@ -99,11 +203,16 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     assert.match(await text(),/0 \/ 6/);
     assert.equal(await tree.locator('[data-skill]').count(),5);
     assert.ok(await tree.evaluate(n => n.scrollWidth <= n.clientWidth && document.querySelector('#routeScroll').scrollWidth <= document.querySelector('#routeScroll').clientWidth && [...n.querySelectorAll('button,select')].every(b => b.offsetHeight>=44 && b.offsetWidth>=44)));
-    await click('#passiveNext');
+    await click(pick(10));
+    await p.evaluate(() => window.delayReply=true);
+    await click('#passiveNext'); await closed(p,true);
+    await p.evaluate(() => { window.delayReply=false; finish(); }); await closed(p);
     assert.deepEqual((await calls()).at(-1),['passiveSnapshot',{offset:5}]);
     assert.equal(await tree.locator('[data-skill]').count(),1);
     await p.evaluate(() => window.delayReply = true);
+    await click(pick(15));
     await click('[data-skill="15"]');
+    await closed(p,true);
     assert.match(await text(),/0 \/ 6/);
     assert.equal(await p.isDisabled('#passiveSlot'),true);
     assert.deepEqual((await calls()).at(-1),['passiveSetTaken',{key:'a'.repeat(63)+'3',revision:0,skill:15,desiredState:true}]);
@@ -115,7 +224,9 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     await click(open);
     assert.match(await text(),/1 \/ 6/);
     await p.evaluate(() => window.block = 'Dependent');
+    await click(pick(10));
     await click('#passiveUndo');
+    await closed(p,true);
     assert.match(await text(),/71, 72/); assert.match(await text(),/1 \/ 6/);
     await p.evaluate(() => window.block = null);
     await click('#passiveUndo');
@@ -139,10 +250,13 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
       assert.match(await text(),re); assert.doesNotMatch(await text(),/0 \/ 6|Power/);
     }
     await click(open);
-    await p.evaluate(() => { window.block = null; window.delayReply = true; });
-    await click(open);
+    await p.evaluate(() => { window.block = null; });
+    await click(open); await click(pick(10));
+    await p.evaluate(() => window.delayReply = true);
+    await click('#passiveNext'); await closed(p,true);
     await click('#profile'); await click('#choices input[value=b]'); await click('#choose');
     await p.evaluate(() => { window.delayReply = false; finish(); });
+    await closed(p,true);
     assert.doesNotMatch(await text(),/Power/);
     await click(open);
     assert.equal(await p.isVisible(confirm),true);

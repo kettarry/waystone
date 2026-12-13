@@ -2258,10 +2258,23 @@ el('language').onclick = () => {
   #passives .passiveRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
   #passives article{border-left:2px solid var(--accent);padding-left:10px;margin:10px 0}
   #passives article button{width:100%;margin-top:5px}
+  #passives [data-step]{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+  #passives [data-step] span:last-child{color:var(--accent);font-size:13px;flex-shrink:0}
+  #passives [data-step][aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent)}
+  #passives [data-step]:focus-visible{outline:2px solid white;outline-offset:-3px}
+  #passives .stepMap{margin-top:6px;background:#101319;border:1px solid #46505f;border-radius:7px;padding:4px;text-align:center;color:#cad1db;font-size:13px}
+  #passives .stepMap svg{display:block;width:100%;height:104px;color:var(--accent)}
   #passives small{display:block;color:#cad1db;font-size:13px;margin:3px 0}
   #passives [role=alert]{color:#ffcb98;font-weight:600}
   #passives [role=status]{color:#b0e8c1}
 </style>
+<template id="stepPlot">
+  <svg viewBox="0 0 240 104" aria-hidden="true">
+    <line stroke="#8794a6" stroke-width="2"/>
+    <path d="M0 -9L9 0 0 9 -9 0Z" fill="#cad1db"/>
+    <g><circle r="10" stroke="currentColor" stroke-width="3" fill="#101319"/><circle r="5" fill="currentColor"/></g>
+  </svg>
+</template>
 <script>
 const passiveTree = (() => {
   const tr = (ru,en) => lang === 'ru' ? ru : en;
@@ -2306,9 +2319,11 @@ const passiveTree = (() => {
   status.setAttribute('role','status');
   root.append(toggle,alert,status,body);
   let generation = 0, pending = '', expanded = false, value, offset, draft, error;
+  let stepSnapshot, closeStep;
 
   function reset() {
     generation++;
+    stepSnapshot = null;
     expanded = false;
     value = draft = error = null;
     offset = 0;
@@ -2356,6 +2371,8 @@ const passiveTree = (() => {
     if (pending) return;
     const ticket = generation;
     pending = method;
+    stepSnapshot = null;
+    closeStep?.();
     error = null;
     lock();
     try {
@@ -2367,6 +2384,8 @@ const passiveTree = (() => {
         draft = value.slot ?? 1;
         const start = args[0]?.offset ?? 0;
         offset = start < value.snapshot.available ? start : 0;
+        if (expanded && value.confirmed && value.snapshot.status === 'Ready' && !value.snapshot.reason)
+          stepSnapshot = value.snapshot;
       }
     } catch {
       if (ticket === generation) error = 'internal';
@@ -2383,6 +2402,7 @@ const passiveTree = (() => {
   toggle.onclick = e => {
     if (!e.isTrusted || pending) return;
     expanded = !expanded;
+    stepSnapshot = null;
     draft = value?.slot ?? 1;
     error = null;
     render();
@@ -2392,12 +2412,64 @@ const passiveTree = (() => {
     const {key,revision} = value.snapshot;
     request('passiveSetTaken',{key,revision,skill,desiredState});
   }
+  function stepPlot({dx,dy}) {
+    // Normalize before fitting so even subnormal and very large doubles stay bounded.
+    const largest = Math.max(Math.abs(dx),Math.abs(dy));
+    const x = dx/largest, y = dy/largest;
+    const scale = 1/Math.max(Math.abs(x)/104,Math.abs(y)/36);
+    const x1 = 120-x*scale, y1 = 52-y*scale, x2 = 120+x*scale, y2 = 52+y*scale;
+    const svg = el('stepPlot').content.firstElementChild.cloneNode(true);
+    const [line,anchor,target] = svg.children;
+    for (const [key,n] of Object.entries({x1,y1,x2,y2})) line.setAttribute(key,n);
+    anchor.setAttribute('transform',`translate(${x1} ${y1})`);
+    target.setAttribute('transform',`translate(${x2} ${y2})`);
+    return svg;
+  }
+  function stepControl({skill,anchorSkill,name,step},panel) {
+    const horizontal = step.dx < 0 ? tr('слева','left') : step.dx > 0 ? tr('справа','right') : '';
+    const vertical = step.dy < 0 ? tr('выше','above') : step.dy > 0 ? tr('ниже','below') : '';
+    const direction = [horizontal,vertical].filter(Boolean).join(', ');
+    const label = node('span','');
+    panel.id = `step-${skill}`;
+    panel.className = 'stepMap';
+    const pick = button('','',() => {
+      const opening = panel.hidden;
+      closeStep?.();
+      if (opening) {
+        panel.append(stepPlot(step),node('div',`◆ ${tr('Опора','Anchor')} ${anchorSkill} · ◎ ${tr('Цель','Target')} ${skill}`));
+        setOpen(true);
+        closeStep = () => {
+          panel.replaceChildren();
+          setOpen(false);
+          closeStep = null;
+        };
+      }
+      pick.scrollIntoView({block:'nearest'});
+      if (opening) panel.scrollIntoView({block:'nearest'});
+    });
+    function setOpen(open) {
+      panel.hidden = !open;
+      label.textContent = open ? tr('Скрыть −','Hide −') : tr('Схема +','Map +');
+      pick.setAttribute('aria-expanded',String(open));
+      pick.setAttribute('aria-label',`${name} · ID ${skill} · ${direction} · ${label.textContent}`);
+    }
+    pick.dataset.step = skill;
+    pick.setAttribute('aria-controls',panel.id);
+    pick.append(node('span',`${name} · ${direction}`),label);
+    setOpen(false);
+    return pick;
+  }
   function showOption(option) {
     const {skill,anchorSkill,name,stat,manualChoice} = option;
     const item = node('article','');
-    item.append(node('strong',name),node('div',stat),node('small',
+    const eligible = expanded && !pending && !error && stepSnapshot === value.snapshot;
+    const step = option.step;
+    const panel = eligible && Number.isFinite(step?.dx) && Number.isFinite(step?.dy) && (step.dx || step.dy)
+      ? node('div','') : null;
+    item.append(panel ? stepControl(option,panel) : node('strong',name),node('div',stat),node('small',
       `ID ${skill} ← ${anchorSkill} · ` + tr('1 обычное очко','1 ordinary point')));
     if (manualChoice) item.append(node('strong',tr('Атрибут, выбери вручную','Attribute: choose manually')));
+    if (eligible) item.append(panel || node('small',tr('Нет координат для схемы','No coordinates for this step')));
     if (expanded) {
       const take = button('',tr('Уже взял в игре','Already taken in game'),() => mark(skill,true));
       take.dataset.skill = skill;
@@ -2408,6 +2480,7 @@ const passiveTree = (() => {
   }
   function render() {
     const s = value?.snapshot;
+    closeStep = null;
     body.replaceChildren();
     toggle.textContent = tr('Пассивки PoB · 1.0','PoB passives · 1.0');
     toggle.setAttribute('aria-expanded',String(expanded));
@@ -2421,6 +2494,7 @@ const passiveTree = (() => {
       slot.onchange = () => {
         if (pending || !root.contains(slot)) return;
         draft = Number(slot.value);
+        stepSnapshot = null;
         error = null;
         render();
         el('passiveSlot').focus();
