@@ -43,9 +43,11 @@ Choose **Profile → Import from PoB**, paste a Path of Building export code (no
 The importer accepts `1_0` and `0_5` tree versions. Limits: 1 MiB of export code, 8 MiB of uncompressed XML, 8,192 nodes in the selected tree and 1,000 gems. Passive tracking is stricter:
 
 1. Use a fresh `PathOfBuilding2` import with an active `1_0` tree. Reimport older profiles once. Importing the same code updates the profile but starts a new set of passive marks.
-2. Confirm a local character slot (1–16). Keep a different number for each character. The last choice is a suggestion, not automatic detection. No game log is needed.
+2. Open **PoB passives · 1.0**, pick a local character slot (1–16) and choose **Confirm slot**. Keep a different number for each character. The last choice is a suggestion, not automatic detection. No game log is needed.
 3. If prompted, download the pinned [GGG tree](https://github.com/grindinggear/poe2-skilltree-export/tree/1.0.0) (5.33 MB). Waystone checks its size and SHA-256 and can reuse the verified copy offline.
 4. Choose among ordinary nodes reachable for one point from your start or marked nodes. Up to five alternatives appear per page. The list is not a ranking or the author’s leveling order. Ascendancy nodes are excluded. Pick attributes yourself. Allocate the point in game, then mark the node in Waystone. To undo a mark, remove dependent marks first.
+
+When the verified tree has usable coordinates, you can expand a diagram inside a choice’s row. It shows just the starting or marked node and the target, not a leveling path. Opening it doesn’t mark the node. If the diagram is unavailable, you can still use the list.
 
 Unknown nodes, conflicting class data, unsupported mechanics or disconnected paths can prevent suggestions even when the profile imports. Waystone neither reads nor changes your in-game tree.
 
@@ -61,7 +63,9 @@ Click **Enter prices** and save one lowest asking price per seller in the same c
 
 ### Updates
 
-**More → Updates** jumps to the update controls. “Not checked” doesn’t mean you’re up to date. When available, **Check for updates** bypasses the local cache. Startup checks are on by default and reuse a success for up to six hours or an error for five minutes. Turn them off here to skip automatic GitHub checks. Only **Update** downloads the release, verifies SHA-256 before extraction, installs it and restarts Waystone.
+Open **More → Updates**. If **Update** is already visible, you can skip the check. Otherwise, choose **Check for updates** to bypass the local cache. “Not checked” doesn’t mean you’re up to date. Only **Update** downloads the release, verifies SHA-256 before extraction, installs it and restarts Waystone.
+
+**Check on startup** is on by default. Waystone reuses a successful check for up to six hours or an error for five minutes. Turn it off to skip automatic GitHub checks.
 
 ## Hotkeys
 

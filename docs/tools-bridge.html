@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Waystone · Контракт инструментов</title>
 <style>body{max-width:52rem;margin:auto;padding:2rem;color:#e8e4de;background:#15191f;font:17px/1.55 system-ui}h1,h2{color:#edce8f}code,dt{color:#9edfd4;overflow-wrap:anywhere}dt{font:1rem/1.5 monospace;margin-top:1rem}dd{margin:.25rem 0}aside{border-left:3px solid #edce8f;padding-left:1rem}</style>
-<h1>Waystone 0.4 · Контракт для bridge</h1>
+<h1>Waystone 0.5 · Контракт для bridge</h1>
 <aside>После <code>await window.sidekick.boot()</code> вызывай именованные методы <code>window.sidekick</code>. Каждый возвращает Promise: <code>{ok:true,value:T}</code>, для void — <code>{ok:true}</code>, при ошибке — <code>{ok:false,error:string}</code>. Показывай локализованный текст по коду. Ввод и результаты — данные, не HTML.</aside>
 <h2>JS · ручной список</h2>
 <p>Один объект аргументов или вызов без аргументов. Только указанные поля camelCase, без null, необязательные поля опускай. id карточки — строка GUID с дефисами, числа — JSON number, флаги — boolean. До 32 768 кодовых единиц UTF-16 на всё сообщение, глубина входа до 8, очередь до 16 вместе с исполняемым запросом. Запросы последовательны, диск вне UI-потока.</p>
@@ -14,7 +14,7 @@
 <h2>JS · Цена</h2>
 <p>После Ctrl+C на предмете в английском клиенте только Ctrl+Alt+D один раз читает буфер для экрана «Цена». Разбор локальный. <code>onPrice</code> получает <code>{status:'ok',item:{name,type,rarity}}</code> или <code>{status:'error'}</code>. Показывай поля как текст. Название или базу копируй отдельным нажатием.</p>
 <dl><dt>tradeOpen() → void</dt><dd>Открывает только https://www.pathofexile.com/trade2 в системном браузере. Без аргументов, содержимого буфера и поискового запроса. В демо — demoDisabled. Игрок сам вставляет текст и смотрит предложения в браузере, не в Waystone.</dd></dl>
-<aside>Вызывай tradeOpen и watchOpen прямо в обработчике доверенного click, до await, по одному на клик. Избранное открывает выдачу в браузере, не опрашивает трейд и не отправляет системные уведомления.</aside>
+<aside>Вызывай tradeOpen и watchOpen прямо в обработчике доверенного click, до await. Один клик разрешает только один вызов с проверкой клика, включая <a href="passives-bridge.html">команды пассивок</a>. Избранное открывает выдачу в браузере, не опрашивает трейд и не отправляет системные уведомления.</aside>
 <p><code>demoDisabled</code> — в демо недоступны tradeOpen и watchOpen. Локальное избранное работает отдельно в <code>%APPDATA%\Waystone-Demo</code>. Не предлагай повторить внешнее действие в демо.</p>
 <h2>Коды для локализации</h2>
 <p><code>invalidRequest</code> — схема или размер; <code>unknownCommand</code> — неизвестный метод; <code>clickRequired</code> — нужен клик; <code>busy</code> — очередь заполнена; <code>invalidData</code> — данные, дубликат, лимит, версия или повреждение; <code>notFound</code> — обнови список; <code>notBound</code> — нужна ссылка; <code>noTarget</code> — нужна цель.</p>
