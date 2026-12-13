@@ -91,7 +91,12 @@ internal sealed record Route(int SchemaVersion, string League, JsonElement Stati
     Dictionary<string, ZoneInfo> Zones, Dictionary<string, Localized> Rewards);
 internal sealed record Step(string Id, int[] Acts, string Kind, Localized Text, string[]? Zones = null,
     string[]? Gems = null, string[]? Supports = null, int? Level = null, string? SocketInto = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ActStart = false, string? AfterStep = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ActStart = false, string? AfterStep = null)
+{
+    // General checklist entries do not opt into the route card.
+    internal bool IsCheckpoint(Route route) => Kind is "gear" or "defence" && Acts is [_] &&
+        Zones is [var zone] && !route.Zones[zone].IsTown(zone);
+}
 internal sealed record NowStep(string Id, string Kind, Localized Text, string[] Gems, string[] Supports, int Act, string? SocketInto,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Zone = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinLevel = null,
@@ -176,7 +181,7 @@ internal sealed partial record Build(BuildInfo Info, Step[] Steps)
             if (s.AfterStep != null)
                 Require(s.Kind == "gem" && s.Zones == null && anchors.TryGetValue(s.AfterStep, out var anchor) &&
                     s.Acts.SequenceEqual(anchor.Acts), "afterStep");
-            else if (s.Kind == "gem" && s.Zones is [_]) anchors.Add(s.Id, s);
+            else if ((s.Kind == "gem" && s.Zones is [_]) || s.IsCheckpoint(route)) anchors.Add(s.Id, s);
         }
         return new(new(p.Id, p.Name, p.Class, p.Ascendancy, p.VerifiedFor, p.Source), p.Steps)
         {

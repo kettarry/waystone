@@ -162,6 +162,107 @@ public sealed class GemPlanTests : IDisposable
         return c;
     }
 
+    [Fact]
+    public void ProfileWithoutStartOrDependencyMetadataKeepsUntimedSteps()
+    {
+        var c = ModifiedData((_, steps) =>
+        {
+            foreach (var step in steps.AsArray())
+            {
+                step!.AsObject().Remove("actStart");
+                step.AsObject().Remove("afterStep");
+            }
+        });
+        var plan = c.GemsFor(new("Clearfell"));
+        Assert.Equal("a1.spirits", Assert.Single(plan.Next).Id);
+        Assert.Contains(plan.Untimed, s => s.Id == "a1.sniper");
+        Assert.Contains(plan.Untimed, s => s.Id == "a1.lastgasp" && s.WaitingFor == null);
+    }
+
+    private static JsonObject Step(string id, string kind, string? zone = null, string? parent = null)
+    {
+        JsonObject step = new()
+        {
+            ["id"] = id, ["kind"] = kind, ["acts"] = new JsonArray(2),
+            ["text"] = new JsonObject { ["ru"] = "Проверка", ["en"] = "Check" }
+        };
+        if (zone != null) step["zones"] = new JsonArray(zone);
+        if (parent != null) step["afterStep"] = parent;
+        return step;
+    }
+
+    private Campaign Synthetic(params JsonObject[] items) => ModifiedData((_, steps) =>
+    {
+        steps.AsArray().Clear();
+        foreach (var item in items) steps.AsArray().Add(item);
+    });
+
+    [Theory]
+    [InlineData("gear")]
+    [InlineData("defence")]
+    public void OnlySingleFieldCheckpointsJoinTheRoute(string kind)
+    {
+        var multi = Step("multi", kind, "Keth");
+        multi["zones"]!.AsArray().Add("Deshar");
+        var c = Synthetic(Step("general", kind), multi, Step("town", kind, "The Ardura Caravan"),
+            Step("done", kind, "Vastiri Outskirts"), Step("check", kind, "Keth"), Step("later", kind, "Deshar"));
+        c.Check("done", true);
+        var plan = c.GemsFor(new("Traitor's Passage"));
+        Assert.Equal("ready", plan.Status);
+        Assert.Empty(plan.Now.Concat(plan.Earlier).Concat(plan.Untimed));
+        var next = Assert.Single(plan.Next);
+        Assert.Equal("check", next.Id);
+        Assert.Equal(kind, next.Kind);
+        Assert.Empty(next.Gems.Concat(next.Supports));
+        c.Check("general", true);
+        Assert.True(c.Checks["general"]);
+    }
+
+    [Theory]
+    [InlineData("gear")]
+    [InlineData("defence")]
+    public void SwapWaitsForExplicitCheckpointEvenInTownAndAfterUndo(string kind)
+    {
+        var c = Synthetic(Step("keep", kind, "Keth"), Step("swap", "gem", parent: "keep"));
+        c.SetLevel(100);
+        var preview = c.GemsFor(new("Traitor's Passage")).Next;
+        Assert.Equal("keep", Assert.Single(preview, s => s.WaitingFor == null).Id);
+        Assert.Equal("keep", Assert.Single(preview, s => s.Id == "swap").WaitingFor);
+        c.Visit("Keth");
+        JsonElement Plan(string zone) => Payload(c, new(zone)).GetProperty("gemPlan");
+        var before = Plan("Keth");
+        var now = before.GetProperty("now");
+        Assert.Equal(["keep", "swap"], Ids(now));
+        Assert.Equal("keep", now[1].GetProperty("waitingFor").GetString());
+        const string town = "The Ardura Caravan";
+        c.Visit(town);
+        c.FlushVisits();
+        Assert.Equal(before.GetRawText(), Plan(town).GetRawText());
+        Assert.Empty(c.Checks);
+        c.Check("keep", true);
+        c = new Campaign(Path.Combine(root, "state"), root);
+        var unlocked = Plan(town).GetProperty("now");
+        Assert.Equal(["swap"], Ids(unlocked));
+        Assert.False(unlocked[0].TryGetProperty("waitingFor", out _));
+        Assert.Equal("Keth", unlocked[0].GetProperty("zone").GetString());
+        c.Check("keep", false);
+        Assert.Equal(before.GetRawText(), Plan(town).GetRawText());
+        Assert.Empty(c.Checks);
+    }
+
+    [Theory]
+    [InlineData("rw.invalid", "Keth", "rw.invalid")]
+    [InlineData("keep", "Keth", "missing")]
+    [InlineData("keep", "Unmapped", "keep")]
+    [InlineData("keep", "Clearfell", "keep")]
+    [InlineData("keep", "The Ardura Caravan", "keep")]
+    [InlineData("keep", null, "keep")]
+    public void InvalidCheckpointCannotActivateProfile(string id, string? zone, string parent)
+    {
+        Assert.Throws<ArgumentException>(() => Synthetic(Step(id, "gear", zone), Step("swap", "gem", parent: parent)));
+        Assert.Empty(new Campaign(Path.Combine(root, "state"), root).Builds);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

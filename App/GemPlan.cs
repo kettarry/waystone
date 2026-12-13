@@ -39,14 +39,14 @@ internal sealed partial class Campaign
 
     internal GemPlan GemsFor(Area area)
     {
-        var gems = Steps.Where(s => s.Kind == "gem" && s.Acts.Length > 0).ToArray();
-        if (gems.Length == 0) return new("noTimedSteps", [], [], [], []);
+        var candidates = Steps.Where(s => (s.Kind == "gem" && s.Acts.Length > 0) || s.IsCheckpoint(route)).ToArray();
+        if (candidates.Length == 0) return new("noTimedSteps", [], [], [], []);
         var field = ZoneKey(area.Zone);
         if (field != null && route.Zones[field].IsTown(field)) field = ZoneKey(LastFieldZone);
         if (field == null) return new("unknownPosition", [], [], [], []);
 
         int act = route.Zones[field].Act;
-        var steps = gems.Where(s => s.Acts.Contains(act)).ToDictionary(s => s.Id);
+        var steps = candidates.Where(s => s.Acts.Contains(act)).ToDictionary(s => s.Id);
         var positions = GemPositions(act, steps.Values);
         var current = positions.GetValueOrDefault(field);
         var checks = Checks;
