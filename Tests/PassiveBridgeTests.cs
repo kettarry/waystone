@@ -3,7 +3,7 @@ using System.Text.Json;
 using Sidekick;
 using Xunit;
 
-public sealed class PassiveBridgeTests : IDisposable
+public sealed class PassiveBridgeTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
 {
     private readonly string root = Directory.CreateDirectory(Path.Combine(Environment.GetEnvironmentVariable("TMPDIR") ??
         Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
@@ -106,9 +106,34 @@ public sealed class PassiveBridgeTests : IDisposable
         var first = await Call(bridge, "passiveDownload", new { }, plan);
         Assert.DoesNotContain("Waystone", first.ToString());
         var snap = Value(first).GetProperty("snapshot");
-        Assert.Equal(59779, snap.GetProperty("options")[0].GetProperty("skill").GetInt32());
+        void CheckOption(JsonElement reply, int revision, int skill, int anchor, bool manual, double dx, double dy)
+        {
+            Assert.True(reply.GetProperty("ok").GetBoolean());
+            Assert.True(Value(reply).GetProperty("confirmed").GetBoolean());
+            Assert.Null(Reason(reply));
+            var view = Value(reply).GetProperty("snapshot");
+            Assert.Equal("Ready", view.GetProperty("status").GetString());
+            Assert.Equal(snap.GetProperty("key").GetString(), view.GetProperty("key").GetString());
+            Assert.Equal(revision, view.GetProperty("revision").GetInt32());
+            var row = Assert.Single(view.GetProperty("options").EnumerateArray());
+            output.WriteLine(row.GetRawText());
+            Assert.Equal(7, row.GetPropertyCount());
+            Assert.Equal(skill, row.GetProperty("skill").GetInt32());
+            Assert.Equal(anchor, row.GetProperty("anchorSkill").GetInt32());
+            Assert.Equal(1, row.GetProperty("cost").GetInt32());
+            Assert.Equal(manual, row.GetProperty("manualChoice").GetBoolean());
+            Assert.Equal(JsonValueKind.String, row.GetProperty("name").ValueKind);
+            Assert.Equal(JsonValueKind.String, row.GetProperty("stat").ValueKind);
+            var step = row.GetProperty("step");
+            Assert.Equal(2, step.GetPropertyCount());
+            Assert.Equal(dx, step.GetProperty("dx").GetDouble(), 1e-6);
+            Assert.Equal(dy, step.GetProperty("dy").GetDouble(), 1e-6);
+        }
+        CheckOption(first, 0, 59779, 50986, false, -135.1, 220.59);
         var mark = new { key = snap.GetProperty("key").GetString(), revision = 0, skill = 59779, desiredState = true };
-        Assert.Null(Reason(await Call(bridge, "passiveSetTaken", mark, plan)));
+        Assert.Equal("invalidRequest", Error(await Call(bridge, "passiveSetTaken",
+            new { mark.key, mark.revision, mark.skill, mark.desiredState, step = new { dx = 1, dy = 0 } }, plan)));
+        CheckOption(await Call(bridge, "passiveSetTaken", mark, plan), 1, 42350, 59779, true, -483.647, 705.64);
         Assert.Equal("Stale", Reason(await Call(bridge, "passiveSetTaken", mark, plan)));
         bytes[0] ^= 1;
         Assert.Equal("integrity", Error(await Call(bridge, "passiveDownload", new { }, plan)));
@@ -129,6 +154,8 @@ public sealed class PassiveBridgeTests : IDisposable
         Assert.Equal("InvalidGraph", Reason(await Call(bridge, "passiveSetTaken", mark, plan)));
         File.WriteAllBytes(file, original);
         Assert.Equal(1, Value(await Read()).GetProperty("snapshot").GetProperty("revision").GetInt32());
+        CheckOption(await Call(bridge, "passiveSetTaken", mark with { revision = 1, desiredState = false }, plan),
+            2, 59779, 50986, false, -135.1, 220.59);
         Assert.Equal(2, handler.Calls);
     }
 }
