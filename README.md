@@ -7,7 +7,12 @@
 
 Waystone is a Windows overlay for the Path of Exile 2 campaign. It reads zone changes from the game log and shows the next stops on your route. You check off rewards yourself. A missed reward means you visited the area but haven’t marked the reward as claimed.
 
-Switch between English and Russian in the header. This guide covers [0.4.0](docs/releases/v0.4.0.md). For older builds, see the [notes for your version](docs/releases).
+> [!NOTE]
+> Waystone is an independent companion for Path of Exile 2. The only game file it reads is the `Client.txt` log. It never modifies game files, reads the game’s process memory, injects code or simulates input.
+>
+> Waystone is not affiliated with or endorsed by Grinding Gear Games (GGG). See [GGG’s Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy).
+
+Switch between English and Russian in the header. For released builds, see the [0.4.0 notes](docs/releases/v0.4.0.md) or the [notes for your version](docs/releases).
 
 <img src="docs/screenshot-en.png" width="360" alt="Waystone showing the campaign route">
 
@@ -25,7 +30,7 @@ Use Windows 10 or 11 (x64) with the [Microsoft Edge WebView2 Evergreen Runtime](
 
 - **Route / Маршрут** shows zone notes, your checklist and missed rewards. Open **Profile / Профиль** in the header to choose Minion Army Infernalist, import a build or play with **No build / Без билда**. Switching profiles keeps shared campaign rewards separate from build steps.
 - **Trade / Трейд** has three screens: **Whispers / Висперы**, **Price / Цена** and **Watchlist / Избранное**.
-- **More / Ещё** opens **Info / Инфо** for window controls, **Updates / Обновления** for the update section in Info, and **Loot filters / Фильтры добычи**.
+- **More / Ещё** opens **Info / Инфо** for window controls or **Updates / Обновления** to jump to the update controls in Info.
 
 ### Import a build and track passives
 
@@ -50,13 +55,6 @@ Click **Enter prices** and save one lowest asking price per seller in the same c
 
 **Price** shows the item, not listings. Hover over an item in the English client, press `Ctrl+C`, then `Ctrl+Alt+D`. Waystone reads the clipboard once and shows the name, base and rarity locally. Copy the name or base with a separate click. **Open PoE 2 Trade** opens `https://www.pathofexile.com/trade2` in your browser without sending clipboard contents or a query. Paste the text, choose your league and compare listings there. Nothing is added to Watchlist automatically.
 
-### Loot filters
-
-In **More → Loot filters**, choose NeverSink’s Regular or Semi-Strict filter:
-
-- **Follow** opens the official filter page in your browser. Sign in if needed and follow it there.
-- **Download** gets the pinned [1.0.0a release](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2/releases/tag/1.0.0a) files from GitHub, not necessarily the latest version. Waystone verifies the filter and license and saves them with `SHA256SUMS`. Click **Open folder**. Open the filter directory from the game settings, copy the `.filter` there yourself, keep `LICENSE` and select the filter in game. Waystone doesn’t install filters or overwrite an existing bundle.
-
 ### Updates
 
 **More → Updates** jumps to the update controls. “Not checked” doesn’t mean you’re up to date. When available, **Check for updates** bypasses the local cache. Startup checks are on by default and reuse a success for up to six hours or an error for five minutes. Turn them off here to skip automatic GitHub checks. Only **Update** downloads the release, verifies SHA-256 before extraction, installs it and restarts Waystone.
@@ -80,7 +78,7 @@ Waystone checks `POE2_LOG` first, then `config.json` next to `Waystone.exe`, the
 {"logPath":"D:\\Games\\Path of Exile 2\\logs\\Client.txt"}
 ```
 
-Waystone reads `logs\Client.txt` without changing it. Zone coverage depends on the bundled route. Character level and death counts depend on log entries. Waystone doesn’t read game memory, inject code or simulate input. The log, whispers, build codes, copied items and progress aren’t uploaded. Clipboard reads are user-triggered (paste a build or press `Ctrl+Alt+D` for an item). Browser links, update checks and tree or filter downloads need a connection. The campaign route and item parsing work offline.
+Zone coverage depends on the bundled route. Character level and death counts depend on log entries. Waystone doesn’t upload your log, whispers, build codes, copied items or progress. It reads the clipboard when you paste a build or press `Ctrl+Alt+D` for an item. Opening trade links, downloading the passive tree, checking for updates and downloading releases require an internet connection. The campaign route and item parsing work offline.
 
 | Location | Contents |
 | --- | --- |
@@ -88,9 +86,9 @@ Waystone reads `logs\Client.txt` without changing it. Zone coverage depends on t
 | `%APPDATA%\Waystone\builds` | Imported profiles (`pob-*.json`) |
 | `%APPDATA%\Waystone\passives` | Verified tree (`.graph`), slot preferences (`.slot`) and marks (`.json`) |
 | `%LOCALAPPDATA%\Waystone` | `WebView2` browser data including language preference, `update` staging folder and `update.log` for errors |
-| `%LOCALAPPDATA%\Waystone\Exports\<id>\478915313` | Filter bundle for `ns2-regular` or `ns2-semi` |
 
-For a preview, set `POE2_SIDEKICK_DEMO=1` before launching. The **DEMO** instance cycles through simulated zones and uses `%APPDATA%\Waystone-Demo` and `%LOCALAPPDATA%\Waystone-Demo`. It doesn’t access your normal progress or game log, register global shortcuts, check for updates, open Trade or saved searches, or launch filter actions. Demo changes stay separate. Unset the variable to launch normally.
+
+For a preview, set `POE2_SIDEKICK_DEMO=1` before launching. The **DEMO** instance cycles through simulated zones and uses `%APPDATA%\Waystone-Demo` and `%LOCALAPPDATA%\Waystone-Demo`. It doesn’t access your normal progress or game log, register global shortcuts, check for updates or open trade links or saved searches. Demo changes stay separate. Unset the variable to launch normally.
 
 ## Development
 
@@ -98,7 +96,7 @@ Use the .NET 10 SDK on Windows. Run `dotnet build -c Release Sidekick.sln` and `
 
 ## Legal
 
-Waystone is an independent fan project, not affiliated with or endorsed by Grinding Gear Games. Path of Exile and related marks belong to their respective owners. Review the [current terms](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) before use.
+Path of Exile and related marks belong to their respective owners.
 
 ## License
 
