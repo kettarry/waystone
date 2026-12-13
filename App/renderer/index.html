@@ -1347,9 +1347,14 @@ function gemArticle(step,heading,hero) {
   for (const name of names) actions.append(chip(name,step.socketInto?.trim(),
     hero && names.length === 1 ? gemText('Копировать','Copy') : name));
   if (has('check')) {
-    const mark = node('button',hero ? gemText('Уже взял','Got it') : gemText('Отметить','Mark'));
+    const checkpoint = step.kind === 'gear' || step.kind === 'defence';
+    const label = checkpoint ? gemText('Подтвердить','Confirm')
+      : hero ? gemText('Уже взял','Got it') : gemText('Отметить','Mark');
+    const mark = node('button',label);
     mark.className = 'action gemMark';
-    mark.setAttribute('aria-label',`${mark.textContent}: ${title}`);
+    const description = `${label}: ${title}`;
+    mark.setAttribute('aria-label',description);
+    if (checkpoint) mark.title = description;
     mark.onclick = () => saveGemCheck(step.id,true,title);
     actions.append(mark);
   }
@@ -1360,7 +1365,7 @@ function renderGemPlan(rows) {
   const expanded = new Set([...rows.querySelectorAll('details[open]')].map(d => d.dataset.group));
   const focused = nowBox.contains(document.activeElement) ? document.activeElement : null;
   rows.replaceChildren();
-  el('nowTitle').textContent = gemText('Гемы по маршруту','Route gems');
+  el('nowTitle').textContent = gemText('По маршруту','Route tips');
   const ready = gemPlan.status === 'ready';
   const available = key => gemPlan[key].filter(s => s.waitingFor == null && !checked[s.id]);
   const now = ready ? available('now') : [], next = ready ? available('next') : [];

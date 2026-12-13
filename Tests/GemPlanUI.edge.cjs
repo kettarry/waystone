@@ -82,6 +82,76 @@ for (const [width,height] of [[340,420],[404,660]]) for (const lang of ['ru','en
     assert.match(await box.innerText(),/Last Gasp/);
   });
 }
+async function assertMark(row,label,title,checkpoint=false) {
+  const mark = row.locator('.gemMark');
+  assert.equal(await mark.textContent(),label);
+  assert.equal(await mark.getAttribute('aria-label'),`${label}: ${title}`);
+  assert.equal(await mark.getAttribute('title'),checkpoint ? `${label}: ${title}` : null);
+}
+for (const lang of ['ru','en']) {
+  const ru = lang === 'ru';
+  const confirm = ru ? 'Подтвердить' : 'Confirm';
+  const taken = ru ? 'Уже взял' : 'Got it';
+  const step = id => {
+    const s = build.steps.find(s => s.id === id);
+    return {id,kind:s.kind,act:2,text:s.text,zone:s.zones?.[0],gems:s.gems || [],supports:s.supports || []};
+  };
+  const guard = step('a2.armycheck');
+  const swap = {...step('a2.arsonists'),zone:guard.zone};
+  const defence = step('a2.lightning');
+  test(`${lang}: confirm readiness and undo only on host snapshots`,async t => {
+    const p = await open(t,'plan',lang);
+    await p.evaluate(({guard,swap}) => {
+      window.base = {status:'ready',now:[guard,{...swap,waitingFor:guard.id}],next:[],earlier:[],untimed:[]};
+      data.gemPlan = base;
+      emit(base,{zone:guard.zone,act:2});
+      const check = sidekick.check;
+      sidekick.check = (id,value) => {
+        check(id,value);
+        if (value) data.gemPlan = {...base,now:[swap]};
+      };
+      sidekick.boot = () => new Promise(resolve => window.finish = () => resolve(structuredClone(data)));
+    },{guard,swap});
+    const hero = p.locator('#nowRows > article');
+    const checkGuard = async () => {
+      assert.equal(await hero.locator('h3').innerText(),guard.text[lang]);
+      assert.equal(await hero.locator('button').count(),1);
+      await assertMark(hero,confirm,guard.text[lang],true);
+    };
+    await checkGuard();
+    await hero.locator('.gemMark').click();
+    assert.deepEqual(await p.evaluate(() => calls),[['check',guard.id,true]]);
+    await checkGuard();
+    await p.evaluate(() => finish());
+    await assertMark(hero,taken,'Skeletal Arsonist');
+    await p.click('#gemUndo');
+    assert.deepEqual(await p.evaluate(() => calls),[['check',guard.id,true],['check',guard.id,false]]);
+    await assertMark(hero,taken,'Skeletal Arsonist');
+    await p.evaluate(() => finish());
+    await checkGuard();
+    assert.equal(await p.isVisible('#gemUndo'),false);
+  });
+  test(`${lang}: mixed groups use kind, not text, id or empty names`,async t => {
+    const p = await open(t,'plan',lang,404,660);
+    const gear = step('a2.sceptre');
+    const {kind,...old} = guard;
+    await p.evaluate(({defence,gear,old}) => emit({...base,now:[defence],next:[],earlier:[gear,old]}),{defence,gear,old});
+    assert.equal(await p.textContent('#nowTitle'),ru ? 'По маршруту' : 'Route tips');
+    const hero = p.locator('#nowRows > article');
+    await assertMark(hero,confirm,defence.text[lang],true);
+    await p.click('[data-group=earlier] summary');
+    const rows = p.locator('[data-group=earlier] article');
+    await assertMark(rows.first(),confirm,gear.text[lang],true);
+    await assertMark(rows.last(),ru ? 'Отметить' : 'Mark',old.text[lang]);
+    await p.evaluate(({old,defence}) => emit({...base,now:[old],next:[],earlier:[defence]}),{old,defence});
+    await assertMark(hero,taken,old.text[lang]);
+    await assertMark(rows,confirm,defence.text[lang],true);
+  });
+  test(`${lang}: legacy panel title`,async t => {
+    const p = await open(t,'legacy',lang);
+    assert.equal(await p.textContent('#nowTitle'),ru ? 'Взять сейчас' : 'Take now');
+  });
+}
 test('void check waits for boot, unlocks support, undo, checklist and reset',async t => {
   const p = await open(t);
   const mark = p.locator('#nowRows > article .gemMark');
