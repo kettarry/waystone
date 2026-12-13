@@ -12,7 +12,7 @@ Waystone is a Windows overlay for the Path of Exile 2 campaign. It reads zone ch
 >
 > Waystone is not affiliated with or endorsed by Grinding Gear Games (GGG). See [GGG’s Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy).
 
-Switch between English and Russian in the header. For released builds, see the [0.4.0 notes](docs/releases/v0.4.0.md) or the [notes for your version](docs/releases).
+Switch between English and Russian in the header. See the [0.5.0 notes](docs/releases/v0.5.0.md) or the [notes for your version](docs/releases).
 
 <img src="docs/screenshot-en.png" width="360" alt="Waystone showing the campaign route">
 
@@ -32,16 +32,20 @@ Use Windows 10 or 11 (x64) with the [Microsoft Edge WebView2 Evergreen Runtime](
 - **Trade / Трейд** has three screens: **Whispers / Висперы**, **Price / Цена** and **Watchlist / Избранное**.
 - **More / Ещё** opens **Info / Инфо** for window controls or **Updates / Обновления** to jump to the update controls in Info.
 
+The bundled Infernalist route now includes hints for Acts 2–6. It highlights one next step at a time. Before switching to Skeletal Arsonist, check that you can use the gem and have enough Spirit for the new lineup. Confirm that step yourself, or stay with Sniper.
+
+Waystone no longer includes loot filter tools. It leaves any filters you already installed alone.
+
 ### Import a build and track passives
 
-Choose **Profile → Import from PoB**, paste a Path of Building export code (not a link) and click **Import**. Waystone decodes it locally and selects the profile. You get tree targets and gems, not the author’s leveling guide. The bundled build has its own **Take now / Взять сейчас** tips.
+Choose **Profile → Import from PoB**, paste a Path of Building export code (not a link) and click **Import**. Waystone decodes it locally and selects the profile. You get tree targets and gems, not the author’s leveling guide or the bundled build’s route steps.
 
 The importer accepts `1_0` and `0_5` tree versions. Limits: 1 MiB of export code, 8 MiB of uncompressed XML, 8,192 nodes in the selected tree and 1,000 gems. Passive tracking is stricter:
 
 1. Use a fresh `PathOfBuilding2` import with an active `1_0` tree. Reimport older profiles once. Importing the same code updates the profile but starts a new set of passive marks.
 2. Confirm a local character slot (1–16). Keep a different number for each character. The last choice is a suggestion, not automatic detection. No game log is needed.
 3. If prompted, download the pinned [GGG tree](https://github.com/grindinggear/poe2-skilltree-export/tree/1.0.0) (5.33 MB). Waystone checks its size and SHA-256 and can reuse the verified copy offline.
-4. Choose among ordinary nodes reachable for one point from your start or marked nodes. Up to five alternatives appear per page. This is not a map, a ranking or the author’s order. Ascendancy nodes are excluded. Pick attributes yourself. Allocate the point in game, then mark the node in Waystone. To undo a mark, remove dependent marks first.
+4. Choose among ordinary nodes reachable for one point from your start or marked nodes. Up to five alternatives appear per page. The list is not a ranking or the author’s leveling order. Ascendancy nodes are excluded. Pick attributes yourself. Allocate the point in game, then mark the node in Waystone. To undo a mark, remove dependent marks first.
 
 Unknown nodes, conflicting class data, unsupported mechanics or disconnected paths can prevent suggestions even when the profile imports. Waystone neither reads nor changes your in-game tree.
 
