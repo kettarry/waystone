@@ -35,19 +35,26 @@ test('oversized and excessively nested requests fail locally without a pending r
   assert.equal((await nested).error,'invalidRequest');
 });
 
+test('removed commands are absent even during a trusted click', () => {
+  const {api,sent,events} = setup();
+  events.click({isTrusted:true,eventPhase:2});
+  assert.deepEqual(Object.keys(api).filter(key=>key.startsWith('loot')),[]);
+  assert.deepEqual(sent,[]);
+});
+
 test('external actions require a live trusted click, one per click', async () => {
   const {api,sent,events,reply} = setup();
-  for (const key of ['tradeOpen','watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease']) {
+  for (const key of ['tradeOpen','watchOpen']) {
     events.click({isTrusted:false,eventPhase:2});
     assert.equal((await api[key]({})).error,'clickRequired');
   }
   assert.equal(sent.length,0);
   events.click({isTrusted:true,eventPhase:2});
-  const p = api.lootFollow({id:'ns2-semi'});
-  assert.equal((await api.lootRelease()).error,'clickRequired');
-  assert.equal(sent[0].args[1],'lootFollow'); reply(0,{ok:true}); assert.ok((await p).ok);
+  const p = api.watchOpen({id:'saved'});
+  assert.equal((await api.tradeOpen()).error,'clickRequired');
+  assert.equal(sent[0].args[1],'watchOpen'); reply(0,{ok:true}); assert.ok((await p).ok);
   const stale = {isTrusted:true,eventPhase:1}; events.click(stale); stale.eventPhase=0;
-  assert.equal((await api.lootExport({id:'ns2-semi'})).error,'clickRequired');
+  assert.equal((await api.watchOpen({id:'saved'})).error,'clickRequired');
 });
 test('passives share the click budget, snapshot is read only', async () => {
   const {api,sent,events,reply} = setup();
@@ -60,6 +67,6 @@ test('passives share the click budget, snapshot is read only', async () => {
   reply(0,{ok:true}); await read;
   events.click({isTrusted:true,eventPhase:2});
   const download = api.passiveDownload();
-  assert.equal((await api.lootExport()).error,'clickRequired');
+  assert.equal((await api.tradeOpen()).error,'clickRequired');
   assert.ok(sent[1].args[3]); reply(1,{ok:true}); await download;
 });

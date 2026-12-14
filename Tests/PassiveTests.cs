@@ -37,6 +37,68 @@ public sealed class PassiveTests : IDisposable
         new(plan, PassiveGraph.Parse(System.Text.Encoding.UTF8.GetBytes(data)), character, root);
 
     [Fact]
+    public void PreMapLedger()
+    {
+        var plan = new PassivePlan(new("PathOfBuilding2", false, Guid.Parse("56137890-1234-4321-8765-123456789012"), 0, "0"),
+            1, null, "1_0", [1, 2, 3, 4]);
+        // SHA-256 of the ledger identity captured on 048c0bf with the original synthetic graph.
+        const string legacyLedgerDigest = "bb2bf994db3cef8b6defeb1030beb48dc181be1e79200d605957c19426c0af40";
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "passives")).FullName, legacyLedgerDigest + ".json");
+        var ledger = JsonSerializer.Serialize(new { key = legacyLedgerDigest, revision = 3, taken = new[] { 2 } });
+        File.WriteAllText(file, ledger);
+        var view = Session(plan, Data.ReplaceLineEndings("\n")).Snapshot();
+        Assert.Equal(legacyLedgerDigest, view.Key);
+        Assert.Equal(3, view.Revision);
+        Assert.Equal(new[] { 2 }, view.Taken);
+        Assert.Equal(ledger, File.ReadAllText(file));
+    }
+
+    private static string Positioned(string data, int skill, string fields) =>
+        data.Replace($"\"skill\":{skill},", $"\"skill\":{skill},{fields},");
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("\"x\":1")]
+    [InlineData("\"x\":null,\"y\":1")]
+    [InlineData("\"x\":1,\"y\":\"2\"")]
+    [InlineData("\"x\":1e999,\"y\":1")]
+    [InlineData("\"x\":-1e308,\"y\":1")]
+    [InlineData("\"x\":1e308,\"y\":0")]
+    public void UnusableGeometryDoesNotChangeAllocation(string? fields)
+    {
+        var data = Positioned(Data, 1, "\"x\":1e308,\"y\":0");
+        var s = Session(Import("1,2"), fields == null ? data : Positioned(data, 2, fields));
+        var view = s.Snapshot();
+        var row = JsonSerializer.SerializeToElement(Assert.Single(view.Options), Store.Json);
+        Assert.False(row.TryGetProperty("step", out _));
+        Assert.Equal(6, row.GetPropertyCount());
+        Assert.Equal("Changed", row.GetProperty("name").GetString());
+        Assert.Equal("Complete", s.SetTaken(view.Key, 0, 2, true).Status);
+    }
+
+    [Fact]
+    public void MissingMinimumAnchorDoesNotRedirectStep()
+    {
+        var data = Positioned(Data, 3, "\"x\":0,\"y\":0");
+        var s = Session(Import(), Positioned(data, 4, "\"x\":0,\"y\":-5"));
+        var key = s.Snapshot().Key;
+        s.SetTaken(key, 0, 3, true);
+        var both = Assert.Single(s.SetTaken(key, 1, 2, true).Options);
+        Assert.Equal(2, both.AnchorSkill);
+        Assert.False(JsonSerializer.SerializeToElement(both, Store.Json).TryGetProperty("step", out _));
+        var remaining = s.SetTaken(key, 2, 2, false).Options.Single(x => x.Skill == 4);
+        AssertStep(remaining, 3, 0, -5);
+    }
+
+    private static void AssertStep(PassiveOption option, int anchor, double dx, double dy)
+    {
+        Assert.Equal(anchor, option.AnchorSkill);
+        var step = JsonSerializer.SerializeToElement(option, Store.Json).GetProperty("step");
+        Assert.Equal(dx, step.GetProperty("dx").GetDouble(), 1e-6);
+        Assert.Equal(dy, step.GetProperty("dy").GetDouble(), 1e-6);
+    }
+
+    [Fact]
     public void DiamondAndRevision()
     {
         var plan = Import();
@@ -63,7 +125,18 @@ public sealed class PassiveTests : IDisposable
     [Fact]
     public void AlternativesAndEmptyPlan()
     {
-        var s = Session(Import("1,2,3,6,7,8,9,10"));
+        var plan = Import("1,2,3,6,7,8,9,10");
+        var data = Positioned(Data, 1, "\"x\":0,\"y\":0");
+        foreach (int id in plan.Nodes.Where(i => i != 1))
+            data = Positioned(data, id, $"\"x\":{id},\"y\":0");
+        var s = Session(plan, data);
+        foreach (int offset in new[] { 0, 5, 7 })
+        {
+            var page = s.Snapshot(offset);
+            Assert.Equal(7, page.Available);
+            Assert.Equal(offset == 5 ? 2 : 5, page.Options.Length);
+            Assert.All(page.Options, row => AssertStep(row, 1, row.Skill, 0));
+        }
         Assert.Equal(new[] { 2, 3, 6, 7, 8 }, s.Snapshot().Options.Select(x => x.Skill));
         Assert.Equal(new[] { 9, 10 }, s.Snapshot(5).Options.Select(x => x.Skill));
         Assert.Equal("NoOrdinaryTargets", Session(Import("1")).Snapshot().Status);
@@ -185,14 +258,18 @@ public sealed class PassiveTests : IDisposable
         Assert.Equal(2, first.Excluded);
         var option = Assert.Single(first.Options);
         Assert.Equal(59779, option.Skill);
-        Assert.Equal(50986, option.AnchorSkill);
+        Assert.Empty(first.Taken);
+        AssertStep(option, 50986, -135.1, 220.59);
         Assert.Equal(57676, graph.Classes[3].Overrides[59779]);
         foreach (int id in new[] { 42350, 62386, 42459, 50986 })
             Assert.Equal("IllegalSkill", s.SetTaken(first.Key, 0, id, true).Reason);
         var next = Assert.Single(s.SetTaken(first.Key, 0, 59779, true).Options);
         Assert.Equal(42350, next.Skill);
         Assert.True(next.ManualChoice);
-        Assert.Equal("Complete", Reopen().SetTaken(first.Key, 1, 42350, true).Status);
+        AssertStep(next, 59779, -483.647, 705.64);
+        var complete = Reopen().SetTaken(first.Key, 1, 42350, true);
+        Assert.Equal("Complete", complete.Status);
+        Assert.Empty(complete.Options);
         Assert.Equal(new[] { 42350 }, s.SetTaken(first.Key, 2, 59779, false).OffendingIds);
         var bytes = File.ReadAllBytes(path);
         bytes[^1] ^= 1;
@@ -210,6 +287,27 @@ public sealed class PassiveTests : IDisposable
             var alt = Import("54447,4739,44871", cls: index, internalId: index);
             var view = new PassiveSession(alt, graph, "player", root).Snapshot();
             Assert.Equal(new[] { expected, "Energy Shield" }, view.Options.Select(x => x.Name));
+        }
+    }
+
+    [LocalGraph]
+    public void OfficialSiblingsAndAnchorOrder()
+    {
+        var graph = PassiveGraph.Load(Environment.GetEnvironmentVariable("WAYSTONE_TEST_GRAPH")!);
+        var plan = Import("50986,59915,59779,97,14254,52442", cls: "3", internalId: "3");
+        foreach (var (first, second) in new[] { (59915, 59779), (59779, 59915) })
+        {
+            var s = new PassiveSession(plan, graph, $"order-{first}", root);
+            var key = s.Snapshot().Key;
+            Assert.Equal(1, s.SetTaken(key, 0, first, true).Revision);
+            var middle = Assert.Single(s.SetTaken(key, 1, second, true).Options);
+            Assert.Equal(97, middle.Skill);
+            AssertStep(middle, 59779, 135.1, 563.95);
+            var siblings = s.SetTaken(key, 2, 97, true).Options;
+            Assert.Equal(new[] { 14254, 52442 }, siblings.Select(x => x.Skill));
+            Assert.All(siblings, row => Assert.Equal("Attack Speed", row.Name));
+            AssertStep(siblings[0], 97, 142.028, 82);
+            AssertStep(siblings[1], 97, -142.028, 82);
         }
     }
 

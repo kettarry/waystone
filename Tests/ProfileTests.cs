@@ -113,9 +113,21 @@ public sealed class ProfileTests : IDisposable
     [Fact]
     public void MigratesAll43IncludingFalseAndUnknown()
     {
-        var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "route.json"))).RootElement;
-        var rewards = data.GetProperty("rewards").EnumerateObject().Select(p => p.Name).ToArray();
-        var steps = JsonDocument.Parse(File.ReadAllText(Profile)).RootElement.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("id").GetString()!).ToArray();
+        // v0.4.0 (71c8bfe): App/data/route.json rewards and builds/builtin-infernalist.json steps.
+        string[] rewards =
+        [
+            "rw.king", "rw.ignagduk", "rw.crowbell", "rw.silverfist", "rw.una", "rw.candlemass",
+            "rw.altar", "rw.garukhan", "rw.blackjaw", "rw.beira", "rw.deshar", "rw.heart"
+        ];
+        string[] steps =
+        [
+            "a1.sniper", "a1.multishot", "a1.frostbomb", "a1.contagion", "a1.spirits", "a1.lastgasp",
+            "a2.supports", "a2.ew", "a2.arsonists", "a2.golden", "a2.jeweller",
+            "a34.jeweller2", "a34.spectres", "a34.clerics",
+            "tree.plan", "tree.attrs", "tree.key", "asc.1", "asc.2", "asc.3",
+            "gear.minion", "gear.speed", "gear.spirit", "gear.flasks", "gear.runes", "gear.dawn", "gear.mantle",
+            "def.res30", "def.res75", "def.charms", "def.vendor"
+        ];
         var old = rewards.Concat(steps).ToDictionary(k => k, k => k is not ("rw.king" or "asc.2"));
         Assert.Equal(43, old.Count);
         old["rw.future"] = true;
@@ -132,10 +144,12 @@ public sealed class ProfileTests : IDisposable
         Assert.True(v2.LegacyUnknown["rw.future"]);
         Assert.False(v2.LegacyUnknown["A1.sniper"]);
         var kinds = Items(c);
-        Assert.Equal(43, kinds.Count);
         foreach (var r in rewards) { Assert.Equal("route", kinds[r]); Assert.Equal(old[r], v2.RouteChecked[r]); }
         foreach (var s in steps) { Assert.Equal("build", kinds[s]); Assert.Equal(old[s], v2.BuildChecked[Id][s]); }
-        Assert.Equal(43, c.Checks.Count);
+        var checks = c.Checks;
+        Assert.Equal(43, checks.Count);
+        foreach (var id in rewards.Concat(steps)) Assert.Equal(old[id], checks[id]);
+        foreach (var id in kinds.Keys.Except(rewards).Except(steps)) Assert.DoesNotContain(id, checks.Keys);
         c.Reset();
         Assert.Empty(Open().Checks);
         Assert.Equal(2, Progress.Open(State).LegacyUnknown.Count);

@@ -1,6 +1,8 @@
 """Windows, Python 3.11+, .NET 10 SDK on PATH. Run python Tests/update_sandbox.py.
+Optional --zip PATH verifies and replaces files without launching that package.
 Build instrumented copies only; never launch the desktop overlay or use real AppData.
 """
+import argparse
 import hashlib
 import io
 import os
@@ -14,7 +16,7 @@ import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = 'fb252fa76b7aee60e02fea9bb7fc339e9ac6f3d0'
+BASE = '71c8bfe11bca8c090c75381e2b39d539d242a5a2'
 ZIP = 'Waystone-win-x64.zip'
 
 # Exercise actual Updater/UpdateInstaller with deterministic HTTP and no UI.
@@ -41,7 +43,7 @@ internal sealed class Probe : HttpMessageHandler
         if (url == "https://api.github.com/repos/kettarry/waystone/releases/latest")
         {
             calls++;
-            if (Updater.VersionText != "0.3.5") Require(req.Headers.CacheControl?.NoCache == true, "manual revalidation");
+            Require(req.Headers.CacheControl?.NoCache == true, "manual revalidation");
             if (mode == "error") result.StatusCode = HttpStatusCode.ServiceUnavailable;
             string tag = mode == "available" ? Next : Updater.VersionText;
             result.Content = new StringContent(JsonSerializer.Serialize(new { tag_name = "v" + tag,
@@ -49,19 +51,20 @@ internal sealed class Probe : HttpMessageHandler
         }
         else
         {
-            string prefix = "https://github.com/kettarry/waystone/releases/download/v0.4.0/" + zip;
+            string prefix = "https://github.com/kettarry/waystone/releases/download/v0.5.0/" + zip;
             Require(url == prefix || url == prefix + ".sha256", "unexpected download");
             result.Content = new StreamContent(File.OpenRead(Path.Combine(Root, Path.GetFileName(url))));
         }
         return Task.FromResult(result);
     }
-    private static string Next => Updater.VersionText == "0.3.5" ? "0.4.0" : "0.4.1";
+    private static string Next => Updater.VersionText == "0.4.0" ? "0.5.0" : "0.5.1";
     private static async Task RejectBadArchives()
     {
-        foreach (var name in new[] { "wrong-hash", "incomplete", "../escaped" })
+        foreach (var name in new[] { "wrong-hash", "corrupt", "incomplete", "../escaped" })
         {
             using var stream = new MemoryStream();
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, true)) zip.CreateEntry(name);
+            if (name == "corrupt") stream.SetLength(7);
             var hash = name == "wrong-hash" ? new string('0', 64) : Convert.ToHexString(SHA256.HashData(stream.ToArray()));
             try
             {
@@ -79,9 +82,22 @@ internal sealed class Probe : HttpMessageHandler
         try
         {
             string state = Path.Combine(Store.Folder, "state.json");
+            if (args is ["--verify", var digest])
+            {
+                using var package = File.OpenRead(Path.Combine(Root, "package.zip"));
+                await Updater.VerifyAndExtractAsync(package, digest, Next, CancellationToken.None);
+                return;
+            }
+            if (args is ["--replace"])
+            {
+                UpdateInstaller.ReplaceFiles(Path.Combine(Root, "package target"));
+                return;
+            }
             if (args is ["--updated", _])
             {
-                Require(Updater.VersionText == "0.4.0" && !Directory.Exists(Updater.Work), "restart/cleanup");
+                Require(Updater.VersionText == "0.5.0" && !Directory.Exists(Updater.Work), "restart/cleanup");
+                Require(campaign.ActiveBuild == Progress.Builtin && campaign.LevelManual && campaign.Level == 39 &&
+                    campaign.Checks["rw.king"] && campaign.Checks["a1.sniper"], "loaded progress");
                 Require(File.ReadAllBytes(state).SequenceEqual(File.ReadAllBytes(Path.Combine(Root, "before"))), "state changed");
                 File.WriteAllText(Path.Combine(Root, "done"), Environment.ProcessPath!);
                 return;
@@ -105,9 +121,12 @@ internal sealed class Probe : HttpMessageHandler
                 u.Replay();
                 Require(last == events[^1].GetRawText(), "replay");
             }
-            if (Updater.VersionText != "0.3.5") { await RejectBadArchives(); return; }
+            Require(Updater.VersionText == args.Single(), "unexpected project version");
+            await RejectBadArchives();
+            if (Updater.VersionText == "0.5.0") return;
             campaign.SetBuild(Progress.Builtin);
             campaign.Check("rw.king", true);
+            campaign.Check("a1.sniper", true);
             campaign.SetLevel(39);
             File.Copy(state, Path.Combine(Root, "before"));
             bool closed = false;
@@ -145,11 +164,9 @@ def build(root, old, mutex):
         swap(file, f'Environment.GetFolderPath(Environment.SpecialFolder.{folder})', f'Path.Combine(Probe.Root, "{folder}")')
     swap('Updater.cs', 'new HttpClientHandler { AllowAutoRedirect = false }', 'new Probe()')
     swap('UpdateInstaller.cs', 'Waystone.Native"', mutex + '"')
-    if old:
-        swap('Program.cs', 'Waystone.Native"', mutex + '"')
-        swap('Program.cs', 'Waystone.Native.Show', mutex + '.Show')
-    else:
-        swap('Program.cs', '{Store.AppName}.Native', mutex)
+    swap('UpdateInstaller.cs', 'Waystone.Update.', mutex + '.Update.')
+    swap('UpdateInstaller.cs', 'private static void ReplaceFiles', 'internal static void ReplaceFiles')
+    swap('Program.cs', '{Store.AppName}.Native', mutex)
     swap('Program.cs', 'using var window = new Overlay(campaign);', '''if (Environment.GetEnvironmentVariable("QA_ROOT") != null)
         {
             async void Start(object? sender, EventArgs e) { Application.Idle -= Start; await Probe.Run(campaign, args); }
@@ -162,35 +179,55 @@ def build(root, old, mutex):
     swap('UpdateInstaller.cs', 'MessageBox.Show(Updater.Log(ex), "Waystone", MessageBoxButtons.OK, MessageBoxIcon.Error);',
          'File.WriteAllText(Path.Combine(Probe.Root, "failure"), ex.ToString());')
     (app / 'Probe.cs').write_text(PROBE, encoding='utf-8')
-    subprocess.run(['dotnet', 'publish', 'App', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
-                    '-p:Version=' + ('0.3.5' if old else '0.4.0'), '-o', out], cwd=src, check=True)
+    subprocess.run([os.environ.get('DOTNET_EXE', 'dotnet'), 'publish', 'App', '-c', 'Release', '-r', 'win-x64',
+                    '--self-contained', 'true', '-o', out], cwd=src, check=True)
     return out
 
 
-def run(root):
+def sha256(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def run(root, package):
     mutex = 'Waystone.QA.' + uuid.uuid4().hex
-    env = dict(os.environ, QA_ROOT=str(root), POE2_LOG=str(root / 'empty.log'))
+    env = dict(os.environ, QA_ROOT=str(root), POE2_LOG=str(root / 'empty.log'), POE2_SIDEKICK_DEMO='0')
     failure = root / 'failure'
-    for old in (False, True):
-        folder = build(root, old, mutex)
-        exe = folder / 'Waystone.exe'
-        result = subprocess.run([exe], cwd=folder, env=env, timeout=90)
+
+    def probe(folder, *args):
+        result = subprocess.run([folder / 'Waystone.exe', *args], cwd=folder, env=env, timeout=90)
         if failure.exists():
             raise RuntimeError(failure.read_text(encoding='utf-8'))
         result.check_returncode()
-        print(('0.3.5' if old else 'candidate') + ': cached startup, forced idle/error/available, replay OK', flush=True)
-        if not old:
-            print('candidate: wrong hash, incomplete archive and traversal rejected', flush=True)
-            shutil.make_archive(str(root / ZIP[:-4]), 'zip', folder)
-            with (root / ZIP).open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-            (root / (ZIP + '.sha256')).write_bytes(f'{digest}  {ZIP}\n'.encode())
+
+    candidate = build(root, False, mutex)
+    installed = build(root, True, mutex)
+    probe(candidate, '0.5.0')
+    if package:
+        target = shutil.copytree(installed, root / 'package target')
+        archive = shutil.copyfile(package, root / 'package.zip')
+        digest = sha256(archive)
+        probe(installed, '--verify', digest)
+        probe(candidate, '--replace')
+        with zipfile.ZipFile(archive) as z:
+            files = [entry for entry in z.infolist() if not entry.is_dir()]
+            for entry in files:
+                if sha256(target / entry.filename) != hashlib.sha256(z.read(entry)).hexdigest():
+                    raise RuntimeError(f'Replacement mismatch: {entry.filename}')
+        print(f'ZIP {digest}: v0.4.0 verification, {len(files)} replaced files match', flush=True)
+        shutil.rmtree(root / 'LocalApplicationData' / 'Waystone' / 'update' / '0.5.0')
+    shutil.make_archive(str(root / ZIP[:-4]), 'zip', candidate)
+    (root / (ZIP + '.sha256')).write_bytes(f'{sha256(root / ZIP)}  {ZIP}\n'.encode())
+    probe(installed, '0.4.0')
+    print('Both versions: cached startup, forced idle/error/available, replay OK', flush=True)
+    print('Both versions: wrong hash, corrupt, incomplete and traversal rejected', flush=True)
+    exe = installed / 'Waystone.exe'
     for _ in range(600):
         if failure.exists():
             raise RuntimeError(failure.read_text(encoding='utf-8'))
         done = root / 'done'
         if done.exists() and done.read_text(encoding='utf-8') == str(exe):
-            print('0.3.5 -> 0.4.0: progress 0..100, helper, replacement, installed exe restart, cleanup, identical state OK')
+            print('0.4.0 -> 0.5.0: progress 0..100, helper, replacement, installed exe restart, cleanup, identical state and loaded marks OK')
             return
         time.sleep(0.1)
     raise TimeoutError('No restart receipt')
@@ -198,10 +235,14 @@ def run(root):
 
 if __name__ == '__main__':
     # Bundled Git may be callable only by the parent shell. Accept a git archive pipe there.
-    baseline = sys.stdin.buffer.read() if sys.argv[1:] == ['--stdin'] else subprocess.check_output(
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--stdin', action='store_true')
+    parser.add_argument('--zip', type=Path)
+    args = parser.parse_args()
+    baseline = sys.stdin.buffer.read() if args.stdin else subprocess.check_output(
         ['git', 'archive', '--format=zip', BASE, 'App', 'Directory.Build.targets'], cwd=ROOT)
     with zipfile.ZipFile(io.BytesIO(baseline)) as source:
         if source.comment != BASE.encode():
-            raise RuntimeError('Expected v0.3.5 git archive')
+            raise RuntimeError('Expected v0.4.0 git archive')
     with tempfile.TemporaryDirectory(prefix='Waystone QA ', dir=os.environ.get('TMPDIR')) as tmp:
-        run(Path(tmp).resolve())
+        run(Path(tmp).resolve(), args.zip)

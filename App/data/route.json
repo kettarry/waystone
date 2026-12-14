@@ -509,10 +509,10 @@
     "The Ardura Caravan": {
       "town": true,
       "tips": [
-        "Таун на колёсах. Чек вендоров каждые 2–3 уровня."
+        "Город на колёсах. Если нужна экипировка, загляни к торговцам."
       ],
       "tipsEn": [
-        "Mobile town. Check vendors every 2–3 levels."
+        "Mobile town. Check the vendors if you need gear."
       ],
       "act": 2,
       "rewardIds": [],
@@ -612,10 +612,10 @@
     },
     "The Lost City": {
       "tips": [
-        "Golden Tomb: забери Spirit Gem."
+        "Поищи здесь Golden Tomb."
       ],
       "tipsEn": [
-        "Golden Tomb: collect the Spirit Gem."
+        "Look for the Golden Tomb here."
       ],
       "rewardIds": [],
       "act": 2,
@@ -759,10 +759,10 @@
     },
     "Sandswept Marsh": {
       "tips": [
-        "Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb."
+        "По пути загляни к костру Orok Campfire."
       ],
       "tipsEn": [
-        "Orok Campfire: open the Basket for a guaranteed Lesser Jeweller's Orb."
+        "Stop by the Orok Campfire on your way through."
       ],
       "rewardIds": [],
       "act": 3,
@@ -857,10 +857,10 @@
     },
     "The Azak Bog": {
       "tips": [
-        "Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem."
+        "После победы над Ignagduk, the Bog Witch используй Gemrot Skull, чтобы получить +30 Spirit."
       ],
       "tipsEn": [
-        "Ignagduk, the Bog Witch → +30 Spirit and a Spirit Gem."
+        "After defeating Ignagduk, the Bog Witch, use the Gemrot Skull for +30 Spirit."
       ],
       "rewardIds": [
         "rw.ignagduk"
@@ -1224,10 +1224,10 @@
     "The Hideaway": {
       "town": true,
       "tips": [
-        "Таун Ориата. Резисты к этому моменту — цель 75%."
+        "Ориат. Сравни сопротивления огню, холоду и молнии до и после смены экипировки."
       ],
       "tipsEn": [
-        "Oriath town. Aim for 75% resistances by now."
+        "Oriath town. Compare fire, cold and lightning resistance before and after a gear swap."
       ],
       "act": 5,
       "rewardIds": [],

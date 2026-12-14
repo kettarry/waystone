@@ -21,10 +21,10 @@
   }
   let click;
   addEventListener('click', e => { click = e.isTrusted ? e : null; }, true);
-  const external = ['tradeOpen','watchOpen','lootFollow','lootExport','lootOpenFolder','lootProfile','lootRelease',
+  const external = ['tradeOpen','watchOpen',
     'passiveSelectSlot','passiveDownload','passiveSetTaken'];
   for (const command of [...external,'passiveSnapshot','watchList','watchBackup','watchAdd','watchBind','watchUnbind',
-      'watchRemove','watchMark','watchSummary','watchPause','watchTarget','watchAck','watchRearm','lootInfo']) {
+      'watchRemove','watchMark','watchSummary','watchPause','watchTarget','watchAck','watchRearm']) {
     const needsClick = external.includes(command);
     api[command] = (input = {}) => new Promise(resolve => {
       if (needsClick) {

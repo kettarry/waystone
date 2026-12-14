@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Sidekick;
 
-internal sealed record PassiveOption(int Skill, int AnchorSkill, string Name, string Stat, int Cost, bool ManualChoice);
+internal sealed record PassiveStep(double Dx, double Dy);
+internal sealed record PassiveOption(int Skill, int AnchorSkill, string Name, string Stat, int Cost, bool ManualChoice,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PassiveStep? Step);
 internal sealed record PassiveSnapshot(string Status, string Key, long Revision, int[] Taken, int Total,
     int Excluded, PassiveOption[] Options, int Available, string? Reason, int[] OffendingIds);
 
@@ -121,6 +124,13 @@ internal sealed class PassiveSession
         return invalid.Length == 0 ? View(ledger, offset) : Block("InvalidMarks", invalid);
     }
 
+    private static PassiveStep? Step(PassiveNode anchor, PassiveNode target)
+    {
+        if (anchor.Position is not { } a || target.Position is not { } b) return null;
+        double dx = b.X - a.X, dy = b.Y - a.Y;
+        return double.IsFinite(dx) && double.IsFinite(dy) && (dx != 0 || dy != 0) ? new(dx, dy) : null;
+    }
+
     private PassiveSnapshot View(Ledger ledger, int offset)
     {
         var taken = ledger.Taken.ToHashSet();
@@ -129,7 +139,11 @@ internal sealed class PassiveSession
         string status = ordinary.Count == 1 ? "NoOrdinaryTargets" : ordinary.Count == taken.Count ? "Complete" : "Ready";
         if (status == "Ready" && choices.Length == 0) return Block("Disconnected");
         var options = choices.Skip(offset >= choices.Length ? 0 : Math.Max(0, offset)).Take(5)
-            .Select(n => new PassiveOption(n.Skill, n.Links.Where(taken.Contains).Min(), n.Label.Name, n.Label.Stat, 1, n.ManualChoice)).ToArray();
+            .Select(n =>
+            {
+                int anchor = n.Links.Where(taken.Contains).Min();
+                return new PassiveOption(n.Skill, anchor, n.Label.Name, n.Label.Stat, 1, n.ManualChoice, Step(ordinary[anchor], n));
+            }).ToArray();
         return new(status, key, ledger.Revision, ledger.Taken, ordinary.Count - 1, excluded, options, choices.Length, null, []);
     }
 
