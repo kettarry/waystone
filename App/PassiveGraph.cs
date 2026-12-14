@@ -15,7 +15,7 @@ internal sealed partial class Campaign
 
 internal sealed record PassiveLabel(string Name, string Stat, bool Unsupported);
 internal sealed record PassiveNode(int Skill, PassiveLabel Label, int[] Starts, string? Ascendancy,
-    bool ManualChoice, HashSet<int> Links);
+    bool ManualChoice, HashSet<int> Links, (double X, double Y)? Position);
 internal sealed record PassiveClass(string Name, (string Id, string? Name)[] Ascendancies, Dictionary<int, int> Overrides);
 
 internal sealed class PassiveGraph
@@ -76,7 +76,7 @@ internal sealed class PassiveGraph
             string? asc = n.TryGetProperty("ascendancyId", out var a) ? a.GetString() : null;
             if (asc == null && n.TryGetProperty("isAscendancyStart", out _)) throw new InvalidDataException();
             bool manual = n.TryGetProperty("isGenericAttribute", out var attr) && attr.GetBoolean();
-            if (Id(item.Name) != id || !Nodes.TryAdd(id, new(id, Label(n), starts, asc, manual, links)))
+            if (Id(item.Name) != id || !Nodes.TryAdd(id, new(id, Label(n), starts, asc, manual, links, Position(n))))
                 throw new InvalidDataException();
         }
         foreach (var node in Nodes.Values)
@@ -85,6 +85,13 @@ internal sealed class PassiveGraph
                 if (!Nodes.TryGetValue(id, out var other)) throw new InvalidDataException();
                 other.Links.Add(node.Skill);
             }
+    }
+
+    private static (double X, double Y)? Position(JsonElement node)
+    {
+        double? Coordinate(string field) => node.TryGetProperty(field, out var value) &&
+            value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double d) && double.IsFinite(d) ? d : null;
+        return Coordinate("x") is double x && Coordinate("y") is double y ? (x, y) : null;
     }
 
     private static int Id(string? text) => int.Parse(text!, NumberStyles.None, CultureInfo.InvariantCulture);

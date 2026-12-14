@@ -154,6 +154,26 @@
   #now.empty{font-size:13px;color:#bbc3cf;text-align:center}
   #now article{border-top:1px solid var(--line);padding:8px 0;line-height:20px}
   #now article:first-child{margin-top:7px}
+  #now.gemPlan{overflow-wrap:anywhere}
+  #now.gemPlan #nowTitle{font-size:14px}
+  #now.gemPlan article:first-child{margin-top:0}
+  #now.gemPlan b{color:#f2bb79;font-size:13px}
+  #now.gemPlan h3{margin:3px 0;font-size:18px;line-height:22px}
+  #now.gemPlan p{margin:4px 0;color:#c5cfdb;font-size:13px}
+  #now.gemPlan summary{border-top:1px solid var(--line);cursor:pointer;padding:11px 0;min-height:44px;line-height:21px;font-weight:600}
+  #now.gemPlan button{min-height:44px}
+  #now .gemMark,#gemUndo{color:#9cddba;border-color:#487464;margin:0;font-weight:600}
+  #now .gemMark:after{display:none}
+  #now[aria-busy=true] :is(.gemMark,#gemUndo){opacity:.65;cursor:progress}
+  #gemError{color:#ff998b;padding:6px 0}
+  #gemUndo{max-width:100%;overflow-wrap:anywhere;margin-bottom:8px}
+  @media(max-height:500px){
+    #now.gemPlan #nowHead{float:right;margin-left:4px}
+    #now.gemPlan #nowTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    #now.gemPlan #nowRows>article{border:0;padding-top:0}
+    #now.gemPlan h3{font-size:16px;margin:0}
+    #now.gemPlan p,#now.gemPlan summary{clear:both}
+  }
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .chips button{margin:0;display:flex;align-items:center;gap:8px;max-width:100%;min-width:44px;border-color:#536175;font-weight:600;overflow-wrap:anywhere}
   .chips button:after{content:'';flex:none;width:8px;height:10px;border:1px solid currentColor;border-radius:2px;box-shadow:-3px -3px 0 -1px var(--panel-2),-3px -3px 0 currentColor;margin:3px 0 0 3px;color:#bbc3cf}
@@ -386,6 +406,8 @@
             <button class="btn" id="levelUp" data-label="levelUp">+</button>
           </div>
         </div>
+        <div id="gemError" role="alert" hidden></div>
+        <button id="gemUndo" class="action" hidden></button>
         <div id="nowRows" aria-live="polite"></div>
       </section>
       <div id="sections" hidden></div>
@@ -420,12 +442,10 @@
   </main>
 
   <main id="tab-watchlist" class="hidden tools" tabindex="-1" data-label="watchlist"></main>
-  <main id="tab-filters" class="hidden tools" tabindex="-1" data-label="filters"></main>
   <main id="tab-more" class="hidden" tabindex="-1" data-label="more">
     <h1 data-text="more"></h1>
     <button class="action" data-page="info" data-text="info"></button>
     <button class="action" data-page="info" data-jump="updateHeading" data-text="updates"></button>
-    <button class="action" data-page="filters" data-text="filters"></button>
   </main>
 
   <main id="tab-info" class="hidden" tabindex="-1" data-label="info">
@@ -487,7 +507,6 @@
 // [Russian, English]. Bridge content is matched exactly to preserve custom plans.
 const strings = {
   watchlist: ['Избранное','Watchlist'],
-  filters: ['Фильтры добычи','Loot filters'],
   missed: ["Пропущено наград", "Missed rewards"],
   markClaimed: ["Отметить полученной", "Mark as claimed"],
   windowTitle: ["Окно", "Window"],
@@ -643,12 +662,12 @@ const strings = {
   stop7: ["Дальше Mawdun Quarry", "Next: Mawdun Quarry"],
   stop8: ["Balbala → Trial of the Sekhemas", "Balbala → Trial of the Sekhemas"],
   stop9: ["Kabala → +2 пассивки", "Kabala → +2 passive points"],
-  stop10: ["Golden Tomb → Spirit Gem", "Golden Tomb → Spirit Gem"],
+  stop10: ["Поищи Golden Tomb", "Look for the Golden Tomb"],
   stop11: ["Алтарь → +10% lightning res", "Altar → +10% lightning res"],
   stop12: ["Final Letter → +2 пассивки", "Final Letter → +2 passive points"],
   stop13: ["Sisters of Garukhan → +10% lightning res", "Sisters of Garukhan → +10% lightning res"],
   stop14: ["Jamanra, the Abomination", "Jamanra, the Abomination"],
-  stop15: ["Orok Campfire → Lesser Jeweller's Orb", "Orok Campfire → Lesser Jeweller's Orb"],
+  stop15: ["Загляни к Orok Campfire", "Stop by the Orok Campfire"],
   stop16: ["Mighty Silverfist → +2 пассивки", "Mighty Silverfist → +2 passive points"],
   stop17: ["Venom Vial → Servi", "Venom Vial → Servi"],
   stop18: ["Blackjaw → +10% fire res", "Blackjaw → +10% fire res"],
@@ -702,8 +721,16 @@ try { if (localStorage.getItem('waystone.lang') === 'en') lang = 'en'; } catch {
 const t = key => strings[key]?.[lang === 'en' ? 1 : 0];
 const english = new Map(Object.values(strings));
 const translate = text => lang === 'en' ? english.get(text) ?? text : text;
-// Store.Payload sends only tips. For this file:// WebView, match the shipped
-// originals exactly until the native bridge forwards tipsEn from zones.json.
+// Store sends both languages from route.json. Match obsolete zone tips exactly
+// so older hosts display the current wording even if they supply an old tipsEn.
+const legacyZoneTips = new Map([
+  ["Таун на колёсах. Чек вендоров каждые 2–3 уровня.", "Город на колёсах. Если нужна экипировка, загляни к торговцам."],
+  ["Golden Tomb: Spirit Gem выше уровнем → апни Raging Spirits.", "Поищи здесь Golden Tomb."],
+  ["Golden Tomb: забери Spirit Gem.", "Поищи здесь Golden Tomb."],
+  ["Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb.", "По пути загляни к костру Orok Campfire."],
+  ["Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem.", "После победы над Ignagduk, the Bog Witch используй Gemrot Skull, чтобы получить +30 Spirit."],
+  ["Таун Ориата. Резисты к этому моменту — цель 75%.", "Ориат. Сравни сопротивления огню, холоду и молнии до и после смены экипировки."],
+]);
 const nativeTips = new Map([
   ["Старт. Держи Skeletal Sniper + Volcano с первых гемов.", "Start with Skeletal Sniper and Volcano as your first two gems."],
   ["Beira of the Rotten Pack → +10% cold resistance.", "Beira of the Rotten Pack → +10% cold resistance."],
@@ -725,7 +752,7 @@ const nativeTips = new Map([
   ["Candlemass в маноре: кликни Psalm of Madness → +20 жизни.", "Candlemass in the manor: click the Psalm of Madness → +20 maximum life."],
   ["Count Geonor. Фаза с туманом — ролл, не бег.", "Count Geonor. Dodge roll through the mist phase instead of running."],
   ["Candlemass: кликни Psalm of Madness → +20 max life.", "Candlemass: click the Psalm of Madness → +20 maximum life."],
-  ["Таун на колёсах. Чек вендоров каждые 2–3 уровня.", "Mobile town. Check vendors every 2–3 levels."],
+  ["Город на колёсах. Если нужна экипировка, загляни к торговцам.", "Mobile town. Check the vendors if you need gear."],
   ["Пора взять Frost Bomb + Elemental Weakness в ротацию.", "Start using Frost Bomb and Elemental Weakness."],
   ["Дальше Mawdun Quarry → Traitor's Passage: там первый триал.", "Next: Mawdun Quarry → Traitor's Passage for your first trial."],
   ["Mawdun Mine рядом.", "Mawdun Mine is nearby."],
@@ -736,7 +763,7 @@ const nativeTips = new Map([
   ["Не гонись за реликвиями — цель только пройти.", "Focus on finishing the trial, not collecting relics."],
   ["Jamanra, the Risen King.", "Jamanra, the Risen King."],
   ["Kabala, Constrictor Queen → +2 пассивки.", "Kabala, Constrictor Queen → +2 passive points."],
-  ["Golden Tomb: Spirit Gem выше уровнем → апни Raging Spirits.", "Golden Tomb: use the higher-level Spirit Gem to upgrade Raging Spirits."],
+  ["Поищи здесь Golden Tomb.", "Look for the Golden Tomb here."],
   ["Azarian, the Forsaken Son.", "Azarian, the Forsaken Son."],
   ["Веди в The Bone Pits: там Sun Clan Relic.", "Head to The Bone Pits for the Sun Clan Relic."],
   ["Ekbab, Ancient Steed. Sun Clan Relic для алтаря.", "Ekbab, Ancient Steed. Get the Sun Clan Relic for the altar."],
@@ -748,14 +775,14 @@ const nativeTips = new Map([
   ["Jamanra, the Abomination. Перед боссом: фляги и резисты в порядок.", "Jamanra, the Abomination. Check flasks and resistances before the fight."],
   ["Venom Vial отдаёшь Servi здесь — выбор НАВСЕГДА.", "Give the Venom Vial to Servi here. Your choice is permanent."],
   ["Второй триал — Temple of Chaos (ур. 38).", "Second trial: Temple of Chaos (level 38)."],
-  ["Orok Campfire: Basket → гарантированный Lesser Jeweller's Orb.", "Orok Campfire: open the Basket for a guaranteed Lesser Jeweller's Orb."],
+  ["По пути загляни к костру Orok Campfire.", "Stop by the Orok Campfire on your way through."],
   ["Mighty Silverfist → +2 пассивки.", "Mighty Silverfist → +2 passive points."],
   ["Venom Vial → Servi: бери 30% Elemental Ailment Threshold (или mana regen, если душит мана). Отменить нельзя.", "Venom Vial → Servi: take 30% increased Elemental Ailment Threshold, or mana regeneration if you run low. This choice is permanent."],
   ["Держи Skeletal Clerics, если уже можешь.", "Use Skeletal Clerics if available."],
   ["Xyclucian, the Chimera.", "Xyclucian, the Chimera."],
   ["Blackjaw, the Remnant → +10% fire res. Small Soul Core в алтарь, чтобы открыть вход.", "Blackjaw, the Remnant → +10% fire resistance. Place a Small Soul Core in the altar to open the entrance."],
   ["Zicoatl, Warden of the Core.", "Zicoatl, Warden of the Core."],
-  ["Ignagduk, the Bog Witch → +30 Spirit и Spirit Gem.", "Ignagduk, the Bog Witch → +30 Spirit and a Spirit Gem."],
+  ["После победы над Ignagduk, the Bog Witch используй Gemrot Skull, чтобы получить +30 Spirit.", "After defeating Ignagduk, the Bog Witch, use the Gemrot Skull for +30 Spirit."],
   ["По воде — к Drowned City.", "Follow the water to The Drowned City."],
   ["Дальше Molten Vault.", "Next: The Molten Vault."],
   ["Mektul, the Forgemaster → Oswald, откроет Reforging Bench.", "Defeat Mektul, the Forgemaster, then talk to Oswald to unlock the Reforging Bench."],
@@ -782,7 +809,7 @@ const nativeTips = new Map([
   ["Benedictus, First Herald of Utopia.", "Benedictus, First Herald of Utopia."],
   ["Дорога к Heart of the Tribe.", "Head to Heart of the Tribe."],
   ["Tavakai, the Chieftain — последний босс акта.", "Tavakai, the Chieftain is the final boss of this act."],
-  ["Таун Ориата. Резисты к этому моменту — цель 75%.", "Oriath town. Aim for 75% resistances by now."],
+  ["Ориат. Сравни сопротивления огню, холоду и молнии до и после смены экипировки.", "Oriath town. Compare fire, cold and lightning resistance before and after a gear swap."],
   ["Odyg, the Watch Sergeant.", "Odyg, the Watch Sergeant."],
   ["Ursea, Matron of the Slumborn.", "Ursea, Matron of the Slumborn."],
   ["The Vermin Lord.", "The Vermin Lord."],
@@ -1051,6 +1078,11 @@ function renderPlan() {
       cb.value = item.id;
       cb.checked = !!checked[item.id];
       cb.addEventListener('change', () => {
+        if (gemPlan && sec.kind === 'build') {
+          const value = cb.checked;
+          cb.checked = !!checked[item.id];
+          return saveGemCheck(item.id,value);
+        }
         if (cb.checked) checked[item.id] = true;
         else delete checked[item.id];
         call('check', item.id, cb.checked);
@@ -1185,6 +1217,51 @@ const nextStops = new Map([
 
 const nowBox = el('now');
 let nowSteps, characterLevel, savingLevel = false, nowRevision = 0;
+let gemPlan, gemSignature, gemUndo, gemSaving = false, profileEpoch = 0;
+const gemText = (ru,en) => lang === 'ru' ? ru : en;
+function receiveSteps(data) {
+  nowRevision++;
+  nowSteps = data.nowSteps;
+  const pob = builds?.find(b => b.id === activeBuild)?.source?.kind === 'pob';
+  gemPlan = activeBuild && !pob ? data.gemPlan : null;
+  renderNow();
+}
+
+// check/reset are fire-and-forget on WebView2. Only boot contains the checked map.
+async function saveGemCheck(id,value,label) {
+  if (gemSaving) return;
+  const epoch = profileEpoch;
+  gemSaving = true;
+  el('gemError').hidden = true;
+  nowBox.setAttribute('aria-busy','true');
+  try {
+    const result = await (id ? call('check',id,value) : call('resetChecks'));
+    if (epoch !== profileEpoch) return;
+    if (result === false || result?.ok === false) throw new Error('check');
+    if (pendingBoot) await pendingBoot;
+    if (epoch !== profileEpoch) return;
+    const data = await snapshot();
+    if (epoch !== profileEpoch) return;
+    const confirmed = data?.state?.checked;
+    if (data?.activeBuild !== activeBuild || !confirmed || !data.gemPlan ||
+        (id ? !!confirmed[id] !== value : Object.values(confirmed).some(Boolean))) throw new Error('snapshot');
+    checked = {...confirmed};
+    for (const cb of el('sections').querySelectorAll('input')) cb.checked = !!checked[cb.value];
+    refreshCounts();
+    gemUndo = label && value ? {id,label} : null;
+    receiveSteps(data);
+  } catch {
+    if (epoch !== profileEpoch) return;
+    el('gemError').textContent = gemText('Не удалось подтвердить отметку. Повтори попытку.','Could not confirm the change. Try again.');
+    el('gemError').hidden = false;
+  } finally {
+    if (epoch === profileEpoch) {
+      gemSaving = false;
+      nowBox.removeAttribute('aria-busy');
+    }
+  }
+}
+el('gemUndo').onclick = () => saveGemCheck(gemUndo.id,false);
 let character, deaths, resistances, levelManual = false;
 function updatePlayer(data, boot = false) {
   if (!data) return;
@@ -1216,9 +1293,9 @@ function renderDeaths() {
   }
   box.hidden = !box.childElementCount;
 }
-function chip(name, target) {
+function chip(name, target, caption = name) {
   const button = node('button',name);
-  const label = node('span',name);
+  const label = node('span',caption);
   if (target) {
     const into = node('span',` → ${target}`);
     into.className = 'socketTarget';
@@ -1265,17 +1342,93 @@ function renderLevel() {
   el('levelDown').disabled = characterLevel <= 1 || !has('setLevel');
   el('levelUp').disabled = characterLevel >= 100 || !has('setLevel');
 }
+function gemArticle(step,heading,hero) {
+  const row = node('article','');
+  const names = [...(step.gems || []),...(step.supports || [])].filter(n => n?.trim());
+  const text = step.text[lang] || step.text.en || step.text.ru;
+  const title = names.join(' + ') || text;
+  if (heading) row.append(node('b',heading));
+  if (hero) row.append(node('h3',title));
+  if (!hero || text !== title) row.append(node('p',text));
+  const actions = node('div','');
+  actions.className = 'chips';
+  for (const name of names) actions.append(chip(name,step.socketInto?.trim(),
+    hero && names.length === 1 ? gemText('Копировать','Copy') : name));
+  if (has('check')) {
+    const checkpoint = step.kind === 'gear' || step.kind === 'defence';
+    const label = checkpoint ? gemText('Подтвердить','Confirm')
+      : hero ? gemText('Уже взял','Got it') : gemText('Отметить','Mark');
+    const mark = node('button',label);
+    mark.className = 'action gemMark';
+    const description = `${label}: ${title}`;
+    mark.setAttribute('aria-label',description);
+    if (checkpoint) mark.title = description;
+    mark.onclick = () => saveGemCheck(step.id,true,title);
+    actions.append(mark);
+  }
+  row.append(actions);
+  return row;
+}
+function renderGemPlan(rows) {
+  const expanded = new Set([...rows.querySelectorAll('details[open]')].map(d => d.dataset.group));
+  const focused = nowBox.contains(document.activeElement) ? document.activeElement : null;
+  rows.replaceChildren();
+  el('nowTitle').textContent = gemText('По маршруту','Route tips');
+  const ready = gemPlan.status === 'ready';
+  const available = key => gemPlan[key].filter(s => s.waitingFor == null && !checked[s.id]);
+  const now = ready ? available('now') : [], next = ready ? available('next') : [];
+  const immediate = now.length > 0;
+  const main = immediate ? now.shift() : next.shift();
+  const here = gemText('Сейчас','Now'), later = gemText('Дальше','Next');
+  const at = (label,step) => [label,step.zone].filter(Boolean).join(' · ');
+  if (main) rows.append(gemArticle(main,immediate ? here : at(later,main),true));
+  else {
+    const message = gemPlan.status === 'unknownPosition'
+      ? gemText('Место неизвестно. Для подсказок нужна зона маршрута.','Unknown location. Route tips need a known zone.')
+      : ready ? gemText('В плане нет новых шагов','No new steps planned')
+      : gemText('Нет новых шагов с привязкой к зоне','No new zone-specific steps');
+    rows.append(node('article',message));
+  }
+  const undo = el('gemUndo');
+  undo.hidden = !gemUndo;
+  if (gemUndo) undo.textContent = `✓ ${gemUndo.label} · ${gemText('Снять отметку','Unmark')}`;
+  function fold(key,title,steps) {
+    if (!steps.length) return;
+    const det = node('details','');
+    det.dataset.group = key;
+    det.open = expanded.has(key);
+    det.append(node('summary',`${title} · ${steps.length}`));
+    for (const step of steps) det.append(gemArticle(step,step.zone));
+    rows.append(det);
+  }
+  fold('now',gemText('Ещё сейчас','More now'),now);
+  fold('next',later,next);
+  fold('earlier',gemText('Раньше по маршруту','Earlier on the route'),available('earlier'));
+  fold('untimed',gemText('Общее для акта','Act tips'),available('untimed'));
+  if (focused && (!focused.isConnected || focused.hidden)) {
+    rows.tabIndex = -1;
+    (gemUndo ? undo : rows).focus({preventScroll:true});
+  }
+}
 function renderNow() {
   const rows = el('nowRows'), control = el('levelControl');
-  rows.replaceChildren();
-  nowBox.hidden = control.hidden = !activeBuild || !Array.isArray(nowSteps);
+  const signature = gemPlan && JSON.stringify([lang,gemPlan,gemUndo]);
+  if (signature && gemSignature === signature) return;
+  gemSignature = signature;
+  nowBox.classList.toggle('gemPlan',!!gemPlan);
+  if (!gemPlan) {
+    rows.replaceChildren();
+    el('gemUndo').hidden = el('gemError').hidden = true;
+  }
+  nowBox.hidden = control.hidden = !activeBuild || (!gemPlan && !Array.isArray(nowSteps));
   if (nowBox.hidden) return;
-  const steps = nowSteps.slice(0,5), empty = !steps.length;
+  const steps = nowSteps?.slice(0,5), empty = !gemPlan && !steps.length;
   nowBox.classList.toggle('empty',empty);
   el('nowHead').hidden = empty;
   const host = el(empty ? 'progressRow' : 'nowHead');
   if (control.parentElement !== host) host.append(control);
   renderLevel();
+  if (gemPlan) return renderGemPlan(rows);
   if (empty) { rows.textContent = t('noSteps'); return; }
   const pob = builds.find(b => b.id === activeBuild)?.source?.kind === 'pob';
   el('nowTitle').textContent = t(pob ? 'buildSteps' : 'takeNow');
@@ -1300,19 +1453,18 @@ async function refreshNow() {
     if (revision !== nowRevision) return;
     const data = await snapshot();
     if (revision !== nowRevision || data?.activeBuild !== activeBuild || !Array.isArray(data.nowSteps)) return;
-    nowSteps = data.nowSteps;
-    renderNow();
+    receiveSteps(data);
   } catch { /* Keep the last available steps. */ }
 }
 async function changeLevel(delta, reset = false) {
-  if (savingLevel) return;
-  const next = characterLevel + delta, build = activeBuild;
+  if (savingLevel || gemSaving) return;
+  const next = characterLevel + delta, epoch = profileEpoch, revision = nowRevision;
   savingLevel = true;
   el('levelError').hidden = el('resetError').hidden = true;
   const trigger = document.activeElement;
   try {
     const result = reset ? await call('clearLevelOverride') : await call('setLevel', next);
-    if (build !== activeBuild) return;
+    if (epoch !== profileEpoch || revision !== nowRevision || gemSaving) return;
     if (result === false || result?.ok === false) throw new Error('level');
     levelManual = !reset;
     characterLevel = result?.level ?? (reset ? character?.level : next) ?? characterLevel;
@@ -1320,12 +1472,10 @@ async function changeLevel(delta, reset = false) {
     if (trigger === el('manualLevel')) el(characterLevel === 100 ? 'levelDown' : 'levelUp').focus();
     if (trigger === el('useLog')) el('tab-info').focus({preventScroll:true});
     if (Array.isArray(result?.nowSteps)) {
-      nowRevision++;
-      nowSteps = result.nowSteps;
-      renderNow();
+      receiveSteps(result);
     } else refreshNow();
-  } catch { el(reset ? 'resetError' : 'levelError').hidden = false; }
-  finally { savingLevel = false; }
+  } catch { if (epoch === profileEpoch) el(reset ? 'resetError' : 'levelError').hidden = false; }
+  finally { if (epoch === profileEpoch) savingLevel = false; }
 }
 el('levelDown').onclick = () => changeLevel(-1);
 el('levelUp').onclick = () => changeLevel(1);
@@ -1374,7 +1524,9 @@ function currentCard(z, stop, nextStop) {
   if (z?.zone && z.tips?.length) {
     z.tips.forEach((text, i) => {
       const line = node('p', '');
-      guideLine(line, text, z.tipsEn?.[i] ?? nativeTips.get(text));
+      const replacement = legacyZoneTips.get(text);
+      if (replacement) guideLine(line, replacement, nativeTips.get(replacement));
+      else guideLine(line, text, z.tipsEn?.[i] ?? nativeTips.get(text));
       tips.append(line);
     });
   } else {
@@ -1425,6 +1577,7 @@ function locate() {
 }
 el('switchView').onclick = () => {
   const list = el('sections').hidden;
+  if (list) passiveTree.closeDiagram();
   el('sections').hidden = !list;
   el('route').hidden = list;
   placeNow();
@@ -1488,6 +1641,7 @@ for (const [id, method] of Object.entries({ min: 'hide', close: 'quit', pin: 'pi
 el('reset').disabled = !has('resetChecks');
 el('reset').addEventListener('click', () => {
   if (!plan) return;
+  if (gemPlan) return saveGemCheck();
   checked = {};
   call('resetChecks');
   document.querySelectorAll('.item input').forEach(cb => { cb.checked = false; });
@@ -1611,7 +1765,7 @@ clearDialog.onclose = async () => {
 
 // Local tools. The bridge owns storage, medians, alert transitions and external destinations.
 const tools = (() => {
-  const watch = el('tab-watchlist'), loot = el('tab-filters');
+  const watch = el('tab-watchlist');
   const tr = (ru,en) => lang === 'ru' ? ru : en;
   const errors = {
     invalidRequest:['Проверь формат и длину полей.','Check field format and length.'],
@@ -1623,18 +1777,13 @@ const tools = (() => {
     notFound:['Поиск не найден. Обнови список.','Search not found. Reload the list.'],
     notBound:['Сначала привяжи ссылку.','Link a search first.'],
     noTarget:['Сначала задай цель.','Set a target first.'],
-    unknownFilter:['Неизвестный фильтр.','Unknown filter.'],
-    alreadyExported:['Комплект уже есть. Перезаписи нет.','Bundle already exists. Nothing overwritten.'],
-    notExported:['Комплект не найден или неполон.','Bundle missing or incomplete.'],
-    integrity:['Файл не прошёл проверку.','File verification failed.'],
-    network:['Ошибка сети. Проверь подключение.','Network error. Check your connection.'],
     cancelled:['Отменено или вышло время.','Cancelled or timed out.'],
     storage:['Нет доступа к файлам.','Cannot access files.'],
     openFailed:['Не удалось открыть.','Could not open.'],
     internal:['Не получилось. Повтори позже.','Something went wrong. Try again later.']
   };
   const errorText = code => tr(...(Object.hasOwn(errors,code) ? errors[code] : errors.internal));
-  let booted = false, items = [], editor, lastCatalog;
+  let booted = false, items = [], editor;
   function row(...children) {
     const r = node('div',''); r.className = 'toolRow'; r.append(...children); return r;
   }
@@ -1659,9 +1808,9 @@ const tools = (() => {
     try { return await call(key,arg) ?? {ok:false,error:'unknownCommand'}; }
     catch { return {ok:false,error:'internal'}; }
   }
-  async function run(b, key, arg, done, onError) {
+  async function run(b, key, arg, done) {
     const page = b.closest('main');
-    const notice = message(key === 'lootExport' ? tr('Скачивание и проверка…','Downloading and verifying…') : tr('Подожди…','Working…'));
+    const notice = message(tr('Подожди…','Working…'));
     page.querySelector('.feedback')?.remove();
     notice.className = 'feedback';
     b.parentNode.after(notice);
@@ -1678,19 +1827,18 @@ const tools = (() => {
       error.className = 'feedback';
       const anchor = b.isConnected ? b : page.querySelector(`[data-tool="${b.dataset.tool}"]`);
       anchor.parentNode.after(error);
-      onError?.(error);
       focus(error);
     }
   }
-  async function show(page, folderId) {
-    if (page.ariaBusy === 'true' || (page === watch && editor)) return;
+  async function show(page) {
+    if (page.ariaBusy === 'true' || editor) return;
     page.replaceChildren(message(tr('Загрузка…','Loading…')));
     if (!booted) return;
     page.ariaBusy = 'true';
-    const result = await request(page === watch ? 'watchList' : 'lootInfo');
+    const result = await request('watchList');
     page.ariaBusy = 'false';
-    if (!result.ok || !Array.isArray(page === watch ? result.value : result.value?.filters)) {
-      const broken = page === watch && result.error === 'invalidData';
+    if (!result.ok || !Array.isArray(result.value)) {
+      const broken = result.error === 'invalidData';
       page.replaceChildren(message(broken ? tr('Список повреждён или другой версии. Проверь резервную копию перед ручным восстановлением.','Damaged or incompatible list. Check the backup before manual recovery.') : errorText(result.error),true),
         row(button('retry',tr('Повторить','Retry'),()=>{ focus(page); show(page); })));
       if (broken) page.append(row(button('backup',tr('Проверить копию','Check backup'),b=>run(b,'watchBackup',undefined,copy=>{
@@ -1698,33 +1846,9 @@ const tools = (() => {
         const info = message(tr('В копии поисков: ','Searches in backup: ') + copy.length);
         info.className = 'backup'; page.append(info); focus(info);
       }))));
-    } else if (page === watch) {
+    } else {
       items = result.value; list();
-    } else catalog(result.value,folderId);
-  }
-  function release() {
-    return button('release',tr('Открыть релиз ↗','View release ↗'),b=>run(b,'lootRelease'));
-  }
-  function catalog(data, folderId) {
-    lastCatalog = data;
-    loot.replaceChildren(node('h1',t('filters')),node('p',`${data.author} · ${data.version} · ` + tr('снимок, не обязательно последняя версия','snapshot, may not be latest')),
-      node('p',tr('Подпишись через Follow на сайте или скачай комплект с проверкой SHA-256 и LICENSE (MIT).','Select Follow on the site or download the SHA-256 checked bundle with LICENSE (MIT).')));
-    if (!data.filters.length) loot.append(message(tr('Нет фильтров.','No filters.')));
-    for (const {id,name,exported} of data.filters) {
-      const card = node('article','');
-      const follow = button('follow','Follow ↗',b=>run(b,'lootFollow',{id}));
-      const action = exported ? button('folder',tr('Открыть папку','Open folder'),b=>run(b,'lootOpenFolder',{id})) :
-        button('download',tr('Скачать','Download'),b=>run(b,'lootExport',{id},()=>show(loot,id),error=>{
-          error.append(' ',tr('Можно открыть релиз ниже.','You can open the release below.'));
-          error.after(row(loot.querySelector('[data-tool=release]')));
-        }),'primary');
-      card.append(node('h2',name));
-      if (exported) card.append(node('p',tr('Скачано · установка вручную','Downloaded · install manually')));
-      card.append(row(follow,action)); loot.append(card);
-      if (exported && folderId === id) focus(action);
     }
-    loot.append(node('p',tr('Установка: в настройках игры открой папку фильтров. Сам скопируй туда .filter, сохрани LICENSE и выбери фильтр в игре. Waystone не проверяет установку.','In game settings, open the filters folder. Copy the .filter there yourself, keep LICENSE and select the filter in game. Waystone does not check installation.')),
-      row(button('profile',tr('Автор ↗','Author ↗'),b=>run(b,'lootProfile')),release()));
   }
 
   const title = q => [q.name,q.base].filter(Boolean).join(' · ');
@@ -1905,16 +2029,14 @@ const tools = (() => {
       else if (booted && !watch.classList.contains('hidden') && watch.ariaBusy !== 'true') {
         if (watch.querySelector('[data-tool=add]')) list(); else show(watch);
       }
-      if (booted && !loot.classList.contains('hidden') && loot.ariaBusy !== 'true') {
-        if (loot.querySelector('[data-tool=release]')) catalog(lastCatalog); else show(loot);
-      }
     }
   };
 })();
 
 // Secondary page -> bottom section.
-const parentSection = {price:'trade', watchlist:'trade', info:'more', filters:'more'};
+const parentSection = {price:'trade', watchlist:'trade', info:'more'};
 function selectTab(name, jump) {
+  if (name !== 'plan') passiveTree.closeDiagram();
   const section = parentSection[name] || name;
   const page = el('tab-' + name);
   const changed = page.classList.contains('hidden');
@@ -1978,15 +2100,14 @@ function pinned(value) {
   el('pin').setAttribute('aria-pressed', !!value);
 }
 call('onZone', z => {
+  if (plan && z && 'activeBuild' in z && z.activeBuild !== activeBuild) return;
   // boot() also replays the zone. Do not recenter or request another boot on replay.
   const changed = z?.zone !== lastZone?.zone || z?.lastFieldZone !== lastZone?.lastFieldZone || z?.act !== lastZone?.act;
   if (changed || !lastZone || !Array.isArray(nowSteps)) applyZone(z);
   else lastZone = z;
   updatePlayer(z);
   if (Array.isArray(z?.nowSteps)) {
-    nowRevision++;
-    nowSteps = z.nowSteps;
-    renderNow();
+    if (!gemSaving) receiveSteps(z);
   } else if (changed) refreshNow();
 });
 call('onPrice', renderPrice);
@@ -2084,17 +2205,21 @@ function loadPlan(boot) {
   builds = Array.isArray(boot.builds) ? boot.builds : null;
   activeBuild = builds?.find(b => b.id === boot.activeBuild)?.id ?? null;
   passiveTree.reset();
-  nowRevision++;
-  nowSteps = boot.nowSteps;
+  profileEpoch++;
+  gemSaving = savingLevel = false;
+  gemSignature = gemUndo = null;
+  nowBox.removeAttribute('aria-busy');
+  el('gemError').hidden = true;
+  el('nowRows').replaceChildren();
+  checked = { ...boot.state?.checked };
   updatePlayer(boot,true);
   el('levelError').hidden = true;
-  renderNow();
+  receiveSteps(boot);
   el('profile').hidden = !builds;
   el('profile').disabled = !has('setBuild');
   el('profileName').textContent = currentName();
   el('build').hidden = !!builds;
   if (!builds && plan.build) el('build').textContent = plan.build.replace(/ \(Witch\)$/,'');
-  checked = { ...boot.state?.checked };
   renderPlan();
   applyZone(lastZone);
   renderDeaths();
@@ -2145,10 +2270,23 @@ el('language').onclick = () => {
   #passives .passiveRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
   #passives article{border-left:2px solid var(--accent);padding-left:10px;margin:10px 0}
   #passives article button{width:100%;margin-top:5px}
+  #passives [data-step]{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+  #passives [data-step] span:last-child{color:var(--accent);font-size:13px;flex-shrink:0}
+  #passives [data-step][aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent)}
+  #passives [data-step]:focus-visible{outline:2px solid white;outline-offset:-3px}
+  #passives .stepMap{margin-top:6px;background:#101319;border:1px solid #46505f;border-radius:7px;padding:4px;text-align:center;color:#cad1db;font-size:13px}
+  #passives .stepMap svg{display:block;width:100%;height:104px;color:var(--accent)}
   #passives small{display:block;color:#cad1db;font-size:13px;margin:3px 0}
   #passives [role=alert]{color:#ffcb98;font-weight:600}
   #passives [role=status]{color:#b0e8c1}
 </style>
+<template id="stepPlot">
+  <svg viewBox="0 0 240 104" aria-hidden="true">
+    <line stroke="#8794a6" stroke-width="2"/>
+    <path d="M0 -9L9 0 0 9 -9 0Z" fill="#cad1db"/>
+    <g><circle r="10" stroke="currentColor" stroke-width="3" fill="#101319"/><circle r="5" fill="currentColor"/></g>
+  </svg>
+</template>
 <script>
 const passiveTree = (() => {
   const tr = (ru,en) => lang === 'ru' ? ru : en;
@@ -2193,9 +2331,11 @@ const passiveTree = (() => {
   status.setAttribute('role','status');
   root.append(toggle,alert,status,body);
   let generation = 0, pending = '', expanded = false, value, offset, draft, error;
+  let stepSnapshot, closeStep;
 
   function reset() {
     generation++;
+    stepSnapshot = null;
     expanded = false;
     value = draft = error = null;
     offset = 0;
@@ -2243,6 +2383,8 @@ const passiveTree = (() => {
     if (pending) return;
     const ticket = generation;
     pending = method;
+    stepSnapshot = null;
+    closeStep?.();
     error = null;
     lock();
     try {
@@ -2254,6 +2396,8 @@ const passiveTree = (() => {
         draft = value.slot ?? 1;
         const start = args[0]?.offset ?? 0;
         offset = start < value.snapshot.available ? start : 0;
+        if (expanded && value.confirmed && value.snapshot.status === 'Ready' && !value.snapshot.reason)
+          stepSnapshot = value.snapshot;
       }
     } catch {
       if (ticket === generation) error = 'internal';
@@ -2270,6 +2414,7 @@ const passiveTree = (() => {
   toggle.onclick = e => {
     if (!e.isTrusted || pending) return;
     expanded = !expanded;
+    stepSnapshot = null;
     draft = value?.slot ?? 1;
     error = null;
     render();
@@ -2279,12 +2424,64 @@ const passiveTree = (() => {
     const {key,revision} = value.snapshot;
     request('passiveSetTaken',{key,revision,skill,desiredState});
   }
+  function stepPlot({dx,dy}) {
+    // Normalize before fitting so even subnormal and very large doubles stay bounded.
+    const largest = Math.max(Math.abs(dx),Math.abs(dy));
+    const x = dx/largest, y = dy/largest;
+    const scale = 1/Math.max(Math.abs(x)/104,Math.abs(y)/36);
+    const x1 = 120-x*scale, y1 = 52-y*scale, x2 = 120+x*scale, y2 = 52+y*scale;
+    const svg = el('stepPlot').content.firstElementChild.cloneNode(true);
+    const [line,anchor,target] = svg.children;
+    for (const [key,n] of Object.entries({x1,y1,x2,y2})) line.setAttribute(key,n);
+    anchor.setAttribute('transform',`translate(${x1} ${y1})`);
+    target.setAttribute('transform',`translate(${x2} ${y2})`);
+    return svg;
+  }
+  function stepControl({skill,anchorSkill,name,step},panel) {
+    const horizontal = step.dx < 0 ? tr('слева','left') : step.dx > 0 ? tr('справа','right') : '';
+    const vertical = step.dy < 0 ? tr('выше','above') : step.dy > 0 ? tr('ниже','below') : '';
+    const direction = [horizontal,vertical].filter(Boolean).join(', ');
+    const label = node('span','');
+    panel.id = `step-${skill}`;
+    panel.className = 'stepMap';
+    const pick = button('','',() => {
+      const opening = panel.hidden;
+      closeStep?.();
+      if (opening) {
+        panel.append(stepPlot(step),node('div',`◆ ${tr('Опора','Anchor')} ${anchorSkill} · ◎ ${tr('Цель','Target')} ${skill}`));
+        setOpen(true);
+        closeStep = () => {
+          panel.replaceChildren();
+          setOpen(false);
+          closeStep = null;
+        };
+      }
+      pick.scrollIntoView({block:'nearest'});
+      if (opening) panel.scrollIntoView({block:'nearest'});
+    });
+    function setOpen(open) {
+      panel.hidden = !open;
+      label.textContent = open ? tr('Скрыть −','Hide −') : tr('Схема +','Map +');
+      pick.setAttribute('aria-expanded',String(open));
+      pick.setAttribute('aria-label',`${name} · ID ${skill} · ${direction} · ${label.textContent}`);
+    }
+    pick.dataset.step = skill;
+    pick.setAttribute('aria-controls',panel.id);
+    pick.append(node('span',`${name} · ${direction}`),label);
+    setOpen(false);
+    return pick;
+  }
   function showOption(option) {
     const {skill,anchorSkill,name,stat,manualChoice} = option;
     const item = node('article','');
-    item.append(node('strong',name),node('div',stat),node('small',
+    const eligible = expanded && !pending && !error && stepSnapshot === value.snapshot;
+    const step = option.step;
+    const panel = eligible && Number.isFinite(step?.dx) && Number.isFinite(step?.dy) && (step.dx || step.dy)
+      ? node('div','') : null;
+    item.append(panel ? stepControl(option,panel) : node('strong',name),node('div',stat),node('small',
       `ID ${skill} ← ${anchorSkill} · ` + tr('1 обычное очко','1 ordinary point')));
     if (manualChoice) item.append(node('strong',tr('Атрибут, выбери вручную','Attribute: choose manually')));
+    if (eligible) item.append(panel || node('small',tr('Нет координат для схемы','No coordinates for this step')));
     if (expanded) {
       const take = button('',tr('Уже взял в игре','Already taken in game'),() => mark(skill,true));
       take.dataset.skill = skill;
@@ -2295,6 +2492,7 @@ const passiveTree = (() => {
   }
   function render() {
     const s = value?.snapshot;
+    closeStep = null;
     body.replaceChildren();
     toggle.textContent = tr('Пассивки PoB · 1.0','PoB passives · 1.0');
     toggle.setAttribute('aria-expanded',String(expanded));
@@ -2308,6 +2506,7 @@ const passiveTree = (() => {
       slot.onchange = () => {
         if (pending || !root.contains(slot)) return;
         draft = Number(slot.value);
+        stepSnapshot = null;
         error = null;
         render();
         el('passiveSlot').focus();
@@ -2345,7 +2544,7 @@ const passiveTree = (() => {
     }
     lock();
   }
-  return {mount,reset};
+  return {mount,reset,closeDiagram:() => closeStep?.()};
 })();
 localize();
 init().catch(() => { el('sections').textContent = t(planStatus = 'failed'); });

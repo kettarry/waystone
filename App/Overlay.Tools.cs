@@ -9,10 +9,8 @@ namespace Sidekick;
 internal sealed partial class Overlay
 {
     private int documentId;
-    private readonly ToolsBridge tools = new(new Watchlist(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        uri => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
-        path => Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-            { ArgumentList = { path } })?.Dispose(), LootCatalog.ExportAsync);
+    private readonly ToolsBridge tools = new(new Watchlist(),
+        uri => Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose());
 
     private async void ReceiveTools(JsonElement message, int length)
     {
@@ -31,8 +29,7 @@ internal sealed partial class Overlay
     }
 }
 
-internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> browse, Action<string> explore,
-    Func<string, CancellationToken, Task<string>> export)
+internal sealed class ToolsBridge(Watchlist watch, Action<Uri> browse)
 {
     private sealed record Empty();
     private sealed record Card(Guid Id);
@@ -41,7 +38,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
     private sealed record Pause(Guid Id, bool Paused);
     private sealed record SetTarget(Guid Id, decimal Target, bool Enabled);
     private sealed record Mark(Guid Id, decimal[] Prices);
-    private sealed record Filter(string Id);
+
     private readonly SemaphoreSlim gate = new(1, 1);
     private int pending;
     internal string ClickKey { get; } = Guid.NewGuid().ToString("N");
@@ -63,7 +60,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
             args[1].ValueKind != JsonValueKind.String || args[3].ValueKind != JsonValueKind.String)
             return Task.FromResult(Error("invalidRequest"));
         string command = args[1].GetString()!;
-        if (command is "tradeOpen" or "watchOpen" or "lootFollow" or "lootExport" or "lootOpenFolder" or "lootProfile" or "lootRelease"
+        if (command is "tradeOpen" or "watchOpen"
             && args[3].GetString() != ClickKey) return Task.FromResult(Error("clickRequired"));
         return RunAsync(command, args[2].Clone(), token);
     }
@@ -71,13 +68,13 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
     internal async Task<JsonElement> RunAsync(string command, JsonElement input, CancellationToken token)
     {
         if (Store.Demo && command is not ("watchList" or "watchBackup" or "watchAdd" or "watchBind" or "watchUnbind"
-            or "watchRemove" or "watchMark" or "watchSummary" or "watchPause" or "watchTarget" or "watchAck" or "watchRearm" or "lootInfo"))
+            or "watchRemove" or "watchMark" or "watchSummary" or "watchPause" or "watchTarget" or "watchAck" or "watchRearm"))
             return Error("demoDisabled");
         try
         {
             if (Interlocked.Increment(ref pending) > 16) return Error("busy");
             await gate.WaitAsync(token).ConfigureAwait(false);
-            try { return await Task.Run(() => ExecuteAsync(command, input, token), token).ConfigureAwait(false); }
+            try { return await Task.Run(() => Execute(command, input, token), token).ConfigureAwait(false); }
             finally { gate.Release(); }
         }
         catch (Exception ex)
@@ -86,13 +83,11 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
             {
                 JsonException or FormatException => "invalidRequest",
                 KeyNotFoundException => "notFound",
-                InvalidDataException => command == "lootExport" ? "integrity" : "invalidData",
+                InvalidDataException => "invalidData",
                 InvalidOperationException when command == "watchOpen" => "notBound",
                 InvalidOperationException when command is "watchAck" or "watchRearm" => "noTarget",
-                ArgumentException => "unknownFilter",
                 Win32Exception => "openFailed",
                 IOException or UnauthorizedAccessException => "storage",
-                HttpRequestException => "network",
                 OperationCanceledException => "cancelled",
                 _ => "internal"
             };
@@ -109,7 +104,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
         if (input.ValueKind == JsonValueKind.Object) foreach (var x in input.EnumerateObject()) RejectNulls(x.Value);
     }
 
-    private async Task<JsonElement> ExecuteAsync(string command, JsonElement input, CancellationToken token)
+    private JsonElement Execute(string command, JsonElement input, CancellationToken token)
     {
         RejectNulls(input);
         T Read<T>() where T : class => input.Deserialize<T>(Strict) ?? throw new JsonException();
@@ -143,45 +138,7 @@ internal sealed class ToolsBridge(Watchlist watch, string local, Action<Uri> bro
                 return Value(watch.Target(target.Id, target.Target, target.Enabled));
             case "watchAck": return Value(watch.Acknowledge(Id()));
             case "watchRearm": return Value(watch.Rearm(Id()));
-            case "lootInfo":
-                Read<Empty>();
-                object Variant(string id, string name) => new { id, name, exported = Folder(id) != null };
-                return Value(new { version = LootCatalog.Version, author = "NeverSink#3349",
-                    filters = new[] { Variant("ns2-regular", "Regular"), Variant("ns2-semi", "Semi-Strict") } });
-            case "lootProfile": Read<Empty>(); return Open(LootCatalog.Profile);
-            case "lootRelease": Read<Empty>(); return Open(LootCatalog.Release);
-            case "lootFollow": return Open(LootCatalog.Follow(Read<Filter>().Id));
-            case "lootExport":
-            case "lootOpenFolder":
-                var id = Read<Filter>().Id;
-                _ = LootCatalog.Follow(id); // Validate before any path combination or download.
-                var folder = Folder(id);
-                if (command == "lootExport")
-                {
-                    if (folder != null) return Error("alreadyExported");
-                    var saved = await export(id, token).ConfigureAwait(false);
-                    return saved == Folder(id) ? Done() : Error("storage");
-                }
-                if (folder == null) return Error("notExported");
-                token.ThrowIfCancellationRequested();
-                explore(folder);
-                return Done();
             default: return Error("unknownCommand");
         }
-    }
-
-    // Re-discover the pinned bundle across restarts. Never accept a path from the renderer.
-    private string? Folder(string id)
-    {
-        if (!Path.IsPathFullyQualified(local)) throw new IOException();
-        var path = local;
-        foreach (var part in new[] { Store.AppName, "Exports", id, "478915313" })
-        {
-            path = Path.Combine(path, part);
-            if (!Directory.Exists(path) || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return null;
-        }
-        var filter = id == "ns2-regular" ? "Waystone-NS2-Regular.filter" : "Waystone-NS2-Semi.filter";
-        return File.Exists(Path.Combine(path, filter)) && File.Exists(Path.Combine(path, "LICENSE")) &&
-            File.Exists(Path.Combine(path, "SHA256SUMS")) ? path : null;
     }
 }

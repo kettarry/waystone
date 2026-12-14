@@ -14,8 +14,7 @@ function fixture(lang) {
   let click;
   addEventListener('click', e => click = e, true);
   const api = window.sidekick = {boot:async () => ({version:'0.4.0',settings:{opacity:1,scale:1},character:{name:'Alice',class:'Witch',level:2},activeBuild:'a',builds:[{id:'a',name:'Minion Army Infernalist'}],plan:{sections:[{id:'act1',title:'Act 1',items:[]}]}})};
-  const catalog = {author:'NeverSink#3349',version:'1.0.0a',filters:[{id:'ns2-regular',name:'Regular',exported:false},{id:'ns2-semi',name:'Semi-Strict',exported:true}]};
-  for (const cmd of 'watchList watchAdd watchBind watchRemove watchMark watchSummary watchTarget watchPause watchAck watchRearm watchOpen lootInfo lootFollow lootExport lootOpenFolder lootRelease lootProfile'.split(' ')) {
+  for (const cmd of 'watchList watchAdd watchBind watchRemove watchMark watchSummary watchTarget watchPause watchAck watchRearm watchOpen'.split(' ')) {
     api[cmd] = async arg => {
       calls.push([cmd,arg,!!(click?.isTrusted && click.eventPhase)]);
       if (fail[cmd]) return {ok:false,error:fail[cmd]};
@@ -37,8 +36,6 @@ function fixture(lang) {
           break;
         }
         case 'watchSummary': value={last:value.history.at(-1),current:value.state==='ok'?value.history.at(-1):null,deltaPercent:null}; break;
-        case 'lootInfo': value=catalog; break;
-        case 'lootExport': catalog.filters.find(f=>f.id===arg.id).exported=true; break;
         default: value=undefined;
       }
       return structuredClone({ok:true,value});
@@ -64,7 +61,7 @@ async function fits(p) {
 }
 const url='https://www.pathofexile.com/trade2/search/poe2/Hard%20Core/a_B-2';
 for(const [width,height] of [[340,420],[404,660]]) for(const lang of ['ru','en']) {
-  test(`${lang} ${width}x${height}: manual watchlist and catalog`,async t=>{
+  test(`${lang} ${width}x${height}: manual watchlist`,async t=>{
     const p=await setup(t,width,height,lang), ru=lang==='ru';
     const click=k=>p.click(`[data-tool=${k}]`), focus=()=>p.evaluate(()=>document.activeElement.name || document.activeElement.dataset.tool);
     const text=()=>p.innerText('main:visible');
@@ -99,29 +96,28 @@ for(const [width,height] of [[340,420],[404,660]]) for(const lang of ['ru','en']
     await click('remove'); await click('cancel'); assert.equal(await focus(),'remove');
     assert.equal(await p.evaluate(()=>items.length),1);
     await click('remove'); await click('confirm'); assert.equal(await focus(),'add');
-    await p.click('[data-tab=more]'); await p.click('[data-page=filters]');
-    await fits(p); await capture('filters'); assert.match(await text(),/LICENSE/);
-    await p.locator('[data-tool=follow]').first().click();
-    await p.evaluate(()=>fail.lootExport='integrity'); await click('download');
-    assert.match(await text(),ru?/проверк/i:/verif/i);
-    assert.equal(await p.evaluate(()=>calls.at(-1)[0]),'lootExport');
-    await click('release'); await p.evaluate(()=>delete fail.lootExport); await click('download');
-    assert.equal(await focus(),'folder'); assert.equal(await p.locator('[data-tool=folder]').count(),2);
-    await p.keyboard.press('Enter');
-    assert.deepEqual(await p.evaluate(()=>calls.at(-1)),['lootOpenFolder',{id:'ns2-regular'},true]);
-    assert.ok(await p.evaluate(()=>calls.filter(c=>/^(watchOpen|loot(?!Info))/.test(c[0])).every(c=>c[2])));
+    assert.deepEqual(await p.evaluate(()=>calls.filter(c=>c[0]==='watchOpen').map(c=>c[2])),[true]);
     await fits(p);
   });
 }
+for (const lang of ['ru','en']) test(`${lang}: More has no filter menu or page`,async t=>{
+  const p=await setup(t,340,420,lang);
+  await p.click('[data-tab=more]');
+  assert.deepEqual(await p.locator('#tab-more button').evaluateAll(bs=>bs.map(b=>b.dataset.text)),['info','updates']);
+  assert.equal(await p.locator('#tab-filters,[data-page=filters]').count(),0);
+  assert.doesNotMatch(await p.innerText('#tab-more'),/Фильтры добычи|Loot filters|NeverSink/i);
+});
+
 test('legacy undefined, error, retry and 20-item cap',async t=>{
   const p=await setup(t,340,420,'en');
-  await p.evaluate(()=>{fail.watchList='storage';sidekick.lootInfo=()=>undefined;});
+  await p.evaluate(()=>fail.watchList='storage');
   await p.click('[data-page=price]'); await p.click('[data-page=watchlist]');
   assert.match(await p.innerText('main:visible'),/file/i);
   await p.evaluate(()=>{delete fail.watchList; items=Array.from({length:20},()=>({id:crypto.randomUUID(),query:{base:'x'.repeat(160),league:'L',currency:'ex',stats:[]},history:[],state:'new',paused:false}));});
   await p.click('[data-tool=retry]'); await fits(p);
   assert.ok(await p.isDisabled('[data-tool=add]'));
-  await p.click('[data-tab=more]'); await p.click('[data-page=filters]');
+  await p.evaluate(()=>{sidekick.watchList=()=>undefined;});
+  await p.click('[data-page=price]'); await p.click('[data-page=watchlist]');
   assert.match(await p.innerText('main:visible'),/unavailable/i);
 });
 test('draft translation, invalid link, failed write, stale history and alerts',async t=>{
@@ -158,23 +154,27 @@ test('real Bridge.js in Edge: pending boot, synthetic click rejected, trusted ke
     window.sent=[];
     window.chrome.webview={addEventListener(_,fn){window.receive=fn;},postMessage(m){
       sent.push(m.method==='tools'?m.args[1]:m.method);
-      if(m.method==='tools') queueMicrotask(()=>receive({data:{event:m.args[0],payload:{ok:true,value:{author:'Test',version:'1',filters:[{id:'ns2-regular',name:'Regular',exported:false}]}}}}));
+      if(m.method==='tools') {
+        const value=m.args[1]==='watchList' ? [{id:crypto.randomUUID(),query:{name:'Ring',league:'Standard',currency:'ex',stats:[]},
+          searchUrl:'https://www.pathofexile.com/trade2/search/poe2/Standard/abc',history:[],state:'new',paused:false}] : undefined;
+        queueMicrotask(()=>receive({data:{event:m.args[0],payload:{ok:true,value}}}));
+      }
     }};
   }
   // Playwright does not guarantee ordering between separate init scripts.
   const bridge=require('node:fs').readFileSync(require.resolve('../App/Bridge.js'),'utf8');
   await p.addInitScript({content:`(${installHost})();\n${bridge}`});
   await p.goto(pathToFileURL(require.resolve('../App/renderer/index.html')).href);
-  await p.click('[data-tab=more]'); await p.click('[data-page=filters]');
+  await p.click('[data-tab=trade]'); await p.click('[data-page=watchlist]');
   assert.deepEqual(await p.evaluate(()=>sent),['boot']);
   await p.evaluate(()=>receive({data:{event:'boot',payload:{settings:{}}}}));
-  const follow=p.locator('[data-tool=follow]'); await follow.evaluate(b=>b.click());
-  assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo']);
-  await follow.press('Space'); assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow']);
-  await p.click('[data-tab=trade]'); await p.click('[data-page=price]');
+  const open=p.locator('[data-tool=open]'); await open.evaluate(b=>b.click());
+  assert.deepEqual(await p.evaluate(()=>sent),['boot','watchList']);
+  await open.press('Space'); assert.deepEqual(await p.evaluate(()=>sent),['boot','watchList','watchOpen']);
+  await p.click('[data-page=price]');
   const trade=p.locator('#tradeOpen');
   await trade.evaluate(b=>b.click());
-  assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow']);
+  assert.deepEqual(await p.evaluate(()=>sent),['boot','watchList','watchOpen']);
   await trade.press('Enter');
-  assert.deepEqual(await p.evaluate(()=>sent),['boot','lootInfo','lootFollow','tradeOpen']);
+  assert.deepEqual(await p.evaluate(()=>sent),['boot','watchList','watchOpen','tradeOpen']);
 });

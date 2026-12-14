@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Waystone · Пассивки</title>
 <style>body{max-width:52rem;margin:auto;padding:2rem;color:#e8e4de;background:#15191f;font:17px/1.55 system-ui}h1,h2{color:#edce8f}code,dt{color:#9edfd4;overflow-wrap:anywhere}dt{font:1rem/1.5 monospace;margin-top:1rem}dd{margin:.25rem 0}aside{border-left:3px solid #edce8f;padding-left:1rem}</style>
-<h1>Waystone 0.4 · Пассивки</h1>
+<h1>Waystone 0.5 · Пассивки</h1>
 <aside>После <code>await window.sidekick.boot()</code> используй методы <code>window.sidekick</code> ниже. Никаких запросов при старте, таймеров, автозагрузки или повторов. Пока идёт запрос, блокируй кнопки. Только один запрос одновременно. Строки выводи как текст.</aside>
 <h2>Совместимость и хранение</h2>
 <p>Импорт принимает версии дерева <code>0_5</code> и <code>1_0</code>, но для подсказок нужен новый импорт <code>PathOfBuilding2</code> с активным деревом <code>1_0</code>. Успешный импорт не гарантирует, что план пройдёт проверку. Варианты на странице — альтернативы на одно очко, не карта дерева и не очередь ходов.</p>
@@ -14,6 +14,10 @@
 <h2>Одинаковый ответ всех методов</h2>
 <p>Promise → <code>{ok:true,value:{slot,confirmed,snapshot}}</code>. slot — номер или null; confirmed — boolean. Пока false, номер только предложен. <code>snapshot = {status,key,revision,taken,total,excluded,options,available,reason,offendingIds}</code>. Не путай успешный транспорт с успешной отметкой: проверяй reason всегда.</p>
 <p>status: <code>Ready</code> — варианты одного хода; <code>Complete</code> — все отмечены; <code>NoOrdinaryTargets</code> — нет обычных целей; <code>Unavailable</code> — убрать варианты, запретить отметки, пояснить причину. key — непрозрачная строка SHA-256, revision — целое. При недоступности key пуст, нули не означают сброс. taken и offendingIds — массивы числовых ID. Прогресс taken.length / total, excluded — отдельно исключённое восхождение. available — всего вариантов, options — до пяти <code>{skill,anchorSkill,name,stat,cost,manualChoice}</code>. Покажи ID, от какого ID, название и стат, стоимость 1 обычное очко. При manualChoice=true — «Атрибут, выбери вручную». Это не порядок автора и не оценка силы.</p>
+<h2>Схема одного шага</h2>
+<p>У варианта из <code>snapshot.options</code> может быть поле <code>option.step</code> вида <code>{dx,dy}</code>. Это смещение от узла с числовым ID <code>option.anchorSkill</code> к <code>option.skill</code> в том же снимке: из координат цели вычитаем координаты опоры. Не подбирай другую опору, даже если цель доступна от нескольких узлов. Ось +Y направлена вниз.</p>
+<p>Обе компоненты должны быть конечными числами. Одна может равняться нулю, но не обе. Если координат не хватает или проверка не прошла, мост опускает поле целиком, а не передаёт <code>null</code>. Без пригодного <code>step</code> оставь статус, список и действия без схемы. Старый рендерер может игнорировать поле.</p>
+<p>Раскрывай схему только по запросу игрока и только в выбранной строке. Покажи опору и цель, без других узлов и этапов прокачки. Выбор остаётся в интерфейсе. Открытие схемы не ставит отметку, не читает данные из игры и не тратит очки. Новых RPC нет. Не передавай <code>step</code> в <code>passiveSetTaken</code>. Проверки размера и SHA-256 дерева, ключ снимка и журнал отметок не меняются.</p>
 <h2>Причины и ошибки</h2>
 <dl><dt>reason = null</dt><dd>Ошибки нет.</dd>
 <dt>SelectSlot · Reimport · Version · Root · Profile</dt><dd>Подтверди слот · импортируй билд PoB2 заново · нужна версия дерева 1_0 · нужен PathOfBuilding2 · неверный профиль.</dd>

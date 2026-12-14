@@ -320,7 +320,8 @@ internal sealed partial class Overlay : Form
                         {
                             if (method == "setLevel") campaign.SetLevel(args[1].GetInt32());
                             else campaign.ClearLevelOverride();
-                            Send(reply, new { ok = true, campaign.Level, campaign.LevelManual, campaign.Character, nowSteps = campaign.NowSteps(area) });
+                            Send(reply, new { ok = true, campaign.Level, campaign.LevelManual, campaign.Character,
+                                nowSteps = campaign.NowSteps(area), gemPlan = campaign.GemsFor(area) });
                             Zone(area);
                             break;
                         }
@@ -350,7 +351,7 @@ internal sealed partial class Overlay : Form
                     var firstBoot = !ready;
                     ready = true;
                     Send("boot", new { plan = campaign.Plan(), campaign.Builds, campaign.ActiveBuild, campaign.Revision,
-                        campaign.Level, campaign.LastFieldZone, nowSteps = campaign.NowSteps(area),
+                        campaign.Level, campaign.LastFieldZone, nowSteps = campaign.NowSteps(area), gemPlan = campaign.GemsFor(area),
                         campaign.Character, campaign.LevelManual, deaths = campaign.DeathsFor(area),
                         campaign.Whispers, campaign.WhisperUnread,
                         state = new { @checked = campaign.Checks }, pinned = pin.Checked, logPath = Store.Log, Store.Demo,
