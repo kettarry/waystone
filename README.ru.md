@@ -2,6 +2,10 @@
 
 ![Waystone](docs/media/banner.svg)
 
+[![Latest release](https://img.shields.io/github/v/release/kettarry/waystone?display_name=tag&sort=date&style=flat)](https://github.com/kettarry/waystone/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/kettarry/waystone/ci.yml?branch=main&label=CI&style=flat)](https://github.com/kettarry/waystone/actions/workflows/ci.yml?query=branch%3Amain)
+[![License](https://img.shields.io/github/license/kettarry/waystone?style=flat)](LICENSE)
+
 [English](README.md) · **Русский** | **[Скачать ZIP и контрольную сумму](https://github.com/kettarry/waystone/releases/latest)** · [Установка](#установка-на-windows) · [Руководство](docs/guide.ru.md) · [Обратная связь](https://github.com/kettarry/waystone/issues)
 
 Waystone показывает маршрут кампании Path of Exile 2 поверх игры. Когда вы переходите в другую зону, приложение узнаёт об этом из журнала игры и подсказывает, куда идти дальше. Награды вы отмечаете сами. Пропущенная награда означает, что вы побывали в зоне, но не отметили награду.
