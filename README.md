@@ -2,6 +2,10 @@
 
 ![Waystone](docs/media/banner.svg)
 
+[![Latest release](https://img.shields.io/github/v/release/kettarry/waystone?display_name=tag&sort=date&style=flat)](https://github.com/kettarry/waystone/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/kettarry/waystone/ci.yml?branch=main&label=CI&style=flat)](https://github.com/kettarry/waystone/actions/workflows/ci.yml?query=branch%3Amain)
+[![License](https://img.shields.io/github/license/kettarry/waystone?style=flat)](LICENSE)
+
 **English** · [Русский](README.ru.md) | **[Download and checksum](https://github.com/kettarry/waystone/releases/latest)** · [Quick start](#install-on-windows) · [Guide](docs/guide.md) · [Issues](https://github.com/kettarry/waystone/issues)
 
 Follow the Path of Exile 2 campaign in a Windows overlay. Waystone reads zone changes from the game log and shows the next stops. You mark rewards yourself. A missed reward means you visited the area but did not check it off.
