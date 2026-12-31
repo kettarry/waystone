@@ -10,7 +10,23 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        uses: kettarry/.github/actions/ci@52335e5234e68aa5fbce5c8c011f82c4b3685e94
+        with:
+          classify-only: 'true'
+
   build:
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
     name: Build and test
     runs-on: windows-latest
     timeout-minutes: 20
