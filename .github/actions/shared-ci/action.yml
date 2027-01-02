@@ -8,4 +8,4 @@ runs:
   using: composite
   steps:
     - id: project
-      uses: kettarry/.github/actions/ci@52335e5234e68aa5fbce5c8c011f82c4b3685e94
+      uses: kettarry/.github/actions/ci@ccbe61626e5f29e6e029a9be3dd55fec72e0bae0
